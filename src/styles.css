@@ -7,6 +7,22 @@
   --focus: #1a6248;
   --sidewalk: #9daaa1;
   --road: #54645b;
+  --residential: #e2d6b5;
+  --commercial: #efc1a5;
+  --park: #b8d2a7;
+  --parcel-edge: #a2a396;
+  --building: #656459;
+  --parking: #bbb9b5;
+  --access: #96958e;
+  --walk: #345f53;
+  --crosswalk: #ffffff;
+  --stall: #f8f7f2;
+  --road-fill: #f4f3ee;
+  --city-sidewalk: #a7aca3;
+  --highway-line: #584476;
+  --arterial-line: #a4523b;
+  --collector-line: #45697d;
+  --local-line: #74786b;
   --font: system-ui, sans-serif;
   color: var(--ink);
   background: var(--background);
@@ -18,7 +34,8 @@ html, body { margin: 0; overflow-x: clip; }
 
 main {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100dvh;
 }
 
@@ -76,3 +93,77 @@ button:active { background: var(--paper); }
 .road-edge { fill: var(--road); stroke: var(--road); }
 .lanes { fill: var(--paper); stroke: var(--paper); }
 .viewport circle { stroke: none; }
+
+
+form > label:first-child { width: min(19rem, 100%); }
+form > label:first-child select { width: 100%; }
+.planning-controls {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  align-items: end;
+  gap: 8px 16px;
+}
+.planning-controls output { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.planning-controls input { width: 100%; min-width: 110px; padding: 0; accent-color: var(--focus); }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--paper);
+  border-top: 1px solid var(--border);
+  list-style: none;
+  font-size: 0.8125rem;
+}
+.legend li { display: flex; align-items: center; gap: 5px; }
+.swatch { width: 11px; height: 5px; background: var(--swatch); }
+.swatch-residential { --swatch: var(--residential); }
+.swatch-commercial { --swatch: var(--commercial); }
+.swatch-park { --swatch: var(--park); }
+.swatch-building { --swatch: var(--building); }
+.swatch-parking { --swatch: var(--parking); }
+.swatch-walk { --swatch: var(--walk); }
+.swatch-highway { --swatch: var(--highway-line); }
+.swatch-arterial { --swatch: var(--arterial-line); }
+.swatch-collector { --swatch: var(--collector-line); }
+.swatch-local { --swatch: var(--local-line); }
+
+.districts polygon { stroke: var(--parcel-edge); stroke-width: 0.8; }
+.district-residential { fill: var(--residential); }
+.district-commercial { fill: var(--commercial); }
+.district-park { fill: var(--park); }
+.site-features polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.parking { fill: var(--parking); stroke: var(--parcel-edge); stroke-width: 0.7; }
+.commercial-building, .residential-building { fill: var(--building); }
+.access { stroke: var(--access); }
+.walk { stroke: var(--walk); }
+.crosswalk { stroke: var(--crosswalk); stroke-dasharray: 0.7 0.8; }
+.stall { stroke: var(--stall); }
+
+[data-road-type="highway"] { --road-class: var(--highway-line); }
+[data-road-type="arterial"] { --road-class: var(--arterial-line); }
+[data-road-type="collector"] { --road-class: var(--collector-line); }
+[data-road-type="local"] { --road-class: var(--local-line); }
+.hierarchy .lanes, .city-map .road-edge { fill: var(--road-class); stroke: var(--road-class); }
+.city-map.combined .lanes { fill: var(--road-fill); stroke: var(--road-fill); }
+.city-map .sidewalks { fill: var(--city-sidewalk); stroke: var(--city-sidewalk); }
+@media (max-width: 480px) {
+  form {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    padding: 8px;
+    gap: 6px 8px;
+  }
+  form > label:first-child, .planning-controls { grid-column: 1 / -1; }
+  form > label:first-child { width: 100%; }
+  form > label:nth-of-type(3) select { width: 100%; padding-inline: 4px; }
+  .planning-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+  .planning-controls label { gap: 1px; font-size: 0.8125rem; }
+  .planning-controls input { height: 24px; min-width: 0; }
+}

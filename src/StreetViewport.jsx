@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { distance, mix, point, SIZE, sub } from './streets/geometry.js';
+import { distance, mix, point, sub } from './streets/geometry.js';
+import { Districts, SiteFeatures } from './CityLayers.jsx';
 import { roadTypes } from './streets/hierarchy.js';
 
 const PADDING = 20;
@@ -19,14 +20,15 @@ function localPoint(svg, event) {
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
 }
 
-export default function StreetViewport({ streets }) {
+export default function StreetViewport({ layout, mode, baseline }) {
+  const { roads, districts, features, size } = layout;
   const viewport = useRef(null);
   const pointers = useRef(new Map());
   const [dragging, setDragging] = useState(false);
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
   const layers = useMemo(() => {
     const groups = Object.fromEntries(Object.keys(roadTypes).map(type => [type, { paths: [], bulbs: [] }]));
-    for (const street of streets) {
+    for (const street of roads) {
       const road = Array.isArray(street) ? { type: 'local', points: street } : street;
       const group = groups[road.type];
       group.paths.push(road.points.map(({ x, y }, i) =>
@@ -52,7 +54,7 @@ export default function StreetViewport({ streets }) {
           </g>
         );
       }));
-  }, [streets]);
+  }, [roads]);
 
   useEffect(() => {
     const svg = viewport.current;
@@ -108,17 +110,17 @@ export default function StreetViewport({ streets }) {
       setView(current => ({ ...current, x: current.x + x, y: current.y + y }));
     } else if (['+', '=', '-'].includes(event.key)) {
       event.preventDefault();
-      setView(current => zoomAround(current, point(SIZE / 2, SIZE / 2), event.key === '-' ? 0.8 : 1.25));
+      setView(current => zoomAround(current, point(size / 2, size / 2), event.key === '-' ? 0.8 : 1.25));
     }
   }
 
   return (
     <svg
       ref={viewport}
-      className={dragging ? 'viewport dragging' : 'viewport'}
-      viewBox={[-PADDING, -PADDING, SIZE + 2 * PADDING, SIZE + 2 * PADDING].join(' ')}
+      className={['viewport', dragging && 'dragging', !baseline && 'city-map', mode].filter(Boolean).join(' ')}
+      viewBox={[-PADDING, -PADDING, size + 2 * PADDING, size + 2 * PADDING].join(' ')}
       tabIndex={0}
-      aria-label="Street map, 500 by 500 meters. Use arrow keys to pan and plus or minus to zoom."
+      aria-label={'Map, ' + size + ' by ' + size + ' meters. Use arrow keys to pan and plus or minus to zoom.'}
       onKeyDown={keyDown}
       onPointerDown={start}
       onPointerMove={move}
@@ -127,12 +129,15 @@ export default function StreetViewport({ streets }) {
       onLostPointerCapture={end}
     >
       <defs>
-        <clipPath id="map-bounds"><rect width={SIZE} height={SIZE} /></clipPath>
+        <clipPath id="map-bounds"><rect width={size} height={size} /></clipPath>
       </defs>
       <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
-        <rect className="map" width={SIZE} height={SIZE} />
+        <rect className="map" width={size} height={size} />
         <g clipPath="url(#map-bounds)">
-          {layers}
+          {mode !== 'hierarchy' && <Districts districts={districts} />}
+          {mode === 'combined' && <SiteFeatures features={features} surfaces />}
+          {mode !== 'land-use' && layers}
+          {mode === 'combined' && <SiteFeatures features={features} surfaces={false} />}
         </g>
       </g>
     </svg>

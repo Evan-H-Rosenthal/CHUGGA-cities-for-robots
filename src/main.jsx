@@ -1,14 +1,30 @@
 import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { cityExperiments, generateCity } from './city/index.js';
+import { neighborhoodDefaults } from './city/residential.js';
+import { MapLegend } from './CityLayers.jsx';
+import { SIZE } from './streets/geometry.js';
 import { algorithms, generateStreets } from './streets/index.js';
 import StreetViewport from './StreetViewport.jsx';
 import './styles.css';
 
+const numericSettings = [
+  { key: 'curvature', label: 'Corner rounding', min: 0, max: 22, unit: 'm' },
+  { key: 'variation', label: 'Orientation variation', min: 0, max: 32, unit: '°' },
+  { key: 'spacing', label: 'Street spacing', min: 36, max: 82, unit: 'm' },
+];
+
 function App() {
-  const [algorithm, setAlgorithm] = useState(algorithms[0]);
+  const [selection, setSelection] = useState('land-use');
   const [seed, setSeed] = useState('42');
   const [appliedSeed, setAppliedSeed] = useState(seed);
-  const streets = useMemo(() => generateStreets(algorithm, appliedSeed), [algorithm, appliedSeed]);
+  const [mode, setMode] = useState('combined');
+  const [settings, setSettings] = useState(neighborhoodDefaults);
+  const baseline = algorithms.find(algorithm => algorithm.id === selection);
+  const layout = useMemo(() => baseline
+    ? { size: SIZE, roads: generateStreets(baseline, appliedSeed), districts: [], features: [] }
+    : generateCity(selection, appliedSeed, settings), [baseline, selection, appliedSeed, settings]);
+  const activeMode = baseline ? 'hierarchy' : mode;
 
   return (
     <main>
@@ -18,11 +34,16 @@ function App() {
       }}>
         <label>
           Algorithm
-          <select value={algorithm.id} onChange={event => {
-            setAlgorithm(algorithms.find(option => option.id === event.target.value));
+          <select value={selection} onChange={event => {
+            setSelection(event.target.value);
             if (seed.trim()) setAppliedSeed(seed);
           }}>
-            {algorithms.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            <optgroup label="City experiments">
+              {cityExperiments.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </optgroup>
+            <optgroup label="Street baselines">
+              {algorithms.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </optgroup>
           </select>
         </label>
         <label>
@@ -30,8 +51,38 @@ function App() {
           <input value={seed} onChange={event => setSeed(event.target.value)} spellCheck={false} />
         </label>
         <button type="submit">Regenerate</button>
+        <label>
+          View
+          <select value={activeMode} disabled={Boolean(baseline)} onChange={event => setMode(event.target.value)}>
+            <option value="land-use">Land use</option>
+            <option value="hierarchy">Road hierarchy</option>
+            <option value="combined">Combined layout</option>
+          </select>
+        </label>
+        {selection === 'neighborhood-tensor' && (
+          <div className="planning-controls">
+            {numericSettings.map(({ key, label, min, max, unit }) => (
+              <label key={key}>
+                <span>{label} <output>{settings[key]}{unit === 'm' ? ' m' : unit}</output></span>
+                <input type="range" min={min} max={max} value={settings[key]}
+                  onChange={event => setSettings(current => ({ ...current, [key]: Number(event.target.value) }))} />
+              </label>
+            ))}
+            <label>
+              Pattern
+              <select value={settings.pattern}
+                onChange={event => setSettings(current => ({ ...current, pattern: event.target.value }))}>
+                <option value="mixed">Varies by neighborhood</option>
+                <option value="grid">Grid</option>
+                <option value="loops">Loops</option>
+                <option value="courts">Courts</option>
+              </select>
+            </label>
+          </div>
+        )}
       </form>
-      <StreetViewport streets={streets} />
+      <StreetViewport key={layout.size} layout={layout} mode={activeMode} baseline={Boolean(baseline)} />
+      <MapLegend mode={activeMode} layout={layout} />
     </main>
   );
 }
