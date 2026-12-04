@@ -72,6 +72,7 @@ button:active { background: var(--paper); }
 
 .map { fill: var(--paper); stroke: var(--border); stroke-width: 1; }
 .viewport path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.sidewalks { stroke: var(--sidewalk); }
-.road-edge { stroke: var(--road); }
-.lanes { stroke: var(--paper); }
+.sidewalks { fill: var(--sidewalk); stroke: var(--sidewalk); }
+.road-edge { fill: var(--road); stroke: var(--road); }
+.lanes { fill: var(--paper); stroke: var(--paper); }
+.viewport circle { stroke: none; }

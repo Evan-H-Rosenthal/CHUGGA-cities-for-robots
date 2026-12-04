@@ -5,16 +5,13 @@ import {
 const STEP = 7;
 const SPACING = 32;
 
-export function tensorFields(random) {
+export function createTensorField(random) {
   const angle = (random() - 0.5) * 1.1;
   const phase = random() * TAU;
   const center = point(120 + 260 * random(), 120 + 260 * random());
-  const families = [[], []];
-  const streets = [];
-
   // Blend grid and radial basis tensors in doubled-angle coordinates.
   // The traceless symmetric matrix is [[xx, xy], [xy, -xx]].
-  function eigenvector(p, family, previous) {
+  return function eigenvector(p, family, previous) {
     const radius = distance(p, center);
     const radial = Math.atan2(p.y - center.y, p.x - center.x);
     const grid = angle + 0.37 * Math.sin(p.y / 115 + phase) + 0.24 * Math.sin(p.x / 135);
@@ -24,7 +21,13 @@ export function tensorFields(random) {
     if (Math.hypot(xx, xy) < 0.035) return null;
     const vector = direction(0.5 * Math.atan2(xy, xx) + family * Math.PI / 2);
     return previous && dot(vector, previous) < 0 ? scale(vector, -1) : vector;
-  }
+  };
+}
+
+export function tensorFields(random) {
+  const eigenvector = createTensorField(random);
+  const families = [[], []];
+  const streets = [];
 
   function nearFamily(p, family, clearance) {
     return families[family].some(line => line.some((end, i) =>

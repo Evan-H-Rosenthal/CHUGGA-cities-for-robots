@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { distance, mix, point, SIZE, sub } from './streets/geometry.js';
+import { roadTypes } from './streets/hierarchy.js';
 
 const PADDING = 20;
 const clampZoom = zoom => Math.min(18, Math.max(0.25, zoom));
@@ -23,8 +24,35 @@ export default function StreetViewport({ streets }) {
   const pointers = useRef(new Map());
   const [dragging, setDragging] = useState(false);
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
-  const path = useMemo(() => streets.map(line => line.map(({ x, y }, i) =>
-    (i ? 'L' : 'M') + x.toFixed(3) + ' ' + y.toFixed(3)).join(' ')).join(' '), [streets]);
+  const layers = useMemo(() => {
+    const groups = Object.fromEntries(Object.keys(roadTypes).map(type => [type, { paths: [], bulbs: [] }]));
+    for (const street of streets) {
+      const road = Array.isArray(street) ? { type: 'local', points: street } : street;
+      const group = groups[road.type];
+      group.paths.push(road.points.map(({ x, y }, i) =>
+        (i ? 'L' : 'M') + x.toFixed(3) + ' ' + y.toFixed(3)).join(' '));
+      if (road.culDeSac) group.bulbs.push(road.points.at(-1));
+    }
+
+    // Paint each layer across all road types so pavement opens up the junctions.
+    return ['sidewalks', 'road-edge', 'lanes'].flatMap(layer =>
+      Object.entries(roadTypes).flatMap(([type, { width, sidewalk }]) => {
+        const { paths, bulbs } = groups[type];
+        if (!paths.length || (layer === 'sidewalks' && !sidewalk)) return [];
+        const strokeWidth = {
+          sidewalks: width + 2 * sidewalk,
+          'road-edge': width,
+          lanes: width - 1.5,
+        }[layer];
+        return (
+          <g key={layer + type} className={layer} data-road-type={type}>
+            <path d={paths.join(' ')} strokeWidth={strokeWidth} />
+            {bulbs.map(({ x, y }, i) =>
+              <circle key={i} cx={x} cy={y} r={strokeWidth / 2 + 2.5} />)}
+          </g>
+        );
+      }));
+  }, [streets]);
 
   useEffect(() => {
     const svg = viewport.current;
@@ -104,9 +132,7 @@ export default function StreetViewport({ streets }) {
       <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
         <rect className="map" width={SIZE} height={SIZE} />
         <g clipPath="url(#map-bounds)">
-          <path className="sidewalks" d={path} strokeWidth="10" />
-          <path className="road-edge" d={path} strokeWidth="7" />
-          <path className="lanes" d={path} strokeWidth="5.5" />
+          {layers}
         </g>
       </g>
     </svg>
