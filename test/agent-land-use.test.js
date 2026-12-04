@@ -59,3 +59,36 @@ test('preferences disable developers and density changes occupancy per developed
   }
   assert(high.population / high.areas.residential > low.population / low.areas.residential);
 });
+
+test('vector snapshots preserve road junctions, parcel access, and metric ownership', () => {
+  const sim = run('42', { ...world, width: 781, height: 633 }, 100);
+  const raw = sim.snapshot('raster');
+  const drawing = sim.snapshot('vector');
+  assert.deepEqual(drawing.areas, raw.areas);
+  assert.deepEqual(sim.snapshot('raster'), raw, 'vectorization must not change the simulation');
+  assert.equal(drawing.columns, 65);
+  assert.equal(drawing.rows, 52);
+  assert(drawing.vector.roads.some(road => road.d.includes('Q')));
+  assert.equal(drawing.vector.access.length, drawing.parcels);
+
+  const endpoints = new Map();
+  for (const road of drawing.vector.roads) {
+    for (const [id, point] of [[road.first, road.start], [road.last, road.end]]) {
+      if (endpoints.has(id)) assert.deepEqual(point, endpoints.get(id));
+      endpoints.set(id, point);
+    }
+  }
+
+  const [, left, top] = raw.layers.uses.residential.match(/M([0-9.]+) ([0-9.]+)H/);
+  const parcel = sim.inspect(Number(left) + 2, Number(top) + 2);
+  assert.equal(parcel.use, 'residential');
+  assert(parcel.age >= 0 && parcel.outline.endsWith('Z'));
+  assert(parcel.area > 0 && parcel.area <= parcel.patches.length * PATCH ** 2 + 1e-6);
+  for (const { column, row } of parcel.patches) {
+    const x = (column - 1) * PATCH;
+    const y = (row - 1) * PATCH;
+    const inspected = sim.inspect((x + Math.min(x + PATCH, 781)) / 2, (y + Math.min(y + PATCH, 633)) / 2);
+    assert.equal(inspected.id, parcel.id);
+  }
+  assert.equal(sim.inspect(781, 633), null);
+});

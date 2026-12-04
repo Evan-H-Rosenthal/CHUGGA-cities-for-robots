@@ -1,5 +1,5 @@
 import { PRIMARY, TERTIARY } from './config.js';
-import { circle, distanceField, gap, pick, randomInt } from './world.js';
+import { circle, distanceField, gap, pick, randomInt, recordRoad } from './world.js';
 
 const free = (w, i) => !w.road[i] && !w.owner[i] && !w.water[i];
 const edge = (w, i) => w.x(i) === 0 || w.y(i) === 0 || w.x(i) === w.cols - 1 || w.y(i) === w.rows - 1;
@@ -15,17 +15,17 @@ function gridError(w, i) {
   return Math.min(distanceToGrid(u), distanceToGrid(v)) * w.profile.grid * (0.45 + style.gridded);
 }
 
-function localRoads(w, i, extra) {
-  let count = 0;
-  for (const n of circle(w, i, 5)) if (w.road[n] || extra?.has(n)) count++;
-  return count;
-}
-
 function belowDensity(w, path) {
-  const cells = new Set(path);
-  // Check neighborhoods touched by the proposal, not only the new centerline.
-  const affected = new Set(path.flatMap(i => [...circle(w, i, 5)]));
-  return [...affected].every(i => localRoads(w, i, cells) <= w.profile.roadLimit);
+  const added = new Map();
+  for (const cell of path) {
+    if (w.road[cell]) continue;
+    for (const i of circle(w, cell, 5)) {
+      const count = (added.get(i) ?? 0) + 1;
+      if (w.roadDensity[i] + count > w.profile.roadLimit) return false;
+      added.set(i, count);
+    }
+  }
+  return true;
 }
 
 function followsBoundary(w, i) {
@@ -33,11 +33,11 @@ function followsBoundary(w, i) {
 }
 
 function extend(w, agent) {
-  const { distance } = distanceField(w, (_, i) => Boolean(w.road[i]), i => free(w, i));
   const [min, max] = w.profile.extension;
+  const { distance } = distanceField(w, (_, i) => Boolean(w.road[i]), i => free(w, i), max, w.roads);
   const eligible = i => free(w, i) && distance[i] >= min && distance[i] <= max && !agent.seen.has(i);
   const candidates = [];
-  for (let attempt = 0; attempt < 225; attempt++) {
+  for (let attempt = 0; attempt < 360; attempt++) {
     const i = randomInt(w.random, 0, w.count - 1);
     if (!eligible(i)) continue;
     const score = w.pull[i] * 0.9 + w.random() * 0.65 +
@@ -45,7 +45,7 @@ function extend(w, agent) {
     candidates.push({ i, score });
   }
   candidates.sort((a, b) => b.score - a.score);
-  for (const { i } of candidates.slice(0, 8)) {
+  for (const { i } of candidates.slice(0, 12)) {
     const path = extensionPath(w, agent, min, max, distance, i);
     if (path) return path;
   }
@@ -77,7 +77,9 @@ function extensionPath(w, agent, min, max, distance, selected) {
     previous = at;
     at = next[0];
   }
-  return belowDensity(w, path) ? path : null;
+    if (belowDensity(w, path)) return path;
+  w.diagnostics.rejected.roadDensity++;
+  return null;
 }
 
 function route(w, start, goal, allowed, cost, limit) {
@@ -127,15 +129,14 @@ function openCorridor(w, start, goal) {
     const u = step / length;
     const i = w.index(Math.round(w.x(start) * (1 - u) + w.x(goal) * u),
       Math.round(w.y(start) * (1 - u) + w.y(goal) * u));
-    if (!free(w, i)) return false;
+    if (w.road[i] || w.water[i]) return false;
   }
   return true;
 }
 
 function connect(w, agent) {
   if (agent.at < 0 || w.tick % 11 === 0) {
-    const roads = [];
-    for (let i = 0; i < w.count; i++) if (w.road[i]) roads.push(i);
+    const roads = [...w.roads];
     agent.at = pick(w.random, roads) ?? -1;
   }
   if (agent.at < 0) return null;
@@ -153,10 +154,14 @@ function connect(w, agent) {
     const ratio = w.profile.connectorRatio;
     if (!openCorridor(w, from, goal) || shortRoadPath(w, from, goal, direct * ratio)) continue;
     const path = route(w, from, goal, i => i === goal || (free(w, i) && gap(w, from, i) <= 14),
-      (i, previous) => 1 + 0.2 * localRoads(w, i) / w.profile.roadLimit +
+      (i, previous) => 1 + 0.2 * w.roadDensity[i] / w.profile.roadLimit +
         0.1 * gridError(w, i) + 0.04 * Math.abs(w.elevation[i] - w.elevation[previous]), 160);
-    if (!path || shortRoadPath(w, from, goal, (path.length - 1) * ratio)) continue;
+    if (!path || shortRoadPath(w, from, goal, (path.length - 1) * ratio)) {
+      w.diagnostics.rejected.roadRoute++;
+      continue;
+    }
     if (belowDensity(w, path)) return path.filter(i => !w.road[i]);
+    w.diagnostics.rejected.roadDensity++;
   }
   return null;
 }
@@ -182,7 +187,7 @@ function boundaryDestination(w, start, near) {
 }
 
 function upgrade(w, agent) {
-  const field = distanceField(w, (_, i) => w.road[i] === PRIMARY, i => Boolean(w.road[i]));
+  const field = distanceField(w, (_, i) => w.road[i] === PRIMARY, i => Boolean(w.road[i]), Infinity, w.roads);
   let from = -1;
   let best = -Infinity;
   for (let attempt = 0; attempt < 350; attempt++) {
@@ -230,10 +235,8 @@ export function roadTurn(w, agent) {
   const path = strategies[agent.role](w, agent);
   if (!path?.length) return;
   const isPrimary = agent.role === 'primary';
-  for (const i of path) {
-    w.road[i] = isPrimary ? PRIMARY : TERTIARY;
-    w.roadAge[i] = w.tick;
-  }
+  for (const i of path) recordRoad(w, i, isPrimary ? PRIMARY : TERTIARY);
+  w.diagnostics.roadCommits++;
   agent.changed = w.tick;
   agent.lastCommit = w.tick;
   agent.status = { extender: 'Extended road', connector: 'Connected roads', primary: 'Built primary road' }[agent.role];

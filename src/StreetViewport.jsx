@@ -20,10 +20,11 @@ function localPoint(svg, event) {
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
 }
 
-export function MapViewport({ width, height, mode, baseline, children }) {
+export function MapViewport({ width, height, mode, baseline, children, onSelect }) {
   const clipId = useId();
   const viewport = useRef(null);
   const pointers = useRef(new Map());
+  const clickOrigin = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
 
@@ -43,6 +44,7 @@ export function MapViewport({ width, height, mode, baseline, children }) {
   function start(event) {
     if (event.button !== 0 || pointers.current.size >= 2) return;
     const svg = event.currentTarget;
+    clickOrigin.current = pointers.current.size ? null : point(event.clientX, event.clientY);
     svg.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, localPoint(svg, event));
     setDragging(true);
@@ -51,6 +53,9 @@ export function MapViewport({ width, height, mode, baseline, children }) {
   function move(event) {
     const previous = pointers.current.get(event.pointerId);
     if (!previous) return;
+    if (clickOrigin.current && distance(clickOrigin.current, point(event.clientX, event.clientY)) > 5) {
+      clickOrigin.current = null;
+    }
     const next = localPoint(event.currentTarget, event);
     pointers.current.set(event.pointerId, next);
     const other = [...pointers.current.entries()].find(([id]) => id !== event.pointerId)?.[1];
@@ -93,6 +98,11 @@ export function MapViewport({ width, height, mode, baseline, children }) {
       tabIndex={0}
       aria-label={'Map, ' + width + ' by ' + height + ' meters. Use arrow keys to pan and plus or minus to zoom.'}
       onKeyDown={keyDown}
+      onClick={onSelect && (event => {
+        if (!clickOrigin.current || distance(clickOrigin.current, point(event.clientX, event.clientY)) > 5) return;
+        const p = localPoint(event.currentTarget, event);
+        onSelect(point((p.x - view.x) / view.zoom, (p.y - view.y) / view.zoom));
+      })}
       onPointerDown={start}
       onPointerMove={move}
       onPointerUp={end}

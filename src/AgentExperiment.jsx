@@ -1,32 +1,51 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MapViewport } from './StreetViewport.jsx';
-import { createSimulation } from './city/agents/index.js';
-import { defaultSettings, MAX_WORLD, MIN_WORLD, profiles } from './city/agents/config.js';
+import { defaultSettings, MAX_WORLD, MIN_WORLD, PATCH, profiles } from './city/agents/config.js';
 
 const names = { residential: 'Residential', commercial: 'Commercial', industrial: 'Industrial', park: 'Parks', road: 'Road', water: 'Water' };
 const settingsNames = ['Residential', 'Commercial', 'Industrial', 'Parks'];
 const roadNames = { arterial: 'Primary road', local: 'Tertiary road' };
 const ageNames = ['0–9', '10–29', '30–74', '75+ ticks old'];
 const densityNames = ['<1', '1–<2', '2–<3.5', '3.5–<5', '5+ people per patch'];
+const reasons = { parcelConstraints: 'parcel constraints', profitability: 'profitability', roadDensity: 'road density', roadRoute: 'road route' };
 
 function paths(layer, classPrefix, labels = {}) {
   return Object.entries(layer).map(([key, d]) =>
     <path key={key} className={classPrefix + key} d={d}><title>{labels[key] ?? key}</title></path>);
 }
 
-function AgentMap({ snapshot, mode, activity }) {
-  const { width, height, layers, borders, agents } = snapshot;
+function VectorRoads({ vector, mode, activity }) {
+  if (mode === 'land-use') return null;
   return (
-    <MapViewport key={width + 'x' + height} width={width} height={height} mode={'agent-map ' + mode}>
-      <g className="agent-cells">
+    <g className="vector-network">
+      {mode !== 'progress' && Object.entries(vector.pads).map(([type, d]) =>
+        <path key={type} className={'junction-pad agent-' + type} d={d} />)}
+      {mode === 'combined' && vector.access.map(({ id, d }) =>
+        <path key={id} className="parcel-access" d={d} />)}
+      {vector.roads.map((road, i) => {
+        const ink = mode === 'progress' ? 'age-' + road.age : 'agent-' + road.type;
+        return <path key={i} className={ink + (activity && road.recent ? ' recent-road' : '')}
+          strokeWidth={road.type === 'arterial' ? 10.5 : 7} d={road.d} />;
+      })}
+    </g>
+  );
+}
+
+function AgentMap({ snapshot, mode, activity, parcel, select }) {
+  const { width, height, layers, borders, agents, vector } = snapshot;
+  return (
+    <MapViewport key={width + 'x' + height} width={width} height={height} mode={'agent-map ' + mode} onSelect={select}>
+      <g className="agent-cells" fillRule="evenodd">
         {paths(layers.terrain, 'agent-', names)}
         {(mode === 'combined' || mode === 'land-use') && paths(layers.uses, 'agent-', names)}
-        {(mode === 'combined' || mode === 'hierarchy' || mode === 'density') && paths(layers.roads, 'agent-', roadNames)}
+        {!vector && (mode === 'combined' || mode === 'hierarchy' || mode === 'density') && paths(layers.roads, 'agent-', roadNames)}
         {mode === 'progress' && paths(layers.age, 'age-', ageNames)}
         {mode === 'density' && paths(layers.density, 'density-', densityNames)}
         {mode !== 'hierarchy' && <path className="agent-parcel-edges" d={borders} />}
         {activity && paths(layers.recent, 'agent-', { new: 'Changed this tick' })}
       </g>
+      {vector && <VectorRoads vector={vector} mode={mode} activity={activity} />}
+      {parcel && <path className="selected-parcel" d={parcel.outline} />}
       {activity && (
         <g className="agent-markers">
           {agents.map(agent => (
@@ -55,7 +74,7 @@ function Setup({ draft, update }) {
           </select>
         </label>
         {['width', 'height'].map(key => (
-          <label key={key}>{key === 'width' ? 'Width (m)' : 'Height (m)'}
+          <label key={key}>{key === 'width' ? 'World width (m)' : 'World height (m)'}
             <input type="number" min={MIN_WORLD} max={MAX_WORLD} value={draft[key]}
               onChange={event => update({ ...draft, [key]: event.target.value === '' ? '' : Number(event.target.value) })} />
           </label>
@@ -78,79 +97,169 @@ function Setup({ draft, update }) {
           ))}
         </fieldset>
       </div>
-      <small>Changes apply on reset. Preferences are relative weights, except parks, which have a separate public-service target.</small>
+      <small>Apply settings with Reset. Enter {MIN_WORLD}–{MAX_WORLD.toLocaleString()} m for each dimension. A patch is {PATCH} m on a side. Boundary patches are clipped to the chosen dimensions.</small>
     </details>
   );
 }
 
-function Status({ snapshot, activity, mode }) {
+function ParcelDetails({ parcel, clear }) {
+  return (
+    <aside className="parcel-inspector" aria-label="Parcel inspection">
+      <header><strong>Parcel {parcel.id}</strong><button type="button" onClick={clear}>Close</button></header>
+      <dl>
+        <dt>Land use</dt><dd>{names[parcel.use]}</dd>
+        <dt>Physical area</dt><dd>{parcel.area.toLocaleString(undefined, { maximumFractionDigits: 1 })} m²</dd>
+        <dt>Population</dt><dd>{parcel.population}</dd>
+        <dt>Development age</dt><dd>{parcel.age} ticks (since tick {parcel.born})</dd>
+      </dl>
+      <details>
+        <summary>{parcel.patches.length} constituent patches</summary>
+        <p>Column, row (starting at 1)</p>
+        <p>{parcel.patches.map(({ column, row }) => '(' + column + ', ' + row + ')').join(' · ')}</p>
+      </details>
+    </aside>
+  );
+}
+
+function Status({ state, frameTick, activity, mode }) {
+  const { snapshot, phase, rate, target } = state;
+  if (!snapshot) return null;
   const latest = {};
   for (const event of snapshot.events) latest[event.action] = (latest[event.action] ?? 0) + 1;
   const { road, water, ...uses } = snapshot.areas;
   const dry = snapshot.width * snapshot.height - water;
   const percent = area => (100 * area / dry).toFixed(1) + '%';
   const developed = Object.values(uses).reduce((sum, value) => sum + value, road);
+  const rejected = Object.values(snapshot.diagnostics.rejected).reduce((sum, count) => sum + count, 0);
   const palette = mode === 'progress' ? ageNames.map((label, i) => ['age-' + i, label])
     : mode === 'density' ? densityNames.map((label, i) => ['density-' + i, label])
-      : mode === 'hierarchy' ? Object.entries(roadNames).map(([key, value]) => ['agent-' + key, value])
-        : [];
+      : mode === 'hierarchy' || mode === 'combined'
+        ? Object.entries(roadNames).map(([key, value]) => ['agent-' + key, value]) : [];
   return (
     <footer className="agent-status">
       <div className="agent-metrics">
-        <span>Tick <output>{snapshot.tick}</output></span>
-        <span>Seed <output>{snapshot.seed}</output></span>
-        <span>{snapshot.width} × {snapshot.height} m</span>
+        <span>Tick <output>{snapshot.tick.toLocaleString()}</output>{phase === 'fast' && ' / ' + target.toLocaleString()}</span>
+        <span>{rate.toFixed(1)} ticks/s</span>
+        {phase === 'fast' && <span>Map held at tick {frameTick.toLocaleString()}</span>}
+        <span>Seed {snapshot.seed}</span>
+        <span>{snapshot.width.toLocaleString()} × {snapshot.height.toLocaleString()} m</span>
+        <span>{snapshot.columns} × {snapshot.rows} patches</span>
         <span>{snapshot.parcels} parcels</span>
         <span>{snapshot.population.toLocaleString()} simulated population</span>
         <span>{percent(developed)} of dry land developed</span>
       </div>
       <div className="agent-metrics">
+        <span>{snapshot.diagnostics.developments.toLocaleString()} property developments</span>
+        <span>{snapshot.diagnostics.roadCommits.toLocaleString()} road commits</span>
+        <details>
+          <summary>{rejected.toLocaleString()} rejected proposals</summary>
+          {Object.entries(snapshot.diagnostics.rejected).map(([key, count]) =>
+            <div key={key}>{count.toLocaleString()} {reasons[key]}</div>)}
+          <div>{snapshot.diagnostics.noSite.toLocaleString()} property turns without a candidate</div>
+        </details>
+        {activity && <span>{Object.entries(latest).map(([action, count]) => count + ' ' + action.toLowerCase()).join(' · ') || 'No commits this tick'}</span>}
+      </div>
+      <div className="agent-metrics">
         {Object.entries(uses).map(([key, area]) =>
           <span key={key}><i className={'agent-key agent-' + key} />{names[key]} {percent(area)}</span>)}
         <span>Roads {percent(road)}</span>
-        {activity && <span>{Object.entries(latest).map(([action, count]) => count + ' ' + action.toLowerCase()).join(' · ') || 'No commits this tick'}</span>}
+        {palette.map(([key, label]) => <span key={key}><i className={'agent-key ' + key} />{label}</span>)}
       </div>
-      {!!palette.length && <div className="agent-metrics">{palette.map(([key, label]) =>
-        <span key={key}><i className={'agent-key ' + key} />{label}</span>)}</div>}
     </footer>
   );
 }
 
-export default function AgentExperiment({ seed, initialSeed, mode, setMode }) {
-  const engine = useRef(null);
-  if (!engine.current) engine.current = createSimulation(initialSeed, defaultSettings);
-  const [snapshot, setSnapshot] = useState(() => engine.current.snapshot());
-  const [draft, setDraft] = useState(defaultSettings);
-  const [playing, setPlaying] = useState(false);
-  const [activity, setActivity] = useState(true);
+const initialStatus = { snapshot: null, phase: 'paused', rate: 0, target: 0 };
 
-  function step() {
-    engine.current.step();
-    setSnapshot(engine.current.snapshot());
+export default function AgentExperiment({ seed, initialSeed, mode, setMode }) {
+  const worker = useRef(null);
+  const runId = useRef(0);
+  const [snapshot, setSnapshot] = useState(null);
+  const [status, setStatus] = useState(initialStatus);
+  const [parcel, setParcel] = useState(null);
+  const [draft, setDraft] = useState(defaultSettings);
+  const [activity, setActivity] = useState(true);
+  const [format, setFormat] = useState('raster');
+  const [speed, setSpeed] = useState(15);
+  const [steps, setSteps] = useState(500);
+  const [error, setError] = useState('');
+  const active = status.phase !== 'paused';
+
+  function send(type, data = {}) {
+    worker.current?.postMessage({ type, runId: runId.current, ...data });
   }
 
   useEffect(() => {
-    if (!playing) return undefined;
-    const timer = window.setInterval(step, 145);
-    return () => window.clearInterval(timer);
-  }, [playing]);
+    const instance = new Worker(new URL('./city/agents/simulation.worker.js', import.meta.url), { type: 'module' });
+    worker.current = instance;
+    instance.onmessage = ({ data }) => {
+      if (data.runId !== runId.current) return;
+      if (data.type === 'parcel') {
+        setParcel(data.state);
+        return;
+      }
+      setStatus({ snapshot: data.state, phase: data.mode, rate: data.ticksPerSecond, target: data.target });
+      if (data.type === 'frame') {
+        setSnapshot(data.state);
+        setParcel(data.state.parcel);
+      }
+    };
+    instance.onerror = event => {
+      setError(event.message || 'Simulation worker failed.');
+      setStatus(current => ({ ...current, phase: 'paused' }));
+    };
+    instance.postMessage({ type: 'reset', runId: ++runId.current, seed: initialSeed, settings: defaultSettings, format: 'raster' });
+    return () => {
+      instance.terminate();
+      worker.current = null;
+    };
+  }, [initialSeed]);
+
+  const validDimensions = [draft.width, draft.height].every(value =>
+    Number.isInteger(value) && value >= MIN_WORLD && value <= MAX_WORLD);
 
   function reset() {
-    setPlaying(false);
-    engine.current = createSimulation(seed.trim() ? seed : snapshot.seed, draft);
-    const next = engine.current.snapshot();
-    setSnapshot(next);
-    setDraft(next.config);
+    if (!validDimensions) return;
+    const nextSeed = seed.trim() ? seed : snapshot?.seed ?? initialSeed;
+    runId.current++;
+    setError('');
+    setParcel(null);
+    setSnapshot(null);
+    setStatus(initialStatus);
+    send('reset', { seed: nextSeed, settings: draft, format });
+  }
+
+  function play(type) {
+    setStatus(current => ({
+      ...current, phase: type === 'fast' ? 'fast' : 'playing', rate: 0,
+      target: type === 'fast' ? snapshot.tick + steps : 0,
+    }));
+    send(type, { speed, steps });
   }
 
   return (
     <section className="agent-experiment">
       <div className="agent-panel">
         <div className="agent-toolbar">
-          <button type="button" onClick={() => setPlaying(true)} disabled={playing}>Play</button>
-          <button type="button" onClick={() => setPlaying(false)} disabled={!playing}>Pause</button>
-          <button type="button" onClick={step} disabled={playing}>Step</button>
-          <button type="button" onClick={reset}>Reset</button>
+          <button type="button" onClick={() => play('play')} disabled={active || !snapshot}>Play</button>
+          <button type="button" onClick={() => send('pause')} disabled={!active}>Pause</button>
+          <button type="button" onClick={() => send('step')} disabled={active || !snapshot}>Step</button>
+          <button type="button" onClick={reset} disabled={!validDimensions}>Reset</button>
+          <label className="agent-view">Speed
+            <select value={speed} onChange={event => {
+              const next = Number(event.target.value);
+              setSpeed(next);
+              send('speed', { speed: next });
+            }}>
+              {[1, 5, 15, 30, 60].map(rate => <option key={rate} value={rate}>{rate} ticks/s</option>)}
+            </select>
+          </label>
+          <label className="agent-view">Batch
+            <select value={steps} disabled={active} onChange={event => setSteps(Number(event.target.value))}>
+              {[100, 500, 2000, 5000].map(value => <option key={value} value={value}>{value.toLocaleString()} ticks</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={() => play('fast')} disabled={active || !snapshot}>Fast Forward</button>
           <label className="activity-control">
             <input type="checkbox" checked={activity} onChange={event => setActivity(event.target.checked)} />
             Developer activity
@@ -164,11 +273,25 @@ export default function AgentExperiment({ seed, initialSeed, mode, setMode }) {
               <option value="density">Development density</option>
             </select>
           </label>
+          <label className="agent-view">Geometry
+            <select value={format} onChange={event => {
+              setFormat(event.target.value);
+              send('format', { format: event.target.value });
+            }}>
+              <option value="raster">Raw raster</option>
+              <option value="vector">Vectorized</option>
+            </select>
+          </label>
         </div>
         <Setup draft={draft} update={setDraft} />
       </div>
-      <AgentMap snapshot={snapshot} mode={mode} activity={activity} />
-      <Status snapshot={snapshot} mode={mode} activity={activity} />
+      <div className="agent-map-shell">
+        {error && <p role="alert">{error}</p>}
+        {snapshot && <AgentMap snapshot={snapshot} mode={mode} activity={activity} parcel={parcel}
+          select={point => status.phase !== 'fast' && send('inspect', { point })} />}
+        {parcel && <ParcelDetails parcel={parcel} clear={() => send('inspect', { point: null })} />}
+      </div>
+      <Status state={status} frameTick={snapshot?.tick ?? 0} mode={mode} activity={activity} />
     </section>
   );
 }

@@ -3,13 +3,19 @@ import { distanceField } from './world.js';
 
 // Table II, restricted to attributes with nonzero weights.
 const weights = {
-  [RESIDENTIAL]: { elevation: 0.3, waterfront: 0.3, residential: 0.4 },
-  [COMMERCIAL]: { flatness: 0.2, waterfront: 0.15, residential: 0.15, market: 0.4, commercialDistance: 0.1 },
-  [INDUSTRIAL]: { flatness: 0.5, waterfront: 0.3, industrial: 0.1, primary: 0.1 },
-  [PARK]: { ruggedness: 0.1, floodplain: 0.1, waterfront: 0.1, residential: 0.1, parkDistance: 0.4, antiWorth: 0.2 },
+  [RESIDENTIAL]: [['elevation', 0.3], ['waterfront', 0.3], ['residential', 0.4]],
+  [COMMERCIAL]: [['flatness', 0.2], ['waterfront', 0.15], ['residential', 0.15], ['market', 0.4], ['commercialDistance', 0.1]],
+  [INDUSTRIAL]: [['flatness', 0.5], ['waterfront', 0.3], ['industrial', 0.1], ['primary', 0.1]],
+  [PARK]: [['ruggedness', 0.1], ['floodplain', 0.1], ['waterfront', 0.1], ['residential', 0.1], ['parkDistance', 0.4], ['antiWorth', 0.2]],
 };
-const densityAttribute = { [RESIDENTIAL]: 'residential', [COMMERCIAL]: 'commercial', [INDUSTRIAL]: 'industrial' };
+const densityName = ['', 'residential', 'commercial', 'industrial'];
 const privateUses = USES.slice(0, 3);
+const terrainNames = ['elevation', 'flatness', 'ruggedness', 'floodplain', 'waterfront'];
+const dynamicNames = ['residential', 'commercial', 'industrial', 'primary', 'market', 'commercialDistance', 'parkDistance', 'antiWorth'];
+const landNames = [...terrainNames, ...dynamicNames];
+const spans = Object.fromEntries([5, 9].map(radius => [radius, Array.from({ length: radius * 2 + 1 },
+  (_, row) => Math.floor(Math.sqrt(radius ** 2 - (row - radius) ** 2)))]));
+const LOG3 = Math.log(3);
 
 export function normalize(value, mean) {
   if (value === 0) return mean === 0 ? 1 : 0;
@@ -31,20 +37,18 @@ function prefix(w, read) {
   return sums;
 }
 
-function circleSum(w, sums, i, radius) {
+function disk(w, sums, i, radius) {
   const cx = w.x(i);
   const cy = w.y(i);
   let sum = 0;
-  let area = 0;
   for (let y = Math.max(0, cy - radius); y <= Math.min(w.rows - 1, cy + radius); y++) {
-    const half = Math.floor(Math.sqrt(radius ** 2 - (y - cy) ** 2));
+    const half = spans[radius][y - cy + radius];
+    const start = y * (w.cols + 1);
     const left = Math.max(0, cx - half);
     const right = Math.min(w.cols, cx + half + 1);
-    const start = y * (w.cols + 1);
-    sum += sums[start + right] - sums[start + left];
-    area += right - left;
+    sum += sums ? sums[start + right] - sums[start + left] : right - left;
   }
-  return [sum, area];
+  return sum;
 }
 
 export function totals(w) {
@@ -57,115 +61,176 @@ export function totals(w) {
   return { land, population };
 }
 
-// Refresh spatial snapshots once per tick. The proposal adjusts local density
-// and city-wide composition before measuring the gain.
-export function valuation(w) {
-  const attributes = Object.fromEntries([...new Set(['commercial', ...Object.values(weights).flatMap(Object.keys)])]
-    .map(name => [name, new Float32Array(w.count)]));
-  const raw = type => prefix(w, i => {
-    const parcel = w.parcels.get(w.owner[i]);
-    return parcel?.type === type ? parcel.population / parcel.cells.length : 0;
-  });
-  const density = privateUses.map(raw);
-  const primary = distanceField(w, (_, i) => w.road[i] === PRIMARY).distance;
-  const parkDistance = distanceField(w, (_, i) => w.parcels.get(w.owner[i])?.type === PARK).distance;
-  const commercialDistance = distanceField(w, (_, i) => w.parcels.get(w.owner[i])?.type === COMMERCIAL).distance;
-  const height = prefix(w, i => w.elevation[i]);
-  const squared = prefix(w, i => w.elevation[i] ** 2);
-  const maxDistance = w.cols + w.rows;
-  const fallbackDistance = distance => distance < 0 ? maxDistance : distance;
+export function createMarket(w) {
+  const raw = Object.fromEntries(landNames.map(name => [name, new Float64Array(w.count)]));
+  const normalized = Object.fromEntries(landNames.map(name => [name, new Float64Array(w.count)]));
   const means = {};
-  for (let i = 0; i < w.count; i++) {
-    if (w.water[i]) continue;
-    const [sum, area] = circleSum(w, height, i, 5);
-    const variance = Math.max(0, circleSum(w, squared, i, 5)[0] / area - (sum / area) ** 2);
-    attributes.elevation[i] = Math.exp(-((w.elevation[i] - w.meanElevation - 4) ** 2) / 128);
-    attributes.flatness[i] = Math.exp(-variance);
-    attributes.ruggedness[i] = variance;
-    attributes.floodplain[i] = 1 / Math.max(1, w.elevation[i]) ** 2;
-    attributes.waterfront[i] = (1 + fallbackDistance(w.waterDistance[i])) ** -2;
-    attributes.primary[i] = Math.exp(-fallbackDistance(primary[i]));
-    for (const [n, type] of privateUses.entries()) {
-      const [localPopulation, area] = circleSum(w, density[n], i, 9);
-      attributes[densityAttribute[type]][i] = localPopulation / area;
-    }
-    const parcel = w.parcels.get(w.owner[i]);
-    attributes.market[i] = 0.5 * (1 + attributes.primary[i]) * attributes.commercial[i] /
-      (parcel?.type === COMMERCIAL ? Math.sqrt(parcel.cells.length) : 1);
-    attributes.parkDistance[i] = fallbackDistance(parkDistance[i]);
-    attributes.commercialDistance[i] = fallbackDistance(commercialDistance[i]);
-  }
-
-  function updateMean(name) {
-    means[name] = attributes[name].reduce((sum, value) => sum + value, 0) / w.dry;
-  }
-  for (const name of Object.keys(attributes)) updateMean(name);
-
-  function weighted(type, i, changes = {}) {
-    return Object.entries(weights[type]).reduce((sum, [name, weight]) => sum +
-      weight * normalize(changes[name] ?? attributes[name][i], means[name]), 0);
-  }
-
-  for (let i = 0; i < w.count; i++) {
-    if (w.water[i]) continue;
-    attributes.antiWorth[i] = 1 / privateUses.reduce((sum, type) => sum + 1 / Math.max(0.02, weighted(type, i)), 0);
-  }
-  updateMean('antiWorth');
-
   const stats = totals(w);
+  const weighted = USES.map(() => new Float64Array(w.count));
+  const densityDenominator = new Float64Array(w.count);
+  const far = w.cols + w.rows;
+  const distance = value => value < 0 ? far : value;
+  const heights = prefix(w, i => w.elevation[i]);
+  const squares = prefix(w, i => w.elevation[i] ** 2);
   const shares = w.config.preferences.slice(0, 3);
-  const landTotal = shares.reduce((sum, share) => sum + share, 0);
-  const desiredPopulation = shares.map((share, i) => share * properties[i + 1].initial);
-  const populationTotal = desiredPopulation.reduce((sum, share) => sum + share, 0);
+  const populationShares = shares.map((share, i) => share * properties[i + 1].initial);
+  const proportions = list => list.map(value => value / (list.reduce((a, b) => a + b, 0) || 1));
+  const landTargets = proportions(shares);
+  const populationTargets = proportions(populationShares);
+  let revision = 0;
+  let refreshed = -1;
+  let lastTick = -1;
+  let primaryRevision = -1;
+  let parkRevision = -1;
+  let commercialRevision = -1;
+  let primaryField;
+  let parkField;
+  let commercialField;
 
-  function value(type, i, parcel, proposal) {
-    const changes = {};
-    if (proposal) {
-      for (const use of privateUses) {
-        const delta = (proposal.type === use ? proposal.population : 0) -
-          (parcel?.type === use ? parcel.population : 0);
-        const name = densityAttribute[use];
-        changes[name] = Math.max(0, attributes[name][i] + delta / 240);
+  function normalizeFields(names) {
+    for (const name of names) {
+      means[name] = raw[name].reduce((sum, value) => sum + value, 0) / w.dry;
+      for (let i = 0; i < w.count; i++) normalized[name][i] = normalize(raw[name][i], means[name]);
+    }
+  }
+
+  for (let i = 0; i < w.count; i++) {
+    if (w.water[i]) continue;
+    const area = disk(w, null, i, 5);
+    const average = disk(w, heights, i, 5) / area;
+    const variance = Math.max(0, disk(w, squares, i, 5) / area - average ** 2);
+    raw.elevation[i] = Math.exp(-((w.elevation[i] - w.meanElevation - 4) ** 2) / 128);
+    raw.flatness[i] = Math.exp(-variance);
+    raw.ruggedness[i] = variance;
+    raw.floodplain[i] = 1 / Math.max(1, w.elevation[i]) ** 2;
+    raw.waterfront[i] = (1 + distance(w.waterDistance[i])) ** -2;
+    densityDenominator[i] = disk(w, null, i, 9);
+  }
+  normalizeFields(terrainNames);
+
+  function refresh(force = false) {
+    if (!force && refreshed === revision && primaryRevision === w.primaryRevision) return;
+    if (!force && lastTick >= 0 && w.tick - lastTick < 4) return;
+    if (primaryRevision !== w.primaryRevision) {
+      primaryField = distanceField(w, (_, i) => w.road[i] === PRIMARY).distance;
+      primaryRevision = w.primaryRevision;
+    }
+    if (parkRevision !== w.parkRevision) {
+      parkField = distanceField(w, (_, i) => w.parcels.get(w.owner[i])?.type === PARK).distance;
+      parkRevision = w.parkRevision;
+    }
+    if (commercialRevision !== w.commercialRevision) {
+      commercialField = distanceField(w, (_, i) => w.parcels.get(w.owner[i])?.type === COMMERCIAL).distance;
+      commercialRevision = w.commercialRevision;
+    }
+    const density = privateUses.map(type => prefix(w, i => {
+      const parcel = w.parcels.get(w.owner[i]);
+      return parcel?.type === type ? parcel.population / parcel.cells.length : 0;
+    }));
+    for (let i = 0; i < w.count; i++) {
+      if (w.water[i]) continue;
+      const parcel = w.parcels.get(w.owner[i]);
+      raw.primary[i] = Math.exp(-distance(primaryField[i]));
+      for (let n = 0; n < density.length; n++) {
+        raw[densityName[n + 1]][i] = disk(w, density[n], i, 9) / densityDenominator[i];
       }
-      changes.market = 0.5 * (1 + attributes.primary[i]) * changes.commercial /
-        (proposal.type === COMMERCIAL ? Math.sqrt(proposal.cells.length) : 1);
+      let commercialSize = parcel?.type === COMMERCIAL ? parcel.cells.length : 1;
+      for (const n of w.neighbors[i]) {
+        const neighbor = w.parcels.get(w.owner[n]);
+        if (neighbor?.type === COMMERCIAL) commercialSize = Math.max(commercialSize, neighbor.cells.length);
+      }
+      raw.market[i] = 0.5 * (1 + raw.primary[i]) * raw.commercial[i] / commercialSize;
+      raw.parkDistance[i] = distance(parkField[i]);
+      raw.commercialDistance[i] = distance(commercialField[i]);
     }
+    normalizeFields(dynamicNames.slice(0, -1));
+    for (let i = 0; i < w.count; i++) {
+      if (w.water[i]) continue;
+      let inverse = 0;
+      for (const type of privateUses) {
+        let value = 0;
+        for (const [name, weight] of weights[type]) value += weight * normalized[name][i];
+        weighted[type - 1][i] = value;
+        inverse += 1 / Math.max(0.02, value);
+      }
+      raw.antiWorth[i] = 1 / inverse;
+    }
+    normalizeFields(['antiWorth']);
+    for (let i = 0; i < w.count; i++) {
+      if (w.water[i]) continue;
+      let value = 0;
+      for (const [name, weight] of weights[PARK]) value += weight * normalized[name][i];
+      weighted[PARK - 1][i] = value;
+    }
+    lastTick = w.tick;
+    refreshed = revision;
+  }
+
+  function commit(prior, parcel) {
+    revision++;
+    if (prior) {
+      stats.land[prior.type] -= prior.cells.length;
+      stats.population[prior.type] -= prior.population;
+    }
+    stats.land[parcel.type] += parcel.cells.length;
+    stats.population[parcel.type] += parcel.population;
+    if (parcel.type === PARK && !prior) w.parkRevision++;
+    if ((parcel.type === COMMERCIAL || prior?.type === COMMERCIAL) && parcel.action !== 'Improved') w.commercialRevision++;
+  }
+
+  function factors(type, original, proposal) {
+    if (type === PARK) return 1;
+    const ratio = (field, target, before, after) => {
+      const priorUse = original && proposal ? original.type : 0;
+      const nextUse = proposal?.type ?? 0;
+      const all = field[1] + field[2] + field[3];
+      const total = all + 35 + (nextUse ? after : 0) - (priorUse ? before : 0);
+      const own = field[type] + 35 * target + (nextUse === type ? after : 0) - (priorUse === type ? before : 0);
+      return compositionPenalty(own / total, target);
+    };
+    return ratio(stats.land, landTargets[type - 1], original?.cells.length ?? 0, proposal?.cells.length ?? 0) *
+      ratio(stats.population, populationTargets[type - 1], original?.population ?? 0, proposal?.population ?? 0);
+  }
+
+  function value(type, i, original, proposal, composition = factors(type, original, proposal)) {
+    const delta = use => proposal
+      ? ((proposal.type === use ? proposal.population : 0) - (original?.type === use ? original.population : 0))
+        / densityDenominator[i]
+      : 0;
+    const residential = Math.max(0, raw.residential[i] + delta(RESIDENTIAL));
+    const commercial = Math.max(0, raw.commercial[i] + delta(COMMERCIAL));
+    const industrial = Math.max(0, raw.industrial[i] + delta(INDUSTRIAL));
+    let attraction = weighted[type - 1][i];
+    if (proposal) {
+      for (const [name, weight] of weights[type]) {
+        let next;
+        if (name === 'residential') next = residential;
+        if (name === 'industrial') next = industrial;
+        if (name === 'market') next = 0.5 * (1 + raw.primary[i]) * commercial /
+          (proposal.type === COMMERCIAL ? proposal.cells.length : 1);
+        if (next !== undefined) attraction += weight * (normalize(next, means[name]) - normalized[name][i]);
+      }
+    }
+
     const honey = w.pull[i] * (type === PARK ? 0.02 : 0.11);
-    const localIndustrial = changes.industrial ?? attributes.industrial[i];
-    const localCommercial = changes.commercial ?? attributes.commercial[i];
-    const proximity = {
-      [RESIDENTIAL]: 0.8 + 0.2 * 10 ** -localIndustrial,
-      [COMMERCIAL]: 0.8 + 0.2 * 10 ** -attributes.parkDistance[i],
-      [INDUSTRIAL]: 0.4 + 0.2 * 10 ** -(changes.residential ?? attributes.residential[i]) +
-        0.4 * 10 ** -attributes.parkDistance[i],
-      [PARK]: 0.7 * 10 ** -localIndustrial + 0.3 * 10 ** -localCommercial,
-    }[type];
-    const attraction = weighted(type, i, changes);
-    if (type === PARK) return proximity * attraction + honey;
-
-    function constraint(current, desired, previous, next) {
-      // Small prior lets the first few parcels form before composition stabilizes.
-      const total = privateUses.reduce((sum, t) => sum + current[t], 0) + 35;
-      return compositionPenalty(((current[type] + 35 * desired) + (proposal?.type === type ? next : 0) -
-        (proposal && parcel?.type === type ? previous : 0)) /
-        (total + (proposal ? next - previous : 0)), desired);
-    }
-
-    const land = constraint(stats.land, shares[type - 1] / (landTotal || 1),
-      parcel?.cells.length ?? 0, proposal?.cells.length ?? 0);
-    const population = constraint(stats.population, desiredPopulation[type - 1] / (populationTotal || 1),
-      parcel?.population ?? 0, proposal?.population ?? 0);
+    const parkTerm = 10 ** -raw.parkDistance[i];
+    if (type === PARK) return (0.7 * 10 ** -industrial + 0.3 * 10 ** -commercial) * attraction + honey;
+    const proximity = type === RESIDENTIAL ? 0.8 + 0.2 * 10 ** -industrial
+      : type === COMMERCIAL ? 0.8 + 0.2 * parkTerm : 0.4 + 0.2 * 10 ** -residential + 0.4 * parkTerm;
     const initial = properties[type].initial * w.config.density / 100;
-    const local = proposal?.type === type ? proposal : parcel?.type === type ? parcel : null;
-    const developedDensity = local ? local.population / local.cells.length : initial;
+    const local = proposal?.type === type ? proposal : original?.type === type ? original : null;
+    if (!local) return composition * proximity * attraction + honey;
     let reference = initial;
     for (const n of w.neighbors[i]) {
       const neighbor = w.parcels.get(w.owner[n]);
-      if (neighbor?.type === type) reference = Math.min(reference, neighbor.population / neighbor.cells.length);
+      // The proposal's own lot is not a neighboring parcel.
+      if (neighbor?.type === type && neighbor.id !== local.id) {
+        reference = Math.min(reference, neighbor.population / neighbor.cells.length);
+      }
     }
-    const smoothness = clamp(Math.log(Math.max(1, 4.2 - developedDensity / reference)) / Math.log(3), 0, 1);
-    return land * population * proximity * smoothness * attraction + honey;
+    const smoothness = clamp(Math.log(Math.max(1, 4.2 - local.population / local.cells.length / reference)) / LOG3, 0, 1);
+    return composition * proximity * smoothness * attraction + honey;
   }
 
-  return { value, stats };
+  return { commit, factors, refresh, value, stats };
 }

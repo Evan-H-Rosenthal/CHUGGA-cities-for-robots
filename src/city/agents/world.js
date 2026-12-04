@@ -22,6 +22,8 @@ export function createWorld(seed, options) {
     road: new Uint8Array(count), roadAge: new Uint32Array(count), reserved: new Uint8Array(count), owner: new Int32Array(count),
     pull: new Float32Array(count), districts: new Uint8Array(count),
     parcels: new Map(), nextId: 1, tick: 0,
+    roads: new Set(), frontage: new Set(), roadNeighbors: new Uint8Array(count),
+    roadDensity: new Uint8Array(count), primaryRevision: 0, parkRevision: 0, commercialRevision: 0,
   };
   initializeTerrain(world);
   return world;
@@ -94,25 +96,27 @@ function seedAccess(w, count, excludedEdge) {
       const length = randomInt(w.random, 6, 11);
       const path = Array.from({ length }, (_, step) => w.index(x + dx * step, y + dy * step));
       if (path.some(i => i < 0 || w.water[i])) continue;
-      for (const i of path) w.road[i] = PRIMARY;
+      for (const i of path) recordRoad(w, i, PRIMARY);
       break;
     }
   }
 }
 
-export function distanceField(w, source, allowed = () => true) {
+export function distanceField(w, source, allowed = () => true, limit = Infinity, sources) {
   const distance = new Int16Array(w.count).fill(-1);
   const parent = new Int32Array(w.count).fill(-1);
   const queue = new Int32Array(w.count);
   let head = 0;
   let tail = 0;
-  for (let i = 0; i < w.count; i++) {
+  const cells = sources ?? w.neighbors.keys();
+  for (const i of cells) {
     if (!source(w, i)) continue;
     distance[i] = 0;
     queue[tail++] = i;
   }
   while (head < tail) {
     const i = queue[head++];
+    if (distance[i] >= limit) continue;
     for (const next of w.neighbors[i]) {
       if (distance[next] >= 0 || !allowed(next)) continue;
       distance[next] = distance[i] + 1;
@@ -134,9 +138,32 @@ export function* circle(w, i, radius) {
   }
 }
 
+export function cellArea(w, i) {
+  return Math.min(PATCH, w.config.width - w.x(i) * PATCH) *
+    Math.min(PATCH, w.config.height - w.y(i) * PATCH);
+}
+
 export function position(w, i) {
+  const x = w.x(i) * PATCH;
+  const y = w.y(i) * PATCH;
   return {
-    x: Math.min((w.x(i) + 0.5) * PATCH, w.config.width - 0.1),
-    y: Math.min((w.y(i) + 0.5) * PATCH, w.config.height - 0.1),
+    x: (x + Math.min(x + PATCH, w.config.width)) / 2,
+    y: (y + Math.min(y + PATCH, w.config.height)) / 2,
   };
+}
+
+export function recordRoad(w, i, type) {
+  if (w.road[i] === type) return;
+  if (!w.road[i]) {
+    w.roads.add(i);
+    w.frontage.delete(i);
+    for (const n of circle(w, i, 5)) w.roadDensity[n]++;
+    for (const n of w.neighbors[i]) {
+      w.roadNeighbors[n]++;
+      if (!w.water[n] && !w.road[n] && !w.owner[n]) w.frontage.add(n);
+    }
+  }
+  if (type === PRIMARY) w.primaryRevision++;
+  w.road[i] = type;
+  w.roadAge[i] = w.tick;
 }

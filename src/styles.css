@@ -246,3 +246,29 @@ form > label:first-child select { width: 100%; }
   main:has(.agent-experiment) > form { grid-template-columns: minmax(0, 1fr) auto; }
   main:has(.agent-experiment) > form > label:first-child { grid-column: auto; }
 }
+
+.agent-map-shell { position: relative; min-height: 0; }
+.vector-network path { fill: none; stroke: var(--layer); }
+.vector-network .parcel-access { stroke: var(--local-line); stroke-width: 2; }
+.vector-network .recent-road { stroke: var(--agent-age-0); }
+.viewport .selected-parcel { stroke: var(--focus); stroke-width: 2.5; fill: none; }
+.parcel-inspector {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: min(290px, calc(100% - 16px));
+  max-height: min(52dvh, calc(100% - 16px));
+  overflow: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  padding: 8px;
+  font-size: 0.8125rem;
+}
+.parcel-inspector header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.parcel-inspector button { height: 27px; }
+.parcel-inspector dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; }
+.parcel-inspector dd { margin: 0; }
+.parcel-inspector p { overflow-wrap: anywhere; }
+.agent-metrics details summary { cursor: pointer; }
+.vector-network path.junction-pad { fill: var(--layer); stroke: none; }

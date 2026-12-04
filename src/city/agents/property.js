@@ -6,13 +6,14 @@ const available = (w, i) => i >= 0 && !w.water[i] && !w.road[i] && !w.owner[i] &
 function eligible(w, i, type) {
   if (i < 0 || w.water[i] || w.road[i]) return false;
   const parcel = w.parcels.get(w.owner[i]);
-  if (!parcel) return !w.reserved[i] && w.neighbors[i].some(n => w.road[n]);
+  if (!parcel) return !w.reserved[i] && w.roadNeighbors[i] > 0;
   if (parcel.type === PARK || type === PARK) return false;
   return !((type === RESIDENTIAL && parcel.type === INDUSTRIAL) || (type === INDUSTRIAL && parcel.type === RESIDENTIAL));
 }
 
 function meanValue(market, type, cells, original, proposal) {
-  return cells.reduce((sum, i) => sum + market.value(type, i, original, proposal), 0) / cells.length;
+  const composition = market.factors(type, original, proposal);
+  return cells.reduce((sum, i) => sum + market.value(type, i, original, proposal, composition), 0) / cells.length;
 }
 
 function roadFrontage(w, site, target) {
@@ -70,7 +71,7 @@ function parkFill(w, market, site, target) {
   return cells;
 }
 
-function proposalAt(w, market, site, type) {
+function proposalAt(w, market, site, type, capacity) {
   const existing = w.parcels.get(w.owner[site]);
   if (existing) {
     if (type === existing.type) {
@@ -89,7 +90,7 @@ function proposalAt(w, market, site, type) {
     target = clamp(Math.round(target * (0.7 + market.value(PARK, site) * 0.6) *
       Math.sqrt(w.dry / 10000)), min, max * 2);
   }
-  const cells = type === PARK ? parkFill(w, market, site, target) : roadFrontage(w, site, target);
+  const cells = type === PARK ? parkFill(w, market, site, Math.min(target, capacity)) : roadFrontage(w, site, target);
   if (cells.length >= min) {
     return { cells, type, population: initialPopulation(w, type, cells.length), action: 'Built' };
   }
@@ -115,7 +116,7 @@ function initialPopulation(w, type, count) {
 function profitable(w, market, site, proposal) {
   if (proposal.type === PARK) return true; // Public investment uses the park service gates.
   const prior = w.parcels.get(proposal.id ?? w.owner[site]);
-  const before = meanValue(market, proposal.type, prior?.cells ?? [site], prior);
+  const before = meanValue(market, proposal.type, prior?.cells ?? proposal.cells, prior);
   const servicedParcel = proposal.action === 'Built' || proposal.action === 'Expanded';
   const improved = proposal.action === 'Improved';
   const yieldMultiplier = servicedParcel ? 1.14 : improved && w.config.density >= 100 ? 1.045 : 1;
@@ -133,30 +134,40 @@ function commit(w, market, proposal) {
     ...proposal, id: prior?.id ?? w.nextId++,
     born: prior && prior.type === proposal.type ? prior.born : w.tick, changed: w.tick,
   };
-  if (prior) {
-    market.stats.land[prior.type] -= prior.cells.length;
-    market.stats.population[prior.type] -= prior.population;
-  }
-  market.stats.land[parcel.type] += parcel.cells.length;
-  market.stats.population[parcel.type] += parcel.population;
+  market.commit(prior, parcel);
   w.parcels.set(parcel.id, parcel);
-  for (const i of parcel.cells) w.owner[i] = parcel.id;
+  for (const i of parcel.cells) {
+    w.owner[i] = parcel.id;
+    w.frontage.delete(i);
+  }
   return parcel;
 }
 
 function prospect(w, agent, market) {
   const type = agent.type;
-  const rank = (a, b) => market.value(type, b) - market.value(type, a);
-  let local = agent.at < 0 ? [] : [...circle(w, agent.at, 5)].filter(i => eligible(w, i, type));
-  if (!local.length || w.tick - agent.lastCommit > 5 && w.tick - agent.relocated > 3) {
-    // Sample the world with a rotating deterministic stride, then pick in the top fifth.
-    const candidates = [];
-    const stride = Math.max(1, Math.floor(w.count / 2600));
-    const offset = randomInt(w.random, 0, stride - 1);
-    for (let i = offset; i < w.count; i += stride) if (eligible(w, i, type)) candidates.push(i);
-    candidates.sort(rank);
-    if (!candidates.length) return [];
-    agent.at = pick(w.random, candidates.slice(0, Math.ceil(candidates.length / 5)));
+  const composition = market.factors(type);
+  const scores = new Map();
+  function score(i) {
+    const parcel = w.parcels.get(w.owner[i]);
+    const key = parcel ? -parcel.id : i;
+    if (!scores.has(key)) {
+      const candidates = parcel?.cells ?? [i];
+      scores.set(key, candidates.reduce((sum, cell) =>
+        sum + market.value(type, cell, parcel, undefined, composition), 0) / candidates.length);
+    }
+    return scores.get(key);
+  }
+  const rank = (a, b) => score(b) - score(a) || a - b;
+  const valid = i => eligible(w, i, type) && (agent.retry.get(i) ?? 0) <= w.tick;
+  let local = agent.at < 0 ? [] : [...circle(w, agent.at, 5)].filter(valid);
+  if (!local.length || w.tick - agent.lastCommit > 3 && w.tick - agent.relocated > 2) {
+    const candidates = [...w.frontage].filter(valid);
+    // Distinct developed properties enter once, instead of once per patch.
+    const surveys = type === PARK ? [] : [...w.parcels.values()].map(parcel => parcel.cells[0]).filter(valid);
+    const sites = candidates.length && w.random() < 0.82 ? candidates : [...candidates, ...surveys];
+    if (!sites.length) return [];
+    const top = sites.sort(rank).slice(0, Math.ceil(sites.length / 5));
+    agent.at = pick(w.random, top);
     agent.relocated = w.tick;
     agent.memory.clear();
   } else {
@@ -164,13 +175,25 @@ function prospect(w, agent, market) {
     agent.at = local[0];
   }
 
-  local = [...circle(w, agent.at, 5)].filter(i => eligible(w, i, type));
+  local = [...circle(w, agent.at, 5)].filter(valid);
   for (const i of local) if (!w.owner[i]) agent.memory.add(i);
-  const undeveloped = [...agent.memory].filter(i => eligible(w, i, type) && !w.owner[i]).sort(rank);
+  const undeveloped = [...agent.memory].filter(i => valid(i) && !w.owner[i]).sort(rank);
   agent.memory = new Set(undeveloped.slice(0, Math.min(120, Math.ceil(undeveloped.length * 0.9))));
   const parcels = new Map();
   for (const i of local) if (w.owner[i]) parcels.set(w.owner[i], i);
-  return [...agent.memory, ...parcels.values()].sort(rank);
+  const current = [...parcels.values()].sort(rank);
+  // Give both vacant land and existing parcels a chance within a bounded turn.
+  return w.tick % 3
+    ? [...[...agent.memory].slice(0, 10), ...current.slice(0, 5)]
+    : [...current.slice(0, 5), ...[...agent.memory].slice(0, 10)];
+}
+
+function parkCapacity(w, { stats }) {
+  const population = stats.population[1] + stats.population[2] + stats.population[3];
+  if (population < Math.max(95, w.dry * 0.016)) return 0;
+  const developed = stats.land[1] + stats.land[2] + stats.land[3];
+  const preferred = w.config.preferences[PARK - 1];
+  return Math.min(population * 0.36, developed * preferred / (100 - preferred * 0.65));
 }
 
 export function propertyTurn(w, agent, market) {
@@ -181,32 +204,32 @@ export function propertyTurn(w, agent, market) {
     return;
   }
 
-  if (type === PARK) {
-    const population = market.stats.population.reduce((sum, p) => sum + p, 0);
-    const developed = market.stats.land.slice(1, 4).reduce((sum, area) => sum + area, 0);
-    const cap = Math.min(population * 0.36, developed * w.config.preferences[3] / (100 - w.config.preferences[3] * 0.65));
-    if (population < Math.max(95, w.dry * 0.016) || market.stats.land[PARK] + properties[PARK].size[0] > cap) {
-      agent.status = 'Waiting for park demand';
-      return;
-    }
+  const capacity = type === PARK ? Math.floor(parkCapacity(w, market) - market.stats.land[PARK]) : Infinity;
+  if (capacity < properties[PARK].size[0]) {
+    agent.status = 'Waiting for park demand';
+    return;
   }
 
-  for (const site of prospect(w, agent, market).slice(0, 20)) {
+  const sites = prospect(w, agent, market);
+  if (!sites.length) w.diagnostics.noSite++;
+  for (const site of sites) {
     if (!eligible(w, site, type)) continue;
-    const proposal = proposalAt(w, market, site, type);
-    if (!proposal || !profitable(w, market, site, proposal)) continue;
-    if (type === PARK) {
-      const population = market.stats.population.reduce((sum, p) => sum + p, 0);
-      const developed = market.stats.land.slice(1, 4).reduce((sum, area) => sum + area, 0);
-      const cap = Math.min(population * 0.36, developed * w.config.preferences[3] / (100 - w.config.preferences[3] * 0.65));
-      if (market.stats.land[PARK] + proposal.cells.length > cap) continue;
+    const proposal = proposalAt(w, market, site, type, capacity);
+    const reason = !proposal ? 'parcelConstraints' : !profitable(w, market, site, proposal) ? 'profitability' : null;
+    if (reason) {
+      w.diagnostics.rejected[reason]++;
+      // Retry after a short survey interval, allowing roads and neighbors to change.
+      agent.retry.set(site, w.tick + (reason === 'profitability' ? 5 : 13));
+      continue;
     }
     commit(w, market, proposal);
     agent.at = site;
     agent.lastCommit = w.tick;
     agent.status = proposal.action;
     agent.changed = w.tick;
+    w.diagnostics.developments++;
     w.events.push({ agent: agent.id, action: proposal.action, type, at: site, cells: proposal.cells.length });
-    return;
+    break;
   }
+  for (const [site, until] of agent.retry) if (until <= w.tick) agent.retry.delete(site);
 }
