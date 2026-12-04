@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import AgentExperiment from './AgentExperiment.jsx';
+import { agentExperiment } from './city/agents/index.js';
 import { cityExperiments, generateCity } from './city/index.js';
 import { neighborhoodDefaults } from './city/residential.js';
 import { MapLegend } from './CityLayers.jsx';
@@ -19,18 +21,20 @@ function App() {
   const [seed, setSeed] = useState('42');
   const [appliedSeed, setAppliedSeed] = useState(seed);
   const [mode, setMode] = useState('combined');
+  const [agentMode, setAgentMode] = useState('combined');
+  const isAgent = selection === agentExperiment.id;
   const [settings, setSettings] = useState(neighborhoodDefaults);
   const baseline = algorithms.find(algorithm => algorithm.id === selection);
-  const layout = useMemo(() => baseline
+  const layout = useMemo(() => isAgent ? null : baseline
     ? { size: SIZE, roads: generateStreets(baseline, appliedSeed), districts: [], features: [] }
-    : generateCity(selection, appliedSeed, settings), [baseline, selection, appliedSeed, settings]);
+    : generateCity(selection, appliedSeed, settings), [isAgent, baseline, selection, appliedSeed, settings]);
   const activeMode = baseline ? 'hierarchy' : mode;
 
   return (
     <main>
       <form onSubmit={event => {
         event.preventDefault();
-        setAppliedSeed(seed.trim() ? seed : String(crypto.getRandomValues(new Uint32Array(1))[0]));
+        if (!isAgent) setAppliedSeed(seed.trim() ? seed : String(crypto.getRandomValues(new Uint32Array(1))[0]));
       }}>
         <label>
           Algorithm
@@ -39,7 +43,7 @@ function App() {
             if (seed.trim()) setAppliedSeed(seed);
           }}>
             <optgroup label="City experiments">
-              {cityExperiments.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              {[...cityExperiments, agentExperiment].map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </optgroup>
             <optgroup label="Street baselines">
               {algorithms.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
@@ -50,15 +54,15 @@ function App() {
           Seed
           <input value={seed} onChange={event => setSeed(event.target.value)} spellCheck={false} />
         </label>
-        <button type="submit">Regenerate</button>
-        <label>
+        {!isAgent && <button type="submit">Regenerate</button>}
+        {!isAgent && <label>
           View
           <select value={activeMode} disabled={Boolean(baseline)} onChange={event => setMode(event.target.value)}>
             <option value="land-use">Land use</option>
             <option value="hierarchy">Road hierarchy</option>
             <option value="combined">Combined layout</option>
           </select>
-        </label>
+        </label>}
         {selection === 'neighborhood-tensor' && (
           <div className="planning-controls">
             {numericSettings.map(({ key, label, min, max, unit }) => (
@@ -81,8 +85,14 @@ function App() {
           </div>
         )}
       </form>
-      <StreetViewport key={layout.size} layout={layout} mode={activeMode} baseline={Boolean(baseline)} />
-      <MapLegend mode={activeMode} layout={layout} />
+      {isAgent ? (
+        <AgentExperiment seed={seed} initialSeed={appliedSeed} mode={agentMode} setMode={setAgentMode} />
+      ) : (
+        <>
+          <StreetViewport key={layout.size} layout={layout} mode={activeMode} baseline={Boolean(baseline)} />
+          <MapLegend mode={activeMode} layout={layout} />
+        </>
+      )}
     </main>
   );
 }

@@ -167,3 +167,82 @@ form > label:first-child select { width: 100%; }
   .planning-controls label { gap: 1px; font-size: 0.8125rem; }
   .planning-controls input { height: 24px; min-width: 0; }
 }
+
+.agent-experiment {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  --agent-water: #a6c4cd;
+  --agent-industrial: #aeb4d3;
+  --agent-recent: #fef6ce;
+  --agent-age-0: #324f37;
+  --agent-age-1: #68946a;
+  --agent-age-2: #9eba95;
+  --agent-age-3: #d2dbca;
+  --agent-density-0: #e2e5f3;
+  --agent-density-1: #b6c0e1;
+  --agent-density-2: #8094c8;
+  --agent-density-3: #536eaa;
+  --agent-density-4: #31477b;
+}
+
+.agent-panel, .agent-status {
+  background: var(--paper);
+  padding: 8px 12px;
+}
+.agent-panel { border-bottom: 1px solid var(--border); }
+.agent-status { border-top: 1px solid var(--border); }
+.agent-toolbar, .agent-fields, .agent-fields fieldset, .agent-metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.agent-toolbar button { height: 30px; }
+.agent-toolbar button:disabled { opacity: 0.55; cursor: default; }
+.activity-control, .agent-view { display: flex; align-items: center; gap: 5px; }
+.activity-control input { width: 16px; height: 16px; accent-color: var(--focus); }
+.agent-view select { height: 30px; }
+.agent-settings { margin-top: 7px; }
+.agent-settings summary { cursor: pointer; width: fit-content; font-size: 0.875rem; }
+.agent-fields { margin: 4px 0; }
+.agent-fields fieldset { margin: 0; padding: 2px 6px 5px; border: 1px solid var(--border); min-width: 0; }
+.agent-fields legend, .agent-settings small { font-size: 0.8125rem; }
+.agent-fields input { width: 7.5ch; }
+.agent-fields input, .agent-fields select { height: 29px; }
+.agent-metrics { font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.agent-metrics + .agent-metrics { margin-top: 4px; }
+.agent-metrics span { overflow-wrap: anywhere; }
+.agent-key { display: inline-block; width: 10px; height: 6px; background: var(--layer); margin-right: 4px; }
+.agent-water { --layer: var(--agent-water); }
+.agent-residential { --layer: var(--residential); }
+.agent-commercial { --layer: var(--commercial); }
+.agent-industrial { --layer: var(--agent-industrial); }
+.agent-park { --layer: var(--park); }
+.agent-arterial { --layer: var(--arterial-line); }
+.agent-local { --layer: var(--local-line); }
+.agent-road { --layer: var(--road); }
+.agent-new { --layer: var(--agent-recent); opacity: 0.29; }
+.age-0 { --layer: var(--agent-age-0); }
+.age-1 { --layer: var(--agent-age-1); }
+.age-2 { --layer: var(--agent-age-2); }
+.age-3 { --layer: var(--agent-age-3); }
+.density-0 { --layer: var(--agent-density-0); }
+.density-1 { --layer: var(--agent-density-1); }
+.density-2 { --layer: var(--agent-density-2); }
+.density-3 { --layer: var(--agent-density-3); }
+.density-4 { --layer: var(--agent-density-4); }
+.agent-cells path { fill: var(--layer); }
+.agent-cells path.agent-parcel-edges { fill: none; stroke: var(--parcel-edge); stroke-width: 0.55; }
+.agent-markers circle { fill: var(--layer); stroke: var(--ink); stroke-width: 2; }
+.agent-markers circle.committed { stroke-width: 3; }
+
+.agent-panel { max-height: min(39dvh, 290px); overflow: auto; }
+.agent-status { max-height: min(24dvh, 140px); overflow: auto; }
+@media (max-width: 480px) {
+  .agent-panel, .agent-status { padding: 6px 8px; }
+  .agent-fields fieldset { flex-basis: 100%; }
+  main:has(.agent-experiment) > form { grid-template-columns: minmax(0, 1fr) auto; }
+  main:has(.agent-experiment) > form > label:first-child { grid-column: auto; }
+}

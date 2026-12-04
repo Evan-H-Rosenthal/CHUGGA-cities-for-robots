@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createSimulation } from '../src/city/agents/index.js';
+import { normalize, compositionPenalty } from '../src/city/agents/valuation.js';
+import { PATCH } from '../src/city/agents/config.js';
+
+const world = { width: 780, height: 632, profile: 'mixed' };
+
+function run(seed, settings, ticks) {
+  const simulation = createSimulation(seed, settings);
+  for (let i = 0; i < ticks; i++) assert.equal(simulation.step(), i + 1);
+  return simulation;
+}
+
+function roadCells(snapshot) {
+  const cells = new Set();
+  for (const path of Object.values(snapshot.layers.roads)) {
+    for (const [, left, top, right] of path.matchAll(/M([0-9.]+) ([0-9.]+)H([0-9.]+)V/g)) {
+      for (let x = Math.round(Number(left) / PATCH); x < Math.ceil(Number(right) / PATCH - 0.0001); x++) {
+        cells.add(x + ',' + Math.round(Number(top) / PATCH));
+      }
+    }
+  }
+  return cells;
+}
+
+test('paper normalization and share penalty agree at representative values', () => {
+  assert.deepEqual([0, 0.5, 1, 2].map(value => normalize(value, 1)), [0, 0.5, 1, 1.5]);
+  assert.equal(compositionPenalty(0.25, 0.25), 1);
+  assert.equal(compositionPenalty(0.85, 0.25), 0.1);
+});
+
+test('identical seeds replay exactly, and another seed changes the road footprint', () => {
+  const first = run('42', world, 40).snapshot();
+  assert.deepEqual(first, run('42', world, 40).snapshot());
+  assert(first.parcels > 0);
+  const a = roadCells(first);
+  const b = roadCells(run('300', world, 40).snapshot());
+  const overlap = [...a].filter(cell => b.has(cell)).length / new Set([...a, ...b]).size;
+  assert(overlap < 0.6);
+});
+
+test('off-grid dimensions survive water generation and clipping', () => {
+  const simulation = createSimulation('99', { width: 2440, height: 360 });
+  const { width, height, terrain, areas, layers } = simulation.snapshot();
+  assert.deepEqual([width, height, terrain], [2440, 360, 'lake']);
+  assert(areas.water > 0);
+  assert(layers.roads.arterial);
+  assert.equal(simulation.evaluate('commercial', 'road', 48.768), null);
+});
+
+test('preferences disable developers and density changes occupancy per developed area', () => {
+  const settings = { ...world, preferences: [100, 0, 0, 0] };
+  const low = run('42', { ...settings, density: 45 }, 35).snapshot();
+  const high = run('42', { ...settings, density: 190 }, 35).snapshot();
+  for (const snapshot of [low, high]) {
+    assert(snapshot.areas.residential > 0);
+    assert.equal(snapshot.areas.commercial + snapshot.areas.industrial + snapshot.areas.park, 0);
+  }
+  assert(high.population / high.areas.residential > low.population / low.areas.residential);
+});

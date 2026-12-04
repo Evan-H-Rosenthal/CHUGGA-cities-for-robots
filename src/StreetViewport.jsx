@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { distance, mix, point, sub } from './streets/geometry.js';
 import { Districts, SiteFeatures } from './CityLayers.jsx';
 import { roadTypes } from './streets/hierarchy.js';
@@ -20,41 +20,12 @@ function localPoint(svg, event) {
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
 }
 
-export default function StreetViewport({ layout, mode, baseline }) {
-  const { roads, districts, features, size } = layout;
+export function MapViewport({ width, height, mode, baseline, children }) {
+  const clipId = useId();
   const viewport = useRef(null);
   const pointers = useRef(new Map());
   const [dragging, setDragging] = useState(false);
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
-  const layers = useMemo(() => {
-    const groups = Object.fromEntries(Object.keys(roadTypes).map(type => [type, { paths: [], bulbs: [] }]));
-    for (const street of roads) {
-      const road = Array.isArray(street) ? { type: 'local', points: street } : street;
-      const group = groups[road.type];
-      group.paths.push(road.points.map(({ x, y }, i) =>
-        (i ? 'L' : 'M') + x.toFixed(3) + ' ' + y.toFixed(3)).join(' '));
-      if (road.culDeSac) group.bulbs.push(road.points.at(-1));
-    }
-
-    // Paint each layer across all road types so pavement opens up the junctions.
-    return ['sidewalks', 'road-edge', 'lanes'].flatMap(layer =>
-      Object.entries(roadTypes).flatMap(([type, { width, sidewalk }]) => {
-        const { paths, bulbs } = groups[type];
-        if (!paths.length || (layer === 'sidewalks' && !sidewalk)) return [];
-        const strokeWidth = {
-          sidewalks: width + 2 * sidewalk,
-          'road-edge': width,
-          lanes: width - 1.5,
-        }[layer];
-        return (
-          <g key={layer + type} className={layer} data-road-type={type}>
-            <path d={paths.join(' ')} strokeWidth={strokeWidth} />
-            {bulbs.map(({ x, y }, i) =>
-              <circle key={i} cx={x} cy={y} r={strokeWidth / 2 + 2.5} />)}
-          </g>
-        );
-      }));
-  }, [roads]);
 
   useEffect(() => {
     const svg = viewport.current;
@@ -118,9 +89,9 @@ export default function StreetViewport({ layout, mode, baseline }) {
     <svg
       ref={viewport}
       className={['viewport', dragging && 'dragging', !baseline && 'city-map', mode].filter(Boolean).join(' ')}
-      viewBox={[-PADDING, -PADDING, size + 2 * PADDING, size + 2 * PADDING].join(' ')}
+      viewBox={[-PADDING, -PADDING, width + 2 * PADDING, height + 2 * PADDING].join(' ')}
       tabIndex={0}
-      aria-label={'Map, ' + size + ' by ' + size + ' meters. Use arrow keys to pan and plus or minus to zoom.'}
+      aria-label={'Map, ' + width + ' by ' + height + ' meters. Use arrow keys to pan and plus or minus to zoom.'}
       onKeyDown={keyDown}
       onPointerDown={start}
       onPointerMove={move}
@@ -129,17 +100,56 @@ export default function StreetViewport({ layout, mode, baseline }) {
       onLostPointerCapture={end}
     >
       <defs>
-        <clipPath id="map-bounds"><rect width={size} height={size} /></clipPath>
+        <clipPath id={clipId}><rect width={width} height={height} /></clipPath>
       </defs>
       <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
-        <rect className="map" width={size} height={size} />
-        <g clipPath="url(#map-bounds)">
-          {mode !== 'hierarchy' && <Districts districts={districts} />}
-          {mode === 'combined' && <SiteFeatures features={features} surfaces />}
-          {mode !== 'land-use' && layers}
-          {mode === 'combined' && <SiteFeatures features={features} surfaces={false} />}
+        <rect className="map" width={width} height={height} />
+        <g clipPath={'url(#' + clipId + ')'}>
+          {children}
         </g>
       </g>
     </svg>
+  );
+}
+
+export default function StreetViewport({ layout, mode, baseline }) {
+  const { roads, districts, features, size } = layout;
+  const layers = useMemo(() => {
+    const groups = Object.fromEntries(Object.keys(roadTypes).map(type => [type, { paths: [], bulbs: [] }]));
+    for (const street of roads) {
+      const road = Array.isArray(street) ? { type: 'local', points: street } : street;
+      const group = groups[road.type];
+      group.paths.push(road.points.map(({ x, y }, i) =>
+        (i ? 'L' : 'M') + x.toFixed(3) + ' ' + y.toFixed(3)).join(' '));
+      if (road.culDeSac) group.bulbs.push(road.points.at(-1));
+    }
+
+    // Paint each layer across all road types so pavement opens up the junctions.
+    return ['sidewalks', 'road-edge', 'lanes'].flatMap(layer =>
+      Object.entries(roadTypes).flatMap(([type, { width, sidewalk }]) => {
+        const { paths, bulbs } = groups[type];
+        if (!paths.length || (layer === 'sidewalks' && !sidewalk)) return [];
+        const strokeWidth = {
+          sidewalks: width + 2 * sidewalk,
+          'road-edge': width,
+          lanes: width - 1.5,
+        }[layer];
+        return (
+          <g key={layer + type} className={layer} data-road-type={type}>
+            <path d={paths.join(' ')} strokeWidth={strokeWidth} />
+            {bulbs.map(({ x, y }, i) =>
+              <circle key={i} cx={x} cy={y} r={strokeWidth / 2 + 2.5} />)}
+          </g>
+        );
+      }));
+  }, [roads]);
+
+  return (
+    <MapViewport width={size} height={size} mode={mode} baseline={baseline}>
+      {mode !== 'hierarchy' && <Districts districts={districts} />}
+      {mode === 'combined' && <SiteFeatures features={features} surfaces />}
+      {mode !== 'land-use' && layers}
+      {mode === 'combined' && <SiteFeatures features={features} surfaces={false} />}
+    </MapViewport>
   );
 }
