@@ -78,7 +78,7 @@ self.onmessage = ({ data }) => {
     target = 0;
     startedAt = 0;
     completedRate = 0;
-    simulation = createSimulation(data.seed, data.settings);
+    simulation = createSimulation(data.seed, data.settings, data.experiment);
     frame();
     return;
   }

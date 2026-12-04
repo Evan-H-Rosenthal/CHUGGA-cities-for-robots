@@ -19,7 +19,7 @@ function neighborhoodHeading(block, neighbors, variation) {
 }
 
 // Replace only corners with tangent quadratic curves. Straight runs stay straight.
-function rounded(points, radius) {
+export function rounded(points, radius) {
   const result = [points[0]];
   for (let i = 1; i < points.length - 1; i++) {
     const [previous, corner, next] = points.slice(i - 1, i + 2);

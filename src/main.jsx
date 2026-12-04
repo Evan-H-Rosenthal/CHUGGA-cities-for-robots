@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AgentExperiment from './AgentExperiment.jsx';
 import { agentExperiment } from './city/agents/index.js';
+import { tractExperiment } from './city/agents/tracts.js';
 import { cityExperiments, generateCity } from './city/index.js';
 import { neighborhoodDefaults } from './city/residential.js';
 import { MapLegend } from './CityLayers.jsx';
@@ -22,7 +23,10 @@ function App() {
   const [appliedSeed, setAppliedSeed] = useState(seed);
   const [mode, setMode] = useState('combined');
   const [agentMode, setAgentMode] = useState('combined');
-  const isAgent = selection === agentExperiment.id;
+  const [tractMode, setTractMode] = useState('combined');
+  const [randomSeed, requestRandomSeed] = useState(null);
+  const isTract = selection === tractExperiment.id;
+  const isAgent = isTract || selection === agentExperiment.id;
   const [settings, setSettings] = useState(neighborhoodDefaults);
   const baseline = algorithms.find(algorithm => algorithm.id === selection);
   const layout = useMemo(() => isAgent ? null : baseline
@@ -43,7 +47,7 @@ function App() {
             if (seed.trim()) setAppliedSeed(seed);
           }}>
             <optgroup label="City experiments">
-              {[...cityExperiments, agentExperiment].map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              {[...cityExperiments, agentExperiment, tractExperiment].map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </optgroup>
             <optgroup label="Street baselines">
               {algorithms.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
@@ -54,6 +58,14 @@ function App() {
           Seed
           <input value={seed} onChange={event => setSeed(event.target.value)} spellCheck={false} />
         </label>
+        {selection === agentExperiment.id && (
+          <button className="random-seed" type="button" onClick={() => {
+            let next;
+            do { next = String(crypto.getRandomValues(new Uint32Array(1))[0]); } while (next === seed);
+            setSeed(next);
+            requestRandomSeed(next);
+          }}>Randomize seed</button>
+        )}
         {!isAgent && <button type="submit">Regenerate</button>}
         {!isAgent && <label>
           View
@@ -86,7 +98,9 @@ function App() {
         )}
       </form>
       {isAgent ? (
-        <AgentExperiment seed={seed} initialSeed={appliedSeed} mode={agentMode} setMode={setAgentMode} />
+        <AgentExperiment key={selection} experiment={selection} seed={seed} initialSeed={appliedSeed}
+          randomSeed={isTract ? null : randomSeed}
+          mode={isTract ? tractMode : agentMode} setMode={isTract ? setTractMode : setAgentMode} />
       ) : (
         <>
           <StreetViewport key={layout.size} layout={layout} mode={activeMode} baseline={Boolean(baseline)} />

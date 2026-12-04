@@ -4,12 +4,17 @@ import { roadTurn } from './roads.js';
 import { createMarket } from './valuation.js';
 import { createWorld, randomInt } from './world.js';
 import { inspectParcel, snapshot, summary } from './snapshot.js';
+import { initializeTracts, tractTurn } from './tracts.js';
 
 export const agentExperiment = { id: 'agent-land-use', label: 'Agent-Based Urban Land Use' };
 
-export function createSimulation(seed, options) {
-  const w = createWorld(seed, options);
+export function createSimulation(seed, options, experiment) {
+  const isTract = experiment === 'agent-tract';
+  const w = createWorld(seed, isTract
+    ? { profile: 'suburban', preferences: [74, 10, 0, 11], ...options }
+    : options);
   w.profile = profiles[w.config.profile];
+  if (isTract) initializeTracts(w, options, seed);
   const scale = Math.min(3, Math.max(1, Math.round(Math.sqrt(w.dry / 6500))));
   const roadRoles = [
     ...Array.from({ length: scale }, () => 'extender'),
@@ -29,8 +34,8 @@ export function createSimulation(seed, options) {
     developments: 0, roadCommits: 0, noSite: 0,
     rejected: { parcelConstraints: 0, profitability: 0, roadDensity: 0, roadRoute: 0 },
   };
-  const market = createMarket(w);
-  market.refresh(true);
+  const market = w.tracts ? null : createMarket(w);
+  market?.refresh(true);
 
   function step() {
     w.tick++;
@@ -50,13 +55,20 @@ export function createSimulation(seed, options) {
       reserveRoadFronts(w);
       w.lastReservation = w.roads.size;
     }
-    market.refresh();
+    if (w.tracts) {
+      w.tractRoadSites = [...w.roads].filter(i => w.neighbors[i].some(n => !w.water[n] && !w.road[n] && !w.tractOwner[n]));
+    }
+    market?.refresh();
     const privateAgents = w.agents.filter(agent => agent.type);
     for (let i = privateAgents.length - 1; i > 0; i--) {
       const j = randomInt(w.random, 0, i);
       [privateAgents[i], privateAgents[j]] = [privateAgents[j], privateAgents[i]];
     }
-    for (const agent of privateAgents) propertyTurn(w, agent, market);
+    for (const agent of privateAgents) {
+      if (w.tracts) {
+        if ((w.tick + agent.id) % 3 === 0) tractTurn(w, agent);
+      } else propertyTurn(w, agent, market);
+    }
     return w.tick;
   }
 

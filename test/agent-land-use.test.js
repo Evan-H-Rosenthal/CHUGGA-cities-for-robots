@@ -92,3 +92,23 @@ test('vector snapshots preserve road junctions, parcel access, and metric owners
   }
   assert.equal(sim.inspect(781, 633), null);
 });
+
+test('tract mode replays independently and respects metric acquisition limits', () => {
+  const options = { width: 780, height: 632, minTract: 110, maxTract: 150, frontage: 22 };
+  function result(seed) {
+    const simulation = createSimulation(seed, options, 'agent-tract');
+    for (let i = 0; i < 100; i++) simulation.step();
+    return simulation.snapshot('vector');
+  }
+  const city = result('42');
+  assert.deepEqual(result('42'), city);
+  assert.notDeepEqual(result('99').tracts, city.tracts);
+  assert.equal(city.config.profile, 'suburban');
+  const residential = city.tracts.filter(tract => tract.type === 'residential');
+  assert(residential.length > 0);
+  for (const tract of residential) {
+    assert(tract.width >= 110 && tract.width <= 150 && tract.depth >= 110 && tract.depth <= 150);
+    assert(tract.lots.length > 0 && tract.blocks.length > 0);
+  }
+  assert.equal(createSimulation('42', options).snapshot().tracts, undefined);
+});

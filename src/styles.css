@@ -272,3 +272,18 @@ form > label:first-child select { width: 100%; }
 .parcel-inspector p { overflow-wrap: anywhere; }
 .agent-metrics details summary { cursor: pointer; }
 .vector-network path.junction-pad { fill: var(--layer); stroke: none; }
+
+.agent-collector { --layer: var(--collector-line); }
+.tract-land polygon { fill: var(--layer); }
+.tract-land .tract-lot { fill: var(--residential); stroke: var(--parcel-edge); stroke-width: 0.65; }
+.tract-land .tract-block { fill: none; stroke: var(--road); stroke-width: 1.25; }
+.tract-tracts polygon { stroke: var(--road); stroke-width: 2; }
+.tract-tracts text { fill: var(--ink); text-anchor: middle; dominant-baseline: middle; font-size: 13px; pointer-events: none; }
+.tract-network polyline { fill: none; stroke: var(--layer); stroke-linecap: round; stroke-linejoin: round; }
+.tract-network circle { fill: var(--layer); }
+
+@media (max-width: 480px) {
+  main:has(.agent-experiment) > form:has(.random-seed) > label:first-child { grid-column: 1 / -1; }
+  main:has(.agent-experiment) > form:has(.random-seed) { grid-template-columns: auto 1fr; }
+  .random-seed { justify-self: start; }
+}

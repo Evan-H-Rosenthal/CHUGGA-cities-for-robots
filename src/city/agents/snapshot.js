@@ -23,10 +23,21 @@ export function summary(w, seed) {
     else if (w.owner[i]) areas[USE_NAME[w.parcels.get(w.owner[i]).type]] += cellArea(w, i);
   }
   const stats = totals(w);
+  let tractStats;
+  if (w.tracts) {
+    Object.assign(areas, w.tractArea);
+    const lots = w.tracts.flatMap(tract => tract.lots);
+    tractStats = {
+      count: w.tracts.length, lots: lots.length,
+      lotArea: lots.reduce((total, lot) => total + lot.area, 0),
+      blocks: w.tracts.reduce((total, tract) => total + tract.blocks.length, 0),
+      districts: new Set(w.tracts.map(tract => tract.district)).size,
+    };
+  }
   return {
     seed, tick: w.tick, config: w.config, terrain: w.terrain,
     width: w.config.width, height: w.config.height, columns: w.cols, rows: w.rows, patchMeters: PATCH,
-    areas, parcels: w.parcels.size, population: stats.population.reduce((sum, p) => sum + p, 0),
+    areas, tractStats, parcels: w.parcels.size, population: stats.population.reduce((sum, p) => sum + p, 0),
     diagnostics: { ...w.diagnostics, rejected: { ...w.diagnostics.rejected } },
     events: w.events.map(event => ({ ...event, use: event.type ? USE_NAME[event.type] : 'road' })),
   };
@@ -69,7 +80,7 @@ function raster(w, groups, terrainOnly) {
 
 export function snapshot(w, seed, format) {
   const groups = { terrain: {}, uses: {}, roads: {}, age: {}, density: {}, recent: {} };
-  const vectorized = format === 'vector';
+  const vectorized = format === 'vector' || Boolean(w.tracts);
   raster(w, groups, vectorized);
   const parcels = [];
   for (const parcel of w.parcels.values()) {
@@ -89,13 +100,40 @@ export function snapshot(w, seed, format) {
     status: agent.status, committed: agent.changed === w.tick, ...position(w, agent.at),
   }));
   const vector = vectorized ? vectorRoads(w) : null;
-  if (vector) for (const road of vector.roads) road.age = ageBand(w.tick - road.born);
-  return { ...summary(w, seed), format, layers, borders: parcels.join(''), agents, vector };
+  if (vector) {
+    for (const road of vector.roads) {
+      road.age = ageBand(w.tick - road.born);
+      if (w.tracts && road.type === 'local') road.type = 'collector';
+    }
+    if (w.tracts) vector.pads = { arterial: vector.pads.arterial, collector: vector.pads.local };
+  }
+  const tracts = w.tracts?.map(({ cells, frontage, ...tract }) => tract);
+  return { ...summary(w, seed), format, layers, borders: parcels.join(''), agents, vector, tracts };
 }
 
 export function inspectParcel(w, x, y) {
   if (x < 0 || y < 0 || x >= w.config.width || y >= w.config.height) return null;
   const i = w.index(Math.floor(x / PATCH), Math.floor(y / PATCH));
+  if (w.tracts) {
+    const tract = w.tracts[w.tractOwner[i] - 1];
+    if (!tract) return null;
+    const inside = polygon => {
+      const sides = polygon.map((a, n) => {
+        const b = polygon[(n + 1) % polygon.length];
+        return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+      });
+      return sides.every(side => side >= -1e-7) || sides.every(side => side <= 1e-7);
+    };
+    const lotIndex = tract.lots.findIndex(lot => inside(lot.polygon));
+    const lot = tract.lots[lotIndex];
+    const polygon = lot?.polygon ?? tract.polygon;
+    return {
+      id: lot ? tract.id + '.' + (lotIndex + 1) : tract.id, tract: tract.id, district: tract.district,
+      block: lot?.block, use: tract.type, age: w.tick - tract.born, born: tract.born,
+      area: lot?.area ?? tract.width * tract.depth, access: Boolean(lot), program: tract.program,
+      outline: 'M' + polygon.map(p => p.x + ' ' + p.y).join('L') + 'Z',
+    };
+  }
   const parcel = w.parcels.get(w.owner[i]);
   if (!parcel) return null;
   return {

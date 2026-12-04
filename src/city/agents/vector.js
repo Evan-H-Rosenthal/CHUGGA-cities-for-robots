@@ -50,7 +50,7 @@ export function parcelPolygon(w, parcel) {
 
 function chains(w) {
   const peers = new Map([...w.roads].map(i => [i, w.neighbors[i].filter(n => w.road[n])]));
-  const isNode = i => peers.get(i).length !== 2 || peers.get(i).some(n => w.road[n] !== w.road[i]);
+  const isNode = i => w.tractEntrances?.has(i) || peers.get(i).length !== 2 || peers.get(i).some(n => w.road[n] !== w.road[i]);
   const seen = new Set();
   const output = [];
   const edge = (a, b) => Math.min(a, b) * w.count + Math.max(a, b);

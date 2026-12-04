@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { MapViewport } from './StreetViewport.jsx';
 import { defaultSettings, MAX_WORLD, MIN_WORLD, PATCH, profiles } from './city/agents/config.js';
 
+import { tractDefaults, tractExperiment, tractFields } from './city/agents/tracts.js';
+import { TractLand, TractRoads } from './TractLayers.jsx';
+
 const names = { residential: 'Residential', commercial: 'Commercial', industrial: 'Industrial', park: 'Parks', road: 'Road', water: 'Water' };
 const settingsNames = ['Residential', 'Commercial', 'Industrial', 'Parks'];
 const roadNames = { arterial: 'Primary road', local: 'Tertiary road' };
@@ -14,8 +17,8 @@ function paths(layer, classPrefix, labels = {}) {
     <path key={key} className={classPrefix + key} d={d}><title>{labels[key] ?? key}</title></path>);
 }
 
-function VectorRoads({ vector, mode, activity }) {
-  if (mode === 'land-use') return null;
+function VectorRoads({ vector, mode, activity, tracts }) {
+  if (mode === 'land-use' || mode === 'tracts') return null;
   return (
     <g className="vector-network">
       {mode !== 'progress' && Object.entries(vector.pads).map(([type, d]) =>
@@ -25,14 +28,14 @@ function VectorRoads({ vector, mode, activity }) {
       {vector.roads.map((road, i) => {
         const ink = mode === 'progress' ? 'age-' + road.age : 'agent-' + road.type;
         return <path key={i} className={ink + (activity && road.recent ? ' recent-road' : '')}
-          strokeWidth={road.type === 'arterial' ? 10.5 : 7} d={road.d} />;
+          strokeWidth={road.type === 'arterial' ? (tracts ? 17 : 10.5) : tracts ? 12 : 7} d={road.d} />;
       })}
     </g>
   );
 }
 
 function AgentMap({ snapshot, mode, activity, parcel, select }) {
-  const { width, height, layers, borders, agents, vector } = snapshot;
+  const { width, height, layers, borders, agents, vector, tracts } = snapshot;
   return (
     <MapViewport key={width + 'x' + height} width={width} height={height} mode={'agent-map ' + mode} onSelect={select}>
       <g className="agent-cells" fillRule="evenodd">
@@ -44,7 +47,9 @@ function AgentMap({ snapshot, mode, activity, parcel, select }) {
         {mode !== 'hierarchy' && <path className="agent-parcel-edges" d={borders} />}
         {activity && paths(layers.recent, 'agent-', { new: 'Changed this tick' })}
       </g>
-      {vector && <VectorRoads vector={vector} mode={mode} activity={activity} />}
+      {tracts && <TractLand tracts={tracts} mode={mode} />}
+      {vector && <VectorRoads vector={vector} mode={mode} activity={activity} tracts={tracts} />}
+      {tracts && <TractRoads tracts={tracts} mode={mode} />}
       {parcel && <path className="selected-parcel" d={parcel.outline} />}
       {activity && (
         <g className="agent-markers">
@@ -60,19 +65,19 @@ function AgentMap({ snapshot, mode, activity, parcel, select }) {
   );
 }
 
-function Setup({ draft, update }) {
+function Setup({ draft, update, isTract }) {
   return (
     <details className="agent-settings">
       <summary>Simulation settings</summary>
       <div className="agent-fields">
-        <label>Profile
+        {!isTract && <label>Profile
           <select value={draft.profile} onChange={event => {
             const profile = event.target.value;
             update({ ...draft, profile, density: profiles[profile].density, preferences: profiles[profile].preferences });
           }}>
             {Object.entries(profiles).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
           </select>
-        </label>
+        </label>}
         {['width', 'height'].map(key => (
           <label key={key}>{key === 'width' ? 'World width (m)' : 'World height (m)'}
             <input type="number" min={MIN_WORLD} max={MAX_WORLD} value={draft[key]}
@@ -83,9 +88,15 @@ function Setup({ draft, update }) {
           <input type="number" min="40" max="200" value={draft.density}
             onChange={event => update({ ...draft, density: event.target.value === '' ? '' : Number(event.target.value) })} />
         </label>
+        {isTract && tractFields.map(([key, label, min, max]) => (
+          <label key={key}>{label}
+            <input type="number" min={min} max={max} value={draft[key]}
+              onChange={event => update({ ...draft, [key]: event.target.value === '' ? '' : Number(event.target.value) })} />
+          </label>
+        ))}
         <fieldset>
           <legend>Land-use preferences</legend>
-          {settingsNames.map((name, i) => (
+          {settingsNames.map((name, i) => (!isTract || i !== 2) && (
             <label key={name}>{name}
               <input type="number" min="0" max="100" value={draft.preferences[i]}
                 onChange={event => {
@@ -105,18 +116,22 @@ function Setup({ draft, update }) {
 function ParcelDetails({ parcel, clear }) {
   return (
     <aside className="parcel-inspector" aria-label="Parcel inspection">
-      <header><strong>Parcel {parcel.id}</strong><button type="button" onClick={clear}>Close</button></header>
+      <header><strong>{parcel.tract ? parcel.block ? 'Lot ' : 'Tract ' : 'Parcel '}{parcel.id}</strong><button type="button" onClick={clear}>Close</button></header>
       <dl>
         <dt>Land use</dt><dd>{names[parcel.use]}</dd>
         <dt>Physical area</dt><dd>{parcel.area.toLocaleString(undefined, { maximumFractionDigits: 1 })} m²</dd>
-        <dt>Population</dt><dd>{parcel.population}</dd>
+        {parcel.tract ? <>
+          <dt>District / tract</dt><dd>{parcel.district} / {parcel.tract}</dd>
+          {parcel.block && <><dt>Block / access</dt><dd>{parcel.block} / Local street</dd></>}
+          {parcel.program && <><dt>Program</dt><dd>{parcel.program}</dd></>}
+        </> : <><dt>Population</dt><dd>{parcel.population}</dd></>}
         <dt>Development age</dt><dd>{parcel.age} ticks (since tick {parcel.born})</dd>
       </dl>
-      <details>
+      {parcel.patches && <details>
         <summary>{parcel.patches.length} constituent patches</summary>
         <p>Column, row (starting at 1)</p>
         <p>{parcel.patches.map(({ column, row }) => '(' + column + ', ' + row + ')').join(' · ')}</p>
-      </details>
+      </details>}
     </aside>
   );
 }
@@ -134,7 +149,7 @@ function Status({ state, frameTick, activity, mode }) {
   const palette = mode === 'progress' ? ageNames.map((label, i) => ['age-' + i, label])
     : mode === 'density' ? densityNames.map((label, i) => ['density-' + i, label])
       : mode === 'hierarchy' || mode === 'combined'
-        ? Object.entries(roadNames).map(([key, value]) => ['agent-' + key, value]) : [];
+        ? Object.entries(snapshot.tractStats ? { arterial: 'Arterial', collector: 'Collector', local: 'Local' } : roadNames).map(([key, value]) => ['agent-' + key, value]) : [];
   return (
     <footer className="agent-status">
       <div className="agent-metrics">
@@ -144,8 +159,12 @@ function Status({ state, frameTick, activity, mode }) {
         <span>Seed {snapshot.seed}</span>
         <span>{snapshot.width.toLocaleString()} × {snapshot.height.toLocaleString()} m</span>
         <span>{snapshot.columns} × {snapshot.rows} patches</span>
-        <span>{snapshot.parcels} parcels</span>
-        <span>{snapshot.population.toLocaleString()} simulated population</span>
+        {snapshot.tractStats ? (
+          <span>{snapshot.tractStats.districts} districts · {snapshot.tractStats.count} tracts · {snapshot.tractStats.blocks} blocks · {snapshot.tractStats.lots} lots · {snapshot.areas.residential ? (100 * snapshot.tractStats.lotArea / snapshot.areas.residential).toFixed(0) : 0}% residential tract area in lots</span>
+        ) : <>
+          <span>{snapshot.parcels} parcels</span>
+          <span>{snapshot.population.toLocaleString()} simulated population</span>
+        </>}
         <span>{percent(developed)} of dry land developed</span>
       </div>
       <div className="agent-metrics">
@@ -171,17 +190,21 @@ function Status({ state, frameTick, activity, mode }) {
 
 const initialStatus = { snapshot: null, phase: 'paused', rate: 0, target: 0 };
 
-export default function AgentExperiment({ seed, initialSeed, mode, setMode }) {
+export default function AgentExperiment({ seed, initialSeed, randomSeed, experiment, mode, setMode }) {
+  const isTract = experiment === tractExperiment.id;
+  const defaults = isTract ? { ...defaultSettings, ...tractDefaults, profile: 'suburban', density: 82, preferences: [74, 10, 0, 11] } : defaultSettings;
   const worker = useRef(null);
   const runId = useRef(0);
   const [snapshot, setSnapshot] = useState(null);
   const [status, setStatus] = useState(initialStatus);
   const [parcel, setParcel] = useState(null);
-  const [draft, setDraft] = useState(defaultSettings);
+  const [draft, setDraft] = useState(defaults);
   const [activity, setActivity] = useState(true);
-  const [format, setFormat] = useState('raster');
+  const [format, setFormat] = useState(isTract ? 'vector' : 'raster');
   const [speed, setSpeed] = useState(15);
   const [steps, setSteps] = useState(500);
+  const handledSeed = useRef(randomSeed);
+  const activeSettings = useRef(defaults);
   const [error, setError] = useState('');
   const active = status.phase !== 'paused';
 
@@ -208,25 +231,40 @@ export default function AgentExperiment({ seed, initialSeed, mode, setMode }) {
       setError(event.message || 'Simulation worker failed.');
       setStatus(current => ({ ...current, phase: 'paused' }));
     };
-    instance.postMessage({ type: 'reset', runId: ++runId.current, seed: initialSeed, settings: defaultSettings, format: 'raster' });
+    instance.postMessage({ type: 'reset', runId: ++runId.current, seed: initialSeed, settings: defaults, experiment, format: isTract ? 'vector' : 'raster' });
     return () => {
       instance.terminate();
       worker.current = null;
     };
-  }, [initialSeed]);
+  }, [initialSeed, experiment]);
+
+  useEffect(() => {
+    if (!randomSeed || handledSeed.current === randomSeed) return;
+    handledSeed.current = randomSeed;
+    restart(randomSeed, activeSettings.current);
+  }, [randomSeed]);
 
   const validDimensions = [draft.width, draft.height].every(value =>
     Number.isInteger(value) && value >= MIN_WORLD && value <= MAX_WORLD);
 
+  const validTracts = !isTract || (tractFields.every(([key, , min, max]) =>
+    Number.isFinite(draft[key]) && draft[key] >= min && draft[key] <= max) &&
+    Math.ceil(draft.minTract / PATCH) <= Math.floor(draft.maxTract / PATCH));
+
   function reset() {
-    if (!validDimensions) return;
+    if (!validDimensions || !validTracts) return;
     const nextSeed = seed.trim() ? seed : snapshot?.seed ?? initialSeed;
+    restart(nextSeed, draft);
+  }
+
+  function restart(nextSeed, settings) {
+    activeSettings.current = settings;
     runId.current++;
     setError('');
     setParcel(null);
     setSnapshot(null);
     setStatus(initialStatus);
-    send('reset', { seed: nextSeed, settings: draft, format });
+    send('reset', { seed: nextSeed, settings, experiment, format });
   }
 
   function play(type) {
@@ -244,7 +282,7 @@ export default function AgentExperiment({ seed, initialSeed, mode, setMode }) {
           <button type="button" onClick={() => play('play')} disabled={active || !snapshot}>Play</button>
           <button type="button" onClick={() => send('pause')} disabled={!active}>Pause</button>
           <button type="button" onClick={() => send('step')} disabled={active || !snapshot}>Step</button>
-          <button type="button" onClick={reset} disabled={!validDimensions}>Reset</button>
+          <button type="button" onClick={reset} disabled={!validDimensions || !validTracts}>Reset</button>
           <label className="agent-view">Speed
             <select value={speed} onChange={event => {
               const next = Number(event.target.value);
@@ -269,11 +307,16 @@ export default function AgentExperiment({ seed, initialSeed, mode, setMode }) {
               <option value="combined">Combined layout</option>
               <option value="land-use">Land use</option>
               <option value="hierarchy">Road hierarchy</option>
-              <option value="progress">Development age</option>
-              <option value="density">Development density</option>
+              {isTract ? <>
+                <option value="tracts">Development tracts</option>
+                <option value="lots">Individual lots</option>
+              </> : <>
+                <option value="progress">Development age</option>
+                <option value="density">Development density</option>
+              </>}
             </select>
           </label>
-          <label className="agent-view">Geometry
+          {!isTract && <label className="agent-view">Geometry
             <select value={format} onChange={event => {
               setFormat(event.target.value);
               send('format', { format: event.target.value });
@@ -281,9 +324,10 @@ export default function AgentExperiment({ seed, initialSeed, mode, setMode }) {
               <option value="raster">Raw raster</option>
               <option value="vector">Vectorized</option>
             </select>
-          </label>
+          </label>}
         </div>
-        <Setup draft={draft} update={setDraft} />
+        <Setup draft={draft} update={setDraft} isTract={isTract} />
+        {!validTracts && <small>Use values within the listed ranges and choose tract limits that contain a size on the patch grid.</small>}
       </div>
       <div className="agent-map-shell">
         {error && <p role="alert">{error}</p>}

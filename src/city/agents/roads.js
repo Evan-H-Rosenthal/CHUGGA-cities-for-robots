@@ -1,7 +1,7 @@
 import { PRIMARY, TERTIARY } from './config.js';
 import { circle, distanceField, gap, pick, randomInt, recordRoad } from './world.js';
 
-const free = (w, i) => !w.road[i] && !w.owner[i] && !w.water[i];
+const free = (w, i) => !w.road[i] && !w.owner[i] && !w.water[i] && !w.tractOwner?.[i];
 const edge = (w, i) => w.x(i) === 0 || w.y(i) === 0 || w.x(i) === w.cols - 1 || w.y(i) === w.rows - 1;
 
 function gridError(w, i) {
@@ -98,7 +98,7 @@ function route(w, start, goal, allowed, cost, limit) {
     }
     for (const n of w.neighbors[at]) {
       if (!allowed(n)) continue;
-      const nextCost = total + cost(n, at);
+      const nextCost = total + cost(n, at, parents.get(at));
       if (nextCost >= (costs.get(n) ?? Infinity)) continue;
       costs.set(n, nextCost);
       parents.set(n, at);
@@ -172,7 +172,7 @@ function boundaryDestination(w, start, near) {
   let best = -Infinity;
   let destination = start;
   for (let i = 0; i < w.count; i++) {
-    if (!edge(w, i) || w.water[i] || w.owner[i]) continue;
+    if (!edge(w, i) || w.water[i] || w.owner[i] || w.tractOwner?.[i]) continue;
     const distance = gap(w, start, i);
     if (!distance) continue;
     const dx = w.x(i) - w.x(start);
@@ -194,7 +194,7 @@ function upgrade(w, agent) {
     const i = randomInt(w.random, 0, w.count - 1);
     if (w.road[i] !== TERTIARY || field.distance[i] < w.profile.primaryGap) continue;
     let development = 0;
-    for (const n of circle(w, i, 4)) if (w.owner[n]) development++;
+    for (const n of circle(w, i, 4)) if (w.owner[n] || w.tractOwner?.[n]) development++;
     if (development < 8) continue;
     const score = field.distance[i] + development * 0.46 - (agent.at < 0 ? 0 : Math.max(0, 6 - gap(w, i, agent.at)));
     if (score > best) {
@@ -221,8 +221,9 @@ function upgrade(w, agent) {
     }
   }
   const far = goal === from ? null : route(w, from, goal,
-    i => !w.water[i] && (!w.owner[i] || w.road[i]),
-    (i, previous) => 1 + Number(!w.road[i]) * 0.72 +
+    i => !w.water[i] && !w.tractOwner?.[i] && (!w.owner[i] || w.road[i]),
+    (i, previous, before) => 1 + (w.tracts && before !== undefined && previous - before !== i - previous ? 1.35 : 0) +
+      Number(!w.road[i]) * 0.72 +
       Number(!followsBoundary(w, i)) * 0.12 + Math.abs(w.elevation[i] - w.elevation[previous]) * 0.07, 4000);
   if (far) path.push(...far);
   return [...new Set(path)].filter(i => w.road[i] !== PRIMARY);
