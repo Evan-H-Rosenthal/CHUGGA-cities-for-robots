@@ -1,0 +1,114 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { distance, mix, point, SIZE, sub } from './streets/geometry.js';
+
+const PADDING = 20;
+const clampZoom = zoom => Math.min(18, Math.max(0.25, zoom));
+
+function zoomAround(view, anchor, factor, destination = anchor) {
+  const zoom = clampZoom(view.zoom * factor);
+  const ratio = zoom / view.zoom;
+  return {
+    x: destination.x - (anchor.x - view.x) * ratio,
+    y: destination.y - (anchor.y - view.y) * ratio,
+    zoom,
+  };
+}
+
+function localPoint(svg, event) {
+  return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+}
+
+export default function StreetViewport({ streets }) {
+  const viewport = useRef(null);
+  const pointers = useRef(new Map());
+  const [dragging, setDragging] = useState(false);
+  const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
+  const path = useMemo(() => streets.map(line => line.map(({ x, y }, i) =>
+    (i ? 'L' : 'M') + x.toFixed(3) + ' ' + y.toFixed(3)).join(' ')).join(' '), [streets]);
+
+  useEffect(() => {
+    const svg = viewport.current;
+    function wheel(event) {
+      event.preventDefault();
+      const anchor = localPoint(svg, event);
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? svg.clientHeight : 1;
+      const factor = Math.exp(-Math.max(-500, Math.min(500, event.deltaY * unit)) * 0.002);
+      setView(current => zoomAround(current, anchor, factor));
+    }
+    svg.addEventListener('wheel', wheel, { passive: false });
+    return () => svg.removeEventListener('wheel', wheel);
+  }, []);
+
+  function start(event) {
+    if (event.button !== 0 || pointers.current.size >= 2) return;
+    const svg = event.currentTarget;
+    svg.setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, localPoint(svg, event));
+    setDragging(true);
+  }
+
+  function move(event) {
+    const previous = pointers.current.get(event.pointerId);
+    if (!previous) return;
+    const next = localPoint(event.currentTarget, event);
+    pointers.current.set(event.pointerId, next);
+    const other = [...pointers.current.entries()].find(([id]) => id !== event.pointerId)?.[1];
+    if (other && distance(previous, other) > 0) {
+      const anchor = mix(previous, other, 0.5);
+      const destination = mix(next, other, 0.5);
+      const factor = distance(next, other) / distance(previous, other);
+      setView(current => zoomAround(current, anchor, factor, destination));
+    } else {
+      const delta = sub(next, previous);
+      setView(current => ({ ...current, x: current.x + delta.x, y: current.y + delta.y }));
+    }
+  }
+
+  function end(event) {
+    pointers.current.delete(event.pointerId);
+    setDragging(pointers.current.size > 0);
+  }
+
+  function keyDown(event) {
+    const offsets = {
+      ArrowLeft: point(25, 0), ArrowRight: point(-25, 0),
+      ArrowUp: point(0, 25), ArrowDown: point(0, -25),
+    };
+    if (Object.hasOwn(offsets, event.key)) {
+      event.preventDefault();
+      const { x, y } = offsets[event.key];
+      setView(current => ({ ...current, x: current.x + x, y: current.y + y }));
+    } else if (['+', '=', '-'].includes(event.key)) {
+      event.preventDefault();
+      setView(current => zoomAround(current, point(SIZE / 2, SIZE / 2), event.key === '-' ? 0.8 : 1.25));
+    }
+  }
+
+  return (
+    <svg
+      ref={viewport}
+      className={dragging ? 'viewport dragging' : 'viewport'}
+      viewBox={[-PADDING, -PADDING, SIZE + 2 * PADDING, SIZE + 2 * PADDING].join(' ')}
+      tabIndex={0}
+      aria-label="Street map, 500 by 500 meters. Use arrow keys to pan and plus or minus to zoom."
+      onKeyDown={keyDown}
+      onPointerDown={start}
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
+    >
+      <defs>
+        <clipPath id="map-bounds"><rect width={SIZE} height={SIZE} /></clipPath>
+      </defs>
+      <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
+        <rect className="map" width={SIZE} height={SIZE} />
+        <g clipPath="url(#map-bounds)">
+          <path className="sidewalks" d={path} strokeWidth="10" />
+          <path className="road-edge" d={path} strokeWidth="7" />
+          <path className="lanes" d={path} strokeWidth="5.5" />
+        </g>
+      </g>
+    </svg>
+  );
+}
