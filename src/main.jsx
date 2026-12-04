@@ -14,13 +14,13 @@ function App() {
     <main>
       <form onSubmit={event => {
         event.preventDefault();
-        setAppliedSeed(seed);
+        setAppliedSeed(seed.trim() ? seed : String(crypto.getRandomValues(new Uint32Array(1))[0]));
       }}>
         <label>
           Algorithm
           <select value={algorithm.id} onChange={event => {
             setAlgorithm(algorithms.find(option => option.id === event.target.value));
-            setAppliedSeed(seed);
+            if (seed.trim()) setAppliedSeed(seed);
           }}>
             {algorithms.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
           </select>
