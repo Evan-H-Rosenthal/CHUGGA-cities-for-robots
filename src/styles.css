@@ -287,3 +287,11 @@ form > label:first-child select { width: 100%; }
   main:has(.agent-experiment) > form:has(.random-seed) { grid-template-columns: auto 1fr; }
   .random-seed { justify-self: start; }
 }
+
+.urban-water { fill: var(--agent-water); }
+.urban-park { fill: var(--park); }
+.urban-block { fill: var(--residential); stroke: var(--parcel-edge); stroke-width: 0.6; }
+.urban-map .urban-local { stroke: var(--local-line); }
+.urban-map .urban-collector { stroke: var(--collector-line); }
+.urban-map .urban-arterial { stroke: var(--arterial-line); }
+.urban-map .urban-center { fill: var(--ink); }

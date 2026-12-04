@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AgentExperiment from './AgentExperiment.jsx';
+import UrbanExperiment from './UrbanExperiment.jsx';
+import { urbanExperiments } from './city/urban/index.js';
 import { agentExperiment } from './city/agents/index.js';
 import { tractExperiment } from './city/agents/tracts.js';
 import { cityExperiments, generateCity } from './city/index.js';
@@ -25,20 +27,21 @@ function App() {
   const [agentMode, setAgentMode] = useState('combined');
   const [tractMode, setTractMode] = useState('combined');
   const [randomSeed, requestRandomSeed] = useState(null);
+  const urban = urbanExperiments.find(experiment => experiment.id === selection);
   const isTract = selection === tractExperiment.id;
   const isAgent = isTract || selection === agentExperiment.id;
   const [settings, setSettings] = useState(neighborhoodDefaults);
   const baseline = algorithms.find(algorithm => algorithm.id === selection);
-  const layout = useMemo(() => isAgent ? null : baseline
+  const layout = useMemo(() => isAgent || urban ? null : baseline
     ? { size: SIZE, roads: generateStreets(baseline, appliedSeed), districts: [], features: [] }
-    : generateCity(selection, appliedSeed, settings), [isAgent, baseline, selection, appliedSeed, settings]);
+    : generateCity(selection, appliedSeed, settings), [isAgent, urban, baseline, selection, appliedSeed, settings]);
   const activeMode = baseline ? 'hierarchy' : mode;
 
   return (
     <main>
       <form onSubmit={event => {
         event.preventDefault();
-        if (!isAgent) setAppliedSeed(seed.trim() ? seed : String(crypto.getRandomValues(new Uint32Array(1))[0]));
+        if (!isAgent && !urban) setAppliedSeed(seed.trim() ? seed : String(crypto.getRandomValues(new Uint32Array(1))[0]));
       }}>
         <label>
           Algorithm
@@ -46,6 +49,9 @@ function App() {
             setSelection(event.target.value);
             if (seed.trim()) setAppliedSeed(seed);
           }}>
+            <optgroup label="Urban street experiments">
+              {urbanExperiments.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </optgroup>
             <optgroup label="City experiments">
               {[...cityExperiments, agentExperiment, tractExperiment].map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </optgroup>
@@ -66,8 +72,8 @@ function App() {
             requestRandomSeed(next);
           }}>Randomize seed</button>
         )}
-        {!isAgent && <button type="submit">Regenerate</button>}
-        {!isAgent && <label>
+        {!isAgent && !urban && <button type="submit">Regenerate</button>}
+        {!isAgent && !urban && <label>
           View
           <select value={activeMode} disabled={Boolean(baseline)} onChange={event => setMode(event.target.value)}>
             <option value="land-use">Land use</option>
@@ -97,7 +103,9 @@ function App() {
           </div>
         )}
       </form>
-      {isAgent ? (
+      {urban ? (
+        <UrbanExperiment key={selection} experiment={urban} seed={seed} />
+      ) : isAgent ? (
         <AgentExperiment key={selection} experiment={selection} seed={seed} initialSeed={appliedSeed}
           randomSeed={isTract ? null : randomSeed}
           mode={isTract ? tractMode : agentMode} setMode={isTract ? setTractMode : setAgentMode} />
