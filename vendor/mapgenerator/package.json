@@ -1,0 +1,23 @@
+{
+  "name": "procedural-city-mapgenerator-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "LGPL-3.0-only",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "d3-quadtree": "1.0.7",
+    "isect": "3.0.0",
+    "jsts": "2.1.2",
+    "loglevel": "1.6.7",
+    "polyk": "0.24.0",
+    "simplex-noise": "2.4.0",
+    "simplify-js": "1.2.4",
+    "splaytree": "2.0.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

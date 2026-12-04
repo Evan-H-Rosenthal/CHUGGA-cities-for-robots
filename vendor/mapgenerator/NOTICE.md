@@ -1,0 +1,11 @@
+# MapGenerator engine notice
+
+This separately delivered browser module uses MapGenerator by ProbableTrain and contributors, licensed LGPL-3.0-only. The imported source is pinned to [f487e4cee321d105d5b0e14258363fa8b4d004ef](https://github.com/ProbableTrain/MapGenerator/tree/f487e4cee321d105d5b0e14258363fa8b4d004ef). See [COPYING.LESSER](COPYING.LESSER) and [COPYING](COPYING).
+
+The headless integration and the modified engine sources in this directory are distributed under the same license. The original TypeScript generation modules are in `src/impl`, and the UI-independent orchestration is in `src/headless.ts`. The integration routes the original random calls and the SimplexNoise constructor through a seeded generator, uses default imports for the CommonJS callable dependencies, and translates the upstream UI's generation settings and scheduler to a headless API. It also handles the upstream short-water-streamline failure case without inventing terrain. Original dependency code ships in its published distribution, with its own notices.
+
+## Rebuild or replace
+
+Unpack [source.tar.gz](source.tar.gz). In the extracted `mapgenerator-source` directory, run `npm install` and `npm run build`. Copy the resulting `engine.mjs` into the hosted `vendor/mapgenerator/` directory. The application worker imports that module by URL at runtime. Rebuilding the rest of the application is unnecessary. A replacement exposes `parameterGroups`, `defaults`, and asynchronous `generateMap(seed, settings)` with the same structured geometry contract. The application applies no integrity check or other technical restriction on replacement. Keep an unmodified copy if desired.
+
+The corresponding-source archive contains MapGenerator source, modifications, build instructions, and the pinned engine dependency distributions. Dependency notices are in their original packages in the archive and in the `notices/` directory. JSTS is used under its EDL option. The standalone builder uses esbuild.

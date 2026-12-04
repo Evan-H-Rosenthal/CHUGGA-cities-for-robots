@@ -6,13 +6,24 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "predev": "node scripts/build-mapgenerator.mjs",
+    "prebuild": "node scripts/build-mapgenerator.mjs",
+    "pretest": "node vendor/mapgenerator/build.mjs public/vendor/mapgenerator/engine.mjs"
   },
   "dependencies": {
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
   "devDependencies": {
+    "d3-quadtree": "1.0.7",
+    "esbuild": "0.25.12",
+    "isect": "3.0.0",
+    "jsts": "2.1.2",
+    "loglevel": "1.6.7",
+    "polyk": "0.24.0",
+    "simplex-noise": "2.4.0",
+    "simplify-js": "1.2.4",
     "vite": "6.4.1"
   }
 }

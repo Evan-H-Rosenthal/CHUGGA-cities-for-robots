@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: LGPL-3.0-only
+// Headless port of the pipeline in main_gui.ts, road_gui.ts, water_gui.ts,
+// tensor_field_gui.ts and buildings.ts, upstream ProbableTrain/MapGenerator.
+import Graph from './impl/graph';
+import { RK4Integrator } from './impl/integrator';
+import PolygonFinder from './impl/polygon_finder';
+import StreamlineGenerator from './impl/streamlines';
+import TensorField from './impl/tensor_field';
+import WaterGenerator from './impl/water_generator';
+import { random, seedRandom } from './random';
+import Vector from './vector';
+
+const numeric = (key, label, initial, min, max, step = 1) => ({ key, label, initial, min, max, step });
+const toggle = (key, label, initial) => ({ key, label, initial });
+export const parameterGroups = [
+    { label: 'World and tensor', fields: [
+        numeric('width', 'Width (m)', 1000, 350, 1800),
+        numeric('height', 'Height (m)', 750, 350, 1800),
+        toggle('smooth', 'Smooth tensor blending', false),
+        numeric('radials', 'Radial fields', 1, 0, 6),
+        numeric('grids', 'Extra grid fields', 0, 0, 8),
+    ] },
+    { label: 'Roads', fields: [
+        numeric('mainSpacing', 'Main separation (m)', 400, 45, 800),
+        numeric('majorSpacing', 'Major separation (m)', 100, 25, 350),
+        numeric('minorSpacing', 'Minor separation (m)', 20, 10, 70),
+        numeric('mainTest', 'Main collision distance (m)', 200, 5, 400),
+        numeric('majorTest', 'Major collision distance (m)', 30, 5, 140),
+        numeric('minorTest', 'Minor collision distance (m)', 15, 3, 60),
+        numeric('mainLookahead', 'Main join lookahead (m)', 500, 15, 750),
+        numeric('majorLookahead', 'Major join lookahead (m)', 200, 10, 400),
+        numeric('minorLookahead', 'Minor join lookahead (m)', 40, 5, 150),
+        numeric('simplifyTolerance', 'Road simplification tolerance (m)', 0.5, 0, 2, 0.1),
+        numeric('step', 'RK4 step (m)', 1, 0.5, 2.5, 0.25),
+        numeric('seedTries', 'Seed attempts', 300, 50, 600),
+        numeric('joinangle', 'Join angle (radians)', 0.1, 0.01, 0.5, 0.01),
+        numeric('collideEarly', 'Minor cross-family collision probability', 0, 0, 1, 0.05),
+    ] },
+    { label: 'Water and parks', fields: [
+        toggle('water', 'Coast and river', true),
+        numeric('coastNoiseSize', 'Coast noise scale (m)', 30, 10, 140),
+        numeric('coastNoiseAngle', 'Coast noise rotation (°)', 20, 0, 50),
+        numeric('riverNoiseSize', 'River noise scale (m)', 30, 10, 140),
+        numeric('riverNoiseAngle', 'River noise rotation (°)', 20, 0, 50),
+        numeric('riverSize', 'River buffer radius (m)', 30, 12, 60),
+        numeric('riverBankSize', 'River bank offset (m)', 10, 0, 11),
+        numeric('bigParks', 'Large parks', 2, 0, 12),
+        numeric('smallParks', 'Small parks', 0, 0, 24),
+        toggle('clusterParks', 'Cluster large parks', false),
+        numeric('parkNoiseSize', 'Park noise scale (m)', 20, 5, 100),
+        numeric('parkNoiseAngle', 'Park noise rotation (°)', 90, 0, 120),
+    ] },
+    { label: 'Building footprints', fields: [
+        numeric('minArea', 'Subdivision target area (m²)', 50, 20, 400),
+        numeric('shrinkSpacing', 'Block inset (m)', 4, 0, 10, 0.5),
+        numeric('chanceNoDivide', 'Chance of an undivided block', 0.05, 0, 1, 0.05),
+    ] },
+];
+export const defaults = Object.fromEntries(parameterGroups.flatMap(group =>
+    group.fields.map(field => [field.key, field.initial])));
+
+function parameters(overrides) {
+    return Object.fromEntries(parameterGroups.flatMap(group => group.fields.map(field => {
+        const input = overrides[field.key];
+        if (typeof field.initial === 'boolean') {
+            return [field.key, typeof input === 'boolean' ? input : field.initial];
+        }
+        const { min, max, step } = field;
+        const bounded = Number.isFinite(input) ? Math.max(min, Math.min(max, input)) : field.initial;
+        return [field.key, Number((min + Math.round((bounded - min) / step) * step).toFixed(4))];
+    })));
+}
+
+const point = (p: Vector) => ({ x: p.x, y: p.y });
+const lines = (collection: Vector[][]) => collection.map(line => line.map(point));
+
+function recommended(field, width, height, config) {
+    const locations = [new Vector(width * 0.15, height * 0.15),
+        new Vector(width * 0.85, height * 0.85),
+        new Vector(width * 0.85, height * 0.15),
+        new Vector(width * 0.15, height * 0.85)];
+    const bases = [];
+    const spawn = () => new Vector(width * (0.15 + random() * 0.7), height * (0.15 + random() * 0.7));
+    function grid(p: Vector) {
+        const size = width * (0.25 + random() * 0.75);
+        const decay = random() * 50;
+        const angle = random() * Math.PI / 2;
+        field.addGrid(p, size, decay, angle);
+        bases.push({ type: 'grid', center: point(p), size, decay, angle });
+    }
+    for (const p of locations) grid(p);
+    for (let i = 0; i < config.radials; i++) {
+        const p = spawn();
+        const size = width * (0.1 + random() * 0.1);
+        const decay = random() * 50;
+        field.addRadial(p, size, decay);
+        bases.push({ type: 'radial', center: point(p), size, decay });
+    }
+    for (let i = 0; i < config.grids; i++) grid(spawn());
+    return bases;
+}
+
+function parksFrom(field, roads, step) {
+    const graph = new Graph(roads, step);
+    const finder = new PolygonFinder(graph.nodes, {
+        maxLength: 20, minArea: 80, shrinkSpacing: 4, chanceNoDivide: 1,
+    }, field);
+    finder.findPolygons();
+    return finder.polygons;
+}
+
+let active = false;
+export async function generateMap(seed: string, overrides = {}) {
+    if (active) throw new Error('MapGenerator runs one seed at a time per module instance.');
+    active = true;
+    try {
+        seedRandom(String(seed));
+        const config = parameters(overrides);
+        const { width, height } = config;
+        const origin = new Vector(-0.1 * width, -0.1 * height);
+        const dimensions = new Vector(width * 1.2, height * 1.2);
+        const field = new TensorField({
+            globalNoise: false, noiseSizePark: config.parkNoiseSize, noiseAnglePark: config.parkNoiseAngle,
+            noiseSizeGlobal: 30, noiseAngleGlobal: 20,
+        });
+        field.smooth = config.smooth;
+        const bases = recommended(field, width, height, config);
+        const minor = {
+            dsep: config.minorSpacing, dtest: config.minorTest, dstep: config.step, dlookahead: config.minorLookahead, dcirclejoin: 5,
+            joinangle: config.joinangle, seedTries: config.seedTries, simplifyTolerance: config.simplifyTolerance,
+            pathIterations: 1.5 * Math.max(width, height) / config.step, collideEarly: config.collideEarly,
+        };
+        const integrator = new RK4Integrator(field, minor);
+        const water = config.water ? new WaterGenerator(integrator, origin, dimensions, {
+            ...minor, dsep: 20, dtest: 15, dlookahead: 40, collideEarly: 0,
+            simplifyTolerance: 10, riverSize: config.riverSize, riverBankSize: config.riverBankSize,
+            coastNoise: { noiseEnabled: config.coastNoiseAngle !== 0, noiseSize: config.coastNoiseSize, noiseAngle: config.coastNoiseAngle },
+            riverNoise: { noiseEnabled: config.riverNoiseAngle !== 0, noiseSize: config.riverNoiseSize, noiseAngle: config.riverNoiseAngle },
+        }, field) : null;
+        if (water) {
+            water.createCoast();
+            water.createRiver();
+        }
+
+        // Keep the generated grids for subsequent hierarchy levels, as in RoadGUI.
+        async function network(params, previous, animate) {
+            const generator = new StreamlineGenerator(integrator, origin, dimensions, params);
+            for (const existing of previous) if (existing) generator.addExistingStreamlines(existing);
+            const finished = generator.createAllStreamlines(animate);
+            while (generator.update()) { /* drain the upstream work queue */ }
+            await finished;
+            return generator;
+        }
+        field.ignoreRiver = true;
+        const main = await network({ ...minor, dsep: config.mainSpacing, dtest: config.mainTest, dlookahead: config.mainLookahead, collideEarly: 0 }, [water], false);
+        const major = await network({ ...minor, dsep: config.majorSpacing, dtest: config.majorTest, dlookahead: config.majorLookahead, collideEarly: 0 }, [water, main], true);
+        field.ignoreRiver = false;
+
+        const majorNetwork = major.allStreamlinesSimple.concat(main.allStreamlinesSimple);
+        const candidates = parksFrom(field, majorNetwork, config.step);
+        function chooseBigParks(options) {
+            if (options.length <= config.bigParks) return options;
+            if (config.clusterParks) {
+                const start = Math.floor(random() * (options.length - config.bigParks));
+                return options.slice(start, start + config.bigParks);
+            }
+            return Array.from({ length: config.bigParks }, () => options[Math.floor(random() * options.length)]);
+        }
+        let bigParks = chooseBigParks(candidates);
+        field.parks = [...bigParks];
+        const local = await network({ ...minor }, [water, main, major], true);
+
+        const allRoads = main.allStreamlinesSimple.concat(major.allStreamlinesSimple, local.allStreamlinesSimple);
+        const finalCandidates = parksFrom(field, majorNetwork.concat(local.allStreamlinesSimple), config.step);
+        if (!local.allStreamlinesSimple.length) bigParks = chooseBigParks(finalCandidates);
+        const smallParks = finalCandidates.length && local.allStreamlinesSimple.length ? Array.from({ length: config.smallParks },
+            () => finalCandidates[Math.floor(random() * finalCandidates.length)]) : [];
+        field.parks = bigParks.concat(smallParks);
+
+        const coastal = water?.allStreamlinesSimple ?? [];
+        const riverbank = water?.riverSecondaryRoad ?? [];
+        const buildingRoads = allRoads.concat(coastal, riverbank.length ? [riverbank] : []);
+        const buildingParams = { maxLength: 20, minArea: config.minArea, shrinkSpacing: config.shrinkSpacing,
+            chanceNoDivide: config.chanceNoDivide };
+        const graph = new Graph(buildingRoads, config.step, true);
+        const lots = new PolygonFinder(graph.nodes, buildingParams, field);
+        lots.findPolygons();
+        await lots.shrink(false);
+        await lots.divide(false);
+        const blockFinder = new PolygonFinder(new Graph(buildingRoads, config.step, true).nodes,
+            { ...buildingParams, shrinkSpacing: config.shrinkSpacing / 2 }, field);
+        blockFinder.findPolygons();
+        await blockFinder.shrink(false);
+
+        const samples = [];
+        const spacing = Math.max(19, Math.max(width, height) / 52);
+        for (let x = spacing / 2; x < width; x += spacing) {
+            for (let y = spacing / 2; y < height; y += spacing) {
+                const pointInField = new Vector(x, y);
+                const tensor = field.samplePoint(pointInField);
+                samples.push({ point: point(pointInField), major: point(tensor.getMajor()), minor: point(tensor.getMinor()) });
+            }
+        }
+
+        return {
+            schema: 1, seed: String(seed), units: 'meters', width, height, settings: config,
+            origin: { x: 0, y: 0 }, generationBounds: { origin: point(origin), width: dimensions.x, height: dimensions.y },
+            tensor: { bases, samples, spacing }, parks: { large: lines(bigParks), small: lines(smallParks) },
+            water: { coastline: (water?.coastline ?? []).map(point), sea: (water?.seaPolygon ?? []).map(point),
+                river: (water?.riverPolygon ?? []).map(point) },
+            roads: { main: lines(main.allStreamlinesSimple), major: lines(major.allStreamlinesSimple),
+                minor: lines(local.allStreamlinesSimple), coastal: lines(coastal), riverbank: lines(riverbank.length ? [riverbank] : []) },
+            blocks: lines(blockFinder.polygons), buildings: lines(lots.polygons),
+        };
+    } finally {
+        active = false;
+    }
+}
