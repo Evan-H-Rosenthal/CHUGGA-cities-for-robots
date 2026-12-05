@@ -1,7 +1,9 @@
 
-import jsts from 'jsts';
+import * as jstsModule from 'jsts';
 import clipping from 'polygon-clipping';
 
+// The JSTS UMD distribution marks its named exports as ES module exports.
+const jsts = jstsModule.default ?? jstsModule;
 const reader = new jsts.io.GeoJSONReader();
 const writer = new jsts.io.GeoJSONWriter();
 const factory = new jsts.geom.GeometryFactory();
