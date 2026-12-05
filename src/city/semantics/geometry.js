@@ -1,0 +1,183 @@
+
+import jsts from 'jsts';
+import clipping from 'polygon-clipping';
+
+const reader = new jsts.io.GeoJSONReader();
+const writer = new jsts.io.GeoJSONWriter();
+const factory = new jsts.geom.GeometryFactory();
+const { UnaryUnionOp } = jsts.operation.union;
+const millimeter = new jsts.geom.PrecisionModel(1000);
+const reduce = geometry => jsts.precision.GeometryPrecisionReducer.reduce(geometry, millimeter);
+const areaShape = shape => ['Polygon', 'MultiPolygon'].includes(shape.getGeometryType());
+const coordinates = new WeakMap();
+export const empty = factory.createPolygon();
+export const seam = 0.015;
+export const areaTolerance = 0.0001;
+export const overlayGuard = 0.002;
+
+export function polygon(points) {
+  if (new Set(points.map(point => point.join())).size < 3) return empty;
+  const ring = points.slice();
+  if (ring[0][0] !== ring.at(-1)[0] || ring[0][1] !== ring.at(-1)[1]) ring.push(ring[0]);
+  return reader.read({ type: 'Polygon', coordinates: [ring] });
+}
+
+export function line(points) {
+  return reader.read({ type: 'LineString', coordinates: points });
+}
+
+export function point([x, y]) {
+  return factory.createPoint(new jsts.geom.Coordinate(x, y));
+}
+
+export const xy = ({ x, y }) => [x, y];
+export const write = geometry => writer.write(geometry);
+
+function parts(geometry, type) {
+  if (!geometry || geometry.isEmpty()) return [];
+  const actual = geometry.getGeometryType();
+  if (actual === type || (type === 'LineString' && actual === 'LinearRing')) return [geometry];
+  if (geometry.getNumGeometries() === 1 && geometry.getGeometryN(0) === geometry) return [];
+  return Array.from({ length: geometry.getNumGeometries() }, (_, i) =>
+    parts(geometry.getGeometryN(i), type)).flat();
+}
+
+export const polygons = geometry => parts(geometry, 'Polygon');
+export const lines = geometry => parts(geometry, 'LineString');
+
+export function edges(geometry) {
+  return lines(geometry).flatMap(shape => {
+    const coords = shape.getCoordinates().map(xy);
+    return coords.slice(1).map((at, i) => line([coords[i], at]));
+  });
+}
+
+export function union(geometries) {
+  const present = geometries.filter(geometry => !geometry.isEmpty());
+  if (present.length <= 1) return present[0] ?? empty;
+  if (present.every(areaShape)) return clip('union', present);
+  return withPrecision((...shapes) => UnaryUnionOp.union(factory.createGeometryCollection(shapes)), present);
+}
+
+function clip(operation, shapes) {
+  const run = inputs => {
+    const result = clipping[operation](...inputs.map(shape => {
+      if (!coordinates.has(shape)) coordinates.set(shape, write(shape).coordinates);
+      return coordinates.get(shape);
+    }));
+    if (!result.length) return empty;
+    return result.length === 1
+      ? reader.read({ type: 'Polygon', coordinates: result[0] })
+      : reader.read({ type: 'MultiPolygon', coordinates: result });
+  };
+  try {
+    return run(shapes);
+  } catch (error) {
+    // Very close vertices can defeat either floating-point overlay implementation.
+    const reduced = shapes.map(reduce).filter(shape => !shape.isEmpty());
+    if (reduced.length !== shapes.length && operation !== 'union') {
+      if (operation === 'intersection' || reduce(shapes[0]).isEmpty()) return empty;
+    }
+    return reduced.length ? run(reduced) : empty;
+  }
+}
+
+function withPrecision(operation, shapes) {
+  try {
+    return operation(...shapes);
+  } catch (error) {
+    if (error.name !== 'TopologyException') throw error;
+    return operation(...shapes.map(reduce));
+  }
+}
+
+export function polygonal(geometry) {
+  const members = polygons(geometry);
+  return members.length > 1 ? factory.createMultiPolygon(members) : members[0] ?? empty;
+}
+
+export function cleanArea(geometry) {
+  const members = polygons(geometry).flatMap(shape => shape.isValid() ? [shape] : polygons(shape.buffer(0)))
+    .filter(shape => shape.getArea() > areaTolerance);
+  if (!members.length) return empty;
+  const area = members.length > 1 ? factory.createMultiPolygon(members) : members[0];
+  return area.isValid() ? area : polygonal(area.buffer(0));
+}
+
+export function intersection(a, b) {
+  if (!a.getEnvelopeInternal().intersects(b.getEnvelopeInternal())) return empty;
+  return areaShape(a) && areaShape(b)
+    ? clip('intersection', [a, b]) : withPrecision((a, b) => a.intersection(b), [a, b]);
+}
+
+export function subtract(a, b) {
+  if (!a.getEnvelopeInternal().intersects(b.getEnvelopeInternal())) return a;
+  return areaShape(a) && areaShape(b)
+    ? clip('difference', [a, b]) : withPrecision((a, b) => a.difference(b), [a, b]);
+}
+
+export function spatialIndex(geometries, shape = value => value) {
+  const index = new jsts.index.strtree.STRtree();
+  geometries.forEach((value, order) => index.insert(shape(value).getEnvelopeInternal(), { value, order }));
+  return (query, padding = 0) => {
+    const envelope = new jsts.geom.Envelope(query.getEnvelopeInternal());
+    envelope.expandBy(padding);
+    return index.query(envelope).toArray().sort((a, b) => a.order - b.order).map(item => item.value);
+  };
+}
+
+export function nearPoint(a, b) {
+  const [from, to] = jsts.operation.distance.DistanceOp.nearestPoints(a, b);
+  return [xy(from), xy(to)];
+}
+
+export function containsPoint(shape) {
+  const locator = new jsts.algorithm.locate.IndexedPointInAreaLocator(shape);
+  return at => locator.locate(at.getCoordinate()) !== jsts.geom.Location.EXTERIOR;
+}
+
+// Overlapping tiles retain a complete 12 m neighborhood around each query point.
+export function localPolygons(geometry) {
+  const findWorld = spatialIndex(polygons(geometry));
+  const tiles = new Map();
+  const districts = new Map();
+  const tileSize = 36;
+  const tilesPerDistrict = 5;
+  const halo = 12;
+  function clipTile(i, j, size, find) {
+    const left = i * size - halo, top = j * size - halo;
+    const right = left + size + 2 * halo, bottom = top + size + 2 * halo;
+    const tile = polygon([[left, top], [right, top], [right, bottom], [left, bottom]]);
+    return find(tile).flatMap(shape => polygons(intersection(shape, tile)));
+  }
+  return ([x, y]) => {
+    const i = Math.floor(x / tileSize), j = Math.floor(y / tileSize);
+    const key = [i, j].join();
+    if (!tiles.has(key)) {
+      const u = Math.floor(i / tilesPerDistrict), v = Math.floor(j / tilesPerDistrict);
+      const district = [u, v].join();
+      if (!districts.has(district)) {
+        const shapes = clipTile(u, v, tileSize * tilesPerDistrict, findWorld);
+        districts.set(district, spatialIndex(shapes));
+      }
+      tiles.set(key, clipTile(i, j, tileSize, districts.get(district)));
+    }
+    return tiles.get(key);
+  };
+}
+
+export function segmentIntersection(a, b) {
+  const intersector = new jsts.algorithm.RobustLineIntersector();
+  intersector.computeIntersection(...a.shape.getCoordinates(), ...b.shape.getCoordinates());
+  if (intersector.getIntersectionNum() === 1) return xy(intersector.getIntersection(0));
+}
+
+export function cleanPoints(input) {
+  const points = [];
+  for (const raw of input) {
+    const p = xy(raw);
+    const last = points.at(-1);
+    if (!last || last[0] !== p[0] || last[1] !== p[1]) points.push(p);
+  }
+  return points;
+}

@@ -21,6 +21,7 @@
     "isect": "3.0.0",
     "jsts": "2.1.2",
     "loglevel": "1.6.7",
+    "polygon-clipping": "0.15.7",
     "polyk": "0.24.0",
     "simplex-noise": "2.4.0",
     "simplify-js": "1.2.4",

@@ -1,6 +1,6 @@
 # ProbableTrain MapGenerator experiment
 
-Choose **ProbableTrain MapGenerator** under **Imported generator**. The experiment keeps MapGenerator’s original road hierarchy, water traces, parks, block extraction and footprint subdivision. Use the six views to inspect those stages, or **Download geometry JSON** to export the current snapshot. The prior experiment engines are unchanged. [Upstream algorithm overview](https://github.com/ProbableTrain/MapGenerator/blob/f487e4cee321d105d5b0e14258363fa8b4d004ef/docs/algorithmoverview.md)
+Choose **ProbableTrain MapGenerator** under **Imported generator**. The experiment keeps MapGenerator’s original road hierarchy, water traces, parks, block extraction and footprint subdivision. Use **Original city layout** and the upstream layer views to inspect those stages. **Download geometry JSON** exports the current snapshot. [Upstream algorithm overview](https://github.com/ProbableTrain/MapGenerator/blob/f487e4cee321d105d5b0e14258363fa8b4d004ef/docs/algorithmoverview.md)
 
 ## Integration
 
@@ -10,6 +10,18 @@ Choose **ProbableTrain MapGenerator** under **Imported generator**. The experime
 - One upstream world unit is one meter. Areas use square meters and positions have x right and y down. The requested rectangle starts at (0,0) and is used for the browser view. The original 1.2× generation overscan is centered on it and recorded separately in `generationBounds`. JSON retains upstream world coordinates, so out-of-view overscan geometry is available to downstream consumers. The browser clips that geometry to the requested rectangle. The upstream resize-dependent iteration cap uses requested metric dimensions in place of browser pixel dimensions.
 - Original pinned geometry dependencies are retained. esbuild packages the separate ESM engine. Two callable CommonJS imports use default imports for compatibility. The original GUI, rendering, pseudo-3D and export dependencies are outside the engine build. React draws the output geometry directly. The default palette and layered road strokes follow the upstream map presentation, while display-only styles and tensor sampling density belong to the experiment.
 - Road shapes and polygon results retain upstream limitations. Simplification can affect T-junctions, the polygon finder has limits around dead ends, and coast or park geometry is seed-dependent. Park counts are requests rather than a promise of distinct visible parks. The experiment does not repair geometry with another generator.
+
+## Pedestrian surface analysis
+
+An independent worker reads the generated city and clips its derived surfaces to the requested metric rectangle. It restores the block extractor’s half-inset, then subtracts footprints, road pavement, water and park reserves from the block polygons. Curb lines follow the pavement boundary where that boundary meets a pedestrian surface, with a 15 mm tolerance. Road pavement uses the experiment’s existing 2–5 m display widths in meters. Water and footprints take precedence over ground pavement, so bridges and grade-separated pedestrian connections require a future elevation model.
+
+Minor traces inside parks become 3 m paths after clipping and noding. The stage keeps the remaining park area as landscaping and adds short entrances where a traced path can connect directly to adjacent pedestrian space or reach it via a crossing. Crossings are placed near traced intersections when a 1.9 or 2.7 m strip can span the roadway and reach existing walkable landings on both sides. Curb ramp metadata records a point and direction at each end. Geometry tolerances include a 2 mm separation between surface layers and a millimeter-precision retry for difficult overlays.
+
+Open **Robot clearance** to set the footprint width, length and per-side margin. **Evaluate clearance** reuses the current geometry. The analysis erodes traversable polygons by half of the robot’s diagonal plus the margin, a conservative allowance for a robot that can turn in any direction. It reports connected regions where the robot’s center can travel and measures minimum clearance along crossing and entrance centerlines. The largest clear component is the map’s comparison reference. Smaller components can still support travel within their own boundaries. Clearances assume a flat surface and can exclude a passage a rectangular robot could traverse at a fixed heading.
+
+The JSON export adds a `semantics` object when analysis finishes. Its mutually exclusive surface classes use GeoJSON-style polygons with interior rings, in local meters with y down. Curbs and retained park paths are lines. Crossings, ramp locations, entrance transitions, path components, clearance components and validation findings are separate structured records. Transition geometry includes the existing landings for connectivity analysis. Areas outside the derived surface classes are unclassified and treated as blocked. The diagnostics expose unresolved crossings and paths as well as invalid or overlapping output, so assess access for the specific seed and robot before using the map.
+
+The worker uses JSTS for metric buffers, spatial indexing and line operations, and polygon-clipping for polygon overlays. [Semantic geometry dependency notices](../public/semantic-geometry-notices.txt)
 
 ## Distribution and replacement
 

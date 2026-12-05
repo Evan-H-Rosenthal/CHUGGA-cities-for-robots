@@ -324,6 +324,25 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-field-minor { stroke: var(--mg-field-minor); }
 .mapgenerator .mg-grid-center { fill: var(--mg-field-major); }
 .mapgenerator .mg-radial-center { fill: var(--mg-field-minor); }
+
+.semantic-map .map { fill: #c6cbd1; }
+.semantic-layer { fill: var(--semantic-color); }
+.semantic-key { background: var(--semantic-color); }
+.semantic-pedestrian { --semantic-color: #63c6af; }
+.semantic-road { --semantic-color: #526173; }
+.semantic-crossing { --semantic-color: #f4cd52; }
+.semantic-parkGrass { --semantic-color: #53774c; }
+.semantic-parkPath { --semantic-color: #f7deae; }
+.semantic-parkUnlinked { --semantic-color: #e9a394; }
+.semantic-building { --semantic-color: #7a7d89; }
+.semantic-water { --semantic-color: #82b6dc; }
+.semantic-curb { --semantic-color: #5a3692; fill: none; stroke: var(--semantic-color); stroke-width: 0.85; }
+.semantic-ramp { --semantic-color: #773d23; fill: var(--semantic-color); }
+.semantic-entrance { --semantic-color: #dc7633; fill: var(--semantic-color); stroke: var(--semantic-color); }
+.semantic-failed { fill: #aa3434; stroke: #aa3434; }
+.semantic-reachable { --semantic-color: #258665; }
+.semantic-isolated { --semantic-color: #7c59b7; }
+.semantic-blocked { --semantic-color: #e5a4aa; }
 .mg-settings { min-width: 0; border: 1px solid var(--border); }
 
 .mg-road-legend { display: inline-flex; gap: 4px; align-items: center; }
