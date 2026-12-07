@@ -18,7 +18,7 @@ const legend = {
 const coords = points => points.map(([x, y]) => x.toFixed(3) + ' ' + y.toFixed(3)).join('L');
 const linePath = points => points.length ? 'M' + coords(points) : '';
 
-function geometryPath(geometry) {
+export function geometryPath(geometry) {
   if (geometry.type === 'GeometryCollection') return geometry.geometries.map(geometryPath).join('');
   if (geometry.type === 'MultiPolygon') return geometry.coordinates.flat()
     .filter(ring => ring.length).map(ring => linePath(ring) + 'Z').join('');
@@ -34,7 +34,8 @@ function Layer({ name, d }) {
 
 export function CityGroundFeatures({ semantics }) {
   const features = useMemo(() => ({
-    parks: semantics.vacantLots.filter(lot => lot.park).map(lot => geometryPath(lot.park)).join(''),
+    parks: semantics.parkRegions.map(park => geometryPath(park.geometry)).join(''),
+    smallParkPaths: geometryPath(semantics.smallParkSurface),
     plazas: semantics.vacantLots.filter(lot => lot.use === 'plaza'),
     vacant: geometryPath(semantics.surfaces.fencedLot),
     fences: semantics.vacantLots.filter(lot => lot.fence).map(lot => geometryPath(lot.fence)).join(''),
@@ -43,6 +44,7 @@ export function CityGroundFeatures({ semantics }) {
   }), [semantics]);
   return <g className="mg-ground-features">
     <path className="mg-parks" d={features.parks} fillRule="evenodd" />
+    <path className="mg-small-park-path" d={features.smallParkPaths} fillRule="evenodd" />
     <path className="mg-vacant-lot" d={features.vacant} fillRule="evenodd" />
     <path className="mg-coastal-sidewalk" d={features.sidewalks} fillRule="evenodd" />
     <path className="mg-fence" d={features.fences} />

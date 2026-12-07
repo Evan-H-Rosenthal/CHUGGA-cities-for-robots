@@ -3,6 +3,7 @@ import { cleanArea, intersection, line, lines, nearPoint, point, polygons, seam,
 
 const pathWidth = 3;
 const approachLimit = 80;
+const maxLinksPerPark = 3;
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function largeParksAcrossRiver(parks, water, river) {
@@ -74,14 +75,23 @@ export function parkRiverLinks(parks, paths, river, sea, buildings, road) {
             if (Math.max(approachA, approachB) > approachLimit) continue;
             candidates.push({
               centerline: [start, bankPoint, opposite, end],
+              midpoint: bankPoint.map((v, i) => (v + opposite[i]) / 2),
               spanMeters, length: approachA + spanMeters + approachB,
             });
           }
         }
       }
     });
-    candidates.sort((a, b) => a.length - b.length);
-    for (const { centerline, spanMeters } of candidates) {
+    const selected = [];
+    const spacing = Math.min(36, Math.max(18, Math.sqrt(park.shape.getArea()) * 0.12));
+    const separation = candidate => selected.length
+      ? Math.min(...selected.map(link => distance(link.midpoint, candidate.midpoint)))
+      : 0;
+    while (candidates.length && selected.length < maxLinksPerPark) {
+      candidates.sort((a, b) => a.length - b.length + 0.85 * (separation(b) - separation(a)));
+      const candidate = candidates.shift();
+      if (selected.length && separation(candidate) < spacing) continue;
+      const { centerline, spanMeters } = candidate;
       const trace = line(centerline);
       if (!allowed.covers(trace) || intersection(trace, protectedGround).getLength() > seam) continue;
       if (intersection(trace, river).getLength() > spanMeters + 1) continue;
@@ -89,8 +99,10 @@ export function parkRiverLinks(parks, paths, river, sea, buildings, road) {
       if (strip.isEmpty() || !strip.buffer(-0.72).covers(trace)) continue;
       const localRoad = intersection(road, strip);
       if (lines(intersection(trace, localRoad)).some(part => part.getLength() > 8)) continue;
+      const deck = intersection(strip, river);
+      if (selected.some(link => intersection(link.deck, deck).getArea() > 0.01)) continue;
       chosen.push({ parkIndex: park.parkIndex, centerline, spanMeters, width: pathWidth, shape: strip });
-      break;
+      selected.push({ deck, midpoint: candidate.midpoint });
     }
   }
   return chosen;

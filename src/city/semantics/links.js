@@ -11,7 +11,7 @@ const along = (p, origin, direction) => (p[0] - origin[0]) * direction[0] + (p[1
 
 export const parkPathWidth = 3;
 
-export function parkNetwork(minor, reserve, pedestrian, bounds) {
+export function parkNetwork(minor, reserve, pedestrian, bounds, width = parkPathWidth) {
   const parkParts = polygons(reserve);
   const findParks = spatialIndex(parkParts);
   const centerlines = lines(union(minor.flatMap(shape => findParks(shape)
@@ -25,22 +25,22 @@ export function parkNetwork(minor, reserve, pedestrian, bounds) {
     const ends = [path.getStartPoint(), path.getEndPoint()];
     for (const end of ends) {
       const park = findParks(end, seam).find(region => region.distance(end) <= seam);
-      if (!park || park.getBoundary().distance(end) > parkPathWidth) continue;
+      if (!park || park.getBoundary().distance(end) > width) continue;
       const from = xy(end.getCoordinate());
       const nearest = findSidewalk(end, 8).map(sidewalk => ({ sidewalk, distance: sidewalk.distance(end) }))
         .filter(item => item.distance <= 8).sort((a, b) => a.distance - b.distance);
       for (const { sidewalk } of nearest) {
         const [, threshold] = nearPoint(end, sidewalk);
-        if (entrances.some(entry => distance(entry.threshold, threshold) < parkPathWidth)) break;
+        if (entrances.some(entry => distance(entry.threshold, threshold) < width)) break;
         const usable = sidewalk.buffer(-0.85);
         if (usable.isEmpty()) continue;
         const [, to] = nearPoint(point(threshold), usable);
         if (distance(to, from) > 9) continue;
         const centerline = line([from, to]);
-        const spur = centerline.buffer(parkPathWidth / 2);
+        const spur = centerline.buffer(width / 2);
         const surfaces = intersection(union([park, sidewalk]).buffer(seam), bounds);
         if (subtract(centerline, surfaces).getLength() > seam ||
-            intersection(spur, park).getArea() < parkPathWidth / 3) continue;
+            intersection(spur, park).getArea() < width / 3) continue;
         spurs.push(spur);
         // Both probes are on their respective surfaces, away from the transition when possible.
         const pathProbe = xy(path.getLength() > 2
@@ -52,7 +52,7 @@ export function parkNetwork(minor, reserve, pedestrian, bounds) {
       }
     }
   }
-  const buffers = centerlines.map(shape => shape.buffer(parkPathWidth / 2)).concat(spurs);
+  const buffers = centerlines.map(shape => shape.buffer(width / 2)).concat(spurs);
   const findBuffers = spatialIndex(buffers);
   const paths = cleanArea(union(parkParts.map(park => polygonal(intersection(park, union(findBuffers(park)))))));
   return { centerlines, entrances, paths };
@@ -134,7 +134,8 @@ function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, 
   });
   if (landings.some(landing => !landing) || landings.every(landing => landing.kind === 'park-path')) return;
 
-  for (const halfWidth of [1.35, 0.95]) {
+  const widths = landings.some(landing => landing.kind === 'park-path') ? [1.35, 0.95, 0.8] : [1.35, 0.95];
+  for (const halfWidth of widths) {
     const strip = polygon([
       advance(probes[0], direction, -halfWidth), advance(probes[1], direction, -halfWidth),
       advance(probes[1], direction, halfWidth), advance(probes[0], direction, halfWidth),

@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { MapViewport } from './StreetViewport.jsx';
-import { CityGroundFeatures, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays } from './PedestrianSemanticsMap.jsx';
+import { CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays } from './PedestrianSemanticsMap.jsx';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
 
 const primary = [
@@ -33,6 +33,9 @@ function SettingField({ field, settings, onChange, label = field.label }) {
 }
 
 function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics }) {
+  const minorMask = useId();
+  const minorExclusion = useMemo(() =>
+    semantics ? geometryPath(semantics.minorRoadExclusion) : '', [semantics]);
   const paths = useMemo(() => {
     const field = { major: '', minor: '' };
     for (const sample of city.tensor.samples) {
@@ -51,17 +54,24 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics }) {
       roads: Object.fromEntries(roadStyles.map(([kind]) => [kind, city.roads[kind].map(line).join('')])),
     };
   }, [city]);
+  const mask = minorExclusion ? 'url(#' + minorMask + ')' : undefined;
   return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline>
+    {mask && <defs>
+      <mask id={minorMask} maskUnits="userSpaceOnUse" x="0" y="0" width={city.width} height={city.height}>
+        <rect width={city.width} height={city.height} fill="white" />
+        <path d={minorExclusion} fillRule="evenodd" style={{ fill: 'black' }} />
+      </mask>
+    </defs>}
     <path className="mg-water" d={paths.sea} />
     <path className="mg-coast" d={paths.coast} strokeWidth="30" />
-    <path className="mg-parks" d={paths.parks} />
+    {!semantics && <path className="mg-parks" d={paths.parks} />}
     <path className="mg-water" d={paths.river} />
+    {semantics && <CityGroundFeatures semantics={semantics} />}
     <path className="mg-buildings" fillRule="evenodd" d={paths.buildings} />
     {roadStyles.map(([kind, width]) =>
-      <path key={kind} className="mg-outline" d={paths.roads[kind]} strokeWidth={width + 1.35} />)}
+      <path key={kind} className="mg-outline" d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width + 1.35} />)}
     {roadStyles.map(([kind, width]) =>
-      <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} strokeWidth={width} />)}
-    {semantics && <CityGroundFeatures semantics={semantics} />}
+      <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width} />)}
     {overlays.blocks && <path className="mg-blocks" d={paths.blocks} />}
     {semantics && showingDiagnostics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
     {overlays.tensor && <>

@@ -6,6 +6,25 @@ export const vacantParkArea = 750;
 export const coastalSidewalkWidth = 2.5;
 export const shorelineSetback = 0.75;
 
+export function waterfrontParcels(water, shoreBand, pavement, parks) {
+  const edge = cleanArea(union([water.buffer(0.03), shoreBand]));
+  const findEdge = spatialIndex(polygons(edge));
+  const findExclusions = spatialIndex(polygons(union([water, pavement, parks])));
+  function dryParts(shape) {
+    return polygons(cleanArea(subtract(shape, union(findExclusions(shape)))));
+  }
+  function touchesWater(shape) {
+    return findEdge(shape).some(boundary => intersection(shape, boundary).getArea() > 0.0001);
+  }
+  return {
+    dryParts,
+    touches: shape => touchesWater(shape) && dryParts(shape).some(touchesWater),
+    ground: blocks => cleanArea(union(blocks.flatMap(({ shape }) => touchesWater(shape)
+      ? dryParts(shape).filter(touchesWater)
+      : []))),
+  };
+}
+
 function insetLot(shape, setback) {
   const inset = cleanArea(shape.buffer(-setback));
   if (!inset.isEmpty() && inset.getArea() >= 1) return inset;
@@ -14,26 +33,29 @@ function insetLot(shape, setback) {
   return cleanArea(shape.buffer(-halfDepth));
 }
 
-export function classifyVacantLots(blocks, buildings, exclusions, seed) {
+export function classifyVacantLots(blocks, buildings, exclusions, seed, waterfront) {
   const findBuildings = spatialIndex(polygons(buildings));
   const findExclusions = spatialIndex(polygons(exclusions));
+  const findWaterfront = spatialIndex(polygons(waterfront));
   const random = seededRandom(seed + ':plazas');
   const lots = [];
   const plazaCandidates = [];
   for (const { shape, index } of blocks) {
     if (findBuildings(shape).some(building =>
       intersection(shape, building).getArea() > 1)) continue;
-    const land = cleanArea(subtract(shape, union(findExclusions(shape))));
-    if (land.isEmpty()) continue;
-
-    const category = land.getArea() >= vacantParkArea ? 'park' : 'vacant';
-    const interior = insetLot(land, 2.25);
-    const lot = { id: lots.length + 1, blockIndex: index, category, land, interior };
-    lots.push(lot);
-    // A plaza needs a useful interior rather than a long, thin remnant.
-    if (category === 'vacant' && land.getArea() >= 80 && interior.getArea() >= 35 &&
-        interior.getArea() / land.getArea() >= 0.25) {
-      plazaCandidates.push({ lot, score: random() });
+    const dry = cleanArea(subtract(shape, union(findExclusions(shape))));
+    // A road can split a source block into separate dry parcels, each with its own land use.
+    for (const land of polygons(dry)) {
+      if (findWaterfront(land).some(bank => intersection(land, bank).getArea() > 0.0001)) continue;
+      const category = land.getArea() >= vacantParkArea ? 'park' : 'vacant';
+      const interior = insetLot(land, 2.25);
+      const lot = { id: lots.length + 1, blockIndex: index, category, land, interior };
+      lots.push(lot);
+      // A plaza needs a useful interior rather than a long, thin remnant.
+      if (category === 'vacant' && land.getArea() >= 80 && interior.getArea() >= 35 &&
+          interior.getArea() / land.getArea() >= 0.25) {
+        plazaCandidates.push({ lot, score: random() });
+      }
     }
   }
 
