@@ -65,7 +65,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics }) {
     <path className="mg-water" d={paths.sea} />
     <path className="mg-coast" d={paths.coast} strokeWidth="30" />
     {!semantics && <path className="mg-parks" d={paths.parks} />}
-    <path className="mg-water" fillRule="evenodd" d={semantics ? geometryPath(semantics.riverGeometry) : paths.river} />
+    <path className="mg-water" d={paths.river} />
     {semantics && <CityGroundFeatures semantics={semantics} />}
     <path className="mg-buildings" fillRule="evenodd" d={paths.buildings} />
     {roadStyles.map(([kind, width]) =>

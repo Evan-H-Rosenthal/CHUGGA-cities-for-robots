@@ -186,11 +186,11 @@ test('coastal sidewalks follow the road on dry land and leave the shoreline bloc
   assert.deepEqual(result.validation.overlappingSurfaces, []);
 });
 
-test('a large park spanning a river gets connected bank paths without a road bridge', () => {
+test('a large park spanning a river retains the original water and park traces on each bank', () => {
   const city = {
     width: 120, height: 100, seed: 'river park',
     blockInset: 0,
-    roads: {},
+    roads: { minor: [coords([15, 50], [105, 50])] },
     parks: { large: [rect(12, 12, 108, 88)], small: [] },
     blocks: [],
     buildings: [],
@@ -198,17 +198,10 @@ test('a large park spanning a river gets connected bank paths without a road bri
   };
   const result = buildPedestrianSemantics(derivePedestrianGeometry(city));
   assert.deepEqual(result.pedestrianBridges, []);
-  assert.equal(result.parkRiverPaths.length, 3);
-  assert(result.parkRiverPaths.every(link => link.parkIndex === 0 && link.robotAccessible));
-  assert.deepEqual(result.validation.riverParksWithoutLink, []);
-  assert(result.areas.water < 1200 && result.areas.water > 900);
-  assert(result.riverParkStreamlines.length > result.parkRiverPaths.length);
-  const water = reader.read(result.riverGeometry);
-  for (const bridge of result.parkRiverPaths) {
-    const trace = reader.read({ type: 'LineString', coordinates: bridge.centerline });
-    assert(Math.abs(trace.intersection(water).getLength() - bridge.spanMeters) < 0.001);
-  }
-  assert.equal(result.connectivity.robotComponents.length, 1);
+  assert.equal(result.areas.water, 1200);
+  assert.equal(result.parkPathCenterlines.length, 2);
+  assert(result.parkPathCenterlines.every(trace => trace.coordinates.every(([, y]) => y === 50)));
+  assert.equal(result.connectivity.robotComponents.length, 2);
 });
 
 test('ocean and river frontage stays untouched while an inland lot can still be fenced', () => {
