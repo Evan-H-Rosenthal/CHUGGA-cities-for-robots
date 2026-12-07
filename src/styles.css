@@ -300,7 +300,6 @@ form > label:first-child select { width: 100%; }
   --mg-land: #ece5db;
   --mg-water: #a9d9fe;
   --mg-park: #c5e8c5;
-  --mg-block: #cdbcaa;
   --mg-building: #8c8279;
   --mg-building-edge: #675d56;
   --mg-road: #f8f8f8;
@@ -314,9 +313,10 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-water { fill: var(--mg-water); }
 .mapgenerator .mg-parks { fill: var(--mg-park); }
 .mapgenerator .mg-coast { stroke: var(--mg-land); }
-.mapgenerator .mg-blocks { fill: var(--mg-block); stroke: var(--mg-ink); stroke-width: 0.55; }
+.mapgenerator .mg-blocks { stroke: #805a6f; stroke-width: 0.8; stroke-dasharray: 2 1; }
 .mapgenerator .mg-buildings { fill: var(--mg-building); stroke: var(--mg-building-edge); stroke-width: 0.35; }
 .mapgenerator .mg-outline { stroke: var(--mg-ink); }
+.mapgenerator :is(.mg-road, .mg-outline) { stroke-linecap: butt; }
 .mapgenerator .mg-minor { stroke: var(--mg-road); }
 .mapgenerator .mg-major, .mapgenerator .mg-riverbank { stroke: var(--mg-major); }
 .mapgenerator .mg-main, .mapgenerator .mg-coastal { stroke: var(--mg-main); }
@@ -325,25 +325,29 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-grid-center { fill: var(--mg-field-major); }
 .mapgenerator .mg-radial-center { fill: var(--mg-field-minor); }
 
-.semantic-map .map { fill: #c6cbd1; }
-.semantic-layer { fill: var(--semantic-color); }
+.mapgenerator .semantic-layer { fill: var(--semantic-color); fill-opacity: var(--semantic-opacity, 1); }
 .semantic-key { background: var(--semantic-color); }
-.semantic-pedestrian { --semantic-color: #63c6af; }
-.semantic-road { --semantic-color: #526173; }
-.semantic-crossing { --semantic-color: #f4cd52; }
-.semantic-parkGrass { --semantic-color: #53774c; }
-.semantic-parkPath { --semantic-color: #f7deae; }
-.semantic-parkUnlinked { --semantic-color: #e9a394; }
-.semantic-building { --semantic-color: #7a7d89; }
-.semantic-water { --semantic-color: #82b6dc; }
-.semantic-curb { --semantic-color: #5a3692; fill: none; stroke: var(--semantic-color); stroke-width: 0.85; }
+.semantic-pedestrian { --semantic-color: #119d89; --semantic-opacity: 0.35; }
+.semantic-crossing { --semantic-color: #ffcb46; stroke: #724e09; stroke-width: 0.32; }
+.semantic-parkPath { --semantic-color: #568e26; --semantic-opacity: 0.62; }
+.semantic-parkUnlinked { --semantic-color: #c26a43; --semantic-opacity: 0.72; }
+.mapgenerator .semantic-curb { --semantic-color: #365e58; fill: none; stroke: var(--semantic-color); stroke-width: 0.5; }
+.semantic-key.semantic-curb { --semantic-color: #365e58; }
+.semantic-entrance { --semantic-color: #d46b37; fill: var(--semantic-color); stroke: var(--semantic-color); }
 .semantic-ramp { --semantic-color: #773d23; fill: var(--semantic-color); }
-.semantic-entrance { --semantic-color: #dc7633; fill: var(--semantic-color); stroke: var(--semantic-color); }
-.semantic-failed { fill: #aa3434; stroke: #aa3434; }
-.semantic-reachable { --semantic-color: #258665; }
-.semantic-isolated { --semantic-color: #7c59b7; }
-.semantic-blocked { --semantic-color: #e5a4aa; }
+.semantic-failed { --semantic-color: #bd4b64; fill: var(--semantic-color); stroke: #8d3045; stroke-width: 0.32; }
+.semantic-reachable { --semantic-color: #3566d8; --semantic-opacity: 0.53; }
+.semantic-isolated { --semantic-color: #9569b0; --semantic-opacity: 0.47; }
+.mg-layout-controls { padding: 0; border: 0; }
+.mg-layout-controls > details { margin: 0; }
+.mg-primary { align-items: end; margin: 0; }
+.mg-primary .activity-control { align-self: center; }
+.mg-experiment .activity-control input { width: 15px; height: 15px; margin: 0; }
+.mg-secondary { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.mg-layout-controls > details[open], .mg-secondary > details[open] { flex-basis: 100%; }
 .mg-settings { min-width: 0; border: 1px solid var(--border); }
+.mg-overlays { min-width: 0; margin: 7px 0 0; padding: 4px 8px 6px; border: 1px solid var(--border); }
+.mg-overlays legend { font-size: 0.8125rem; }
 
 .mg-road-legend { display: inline-flex; gap: 4px; align-items: center; }
 .mg-key { width: 11px; height: 6px; border: 1px solid var(--mg-ink); }

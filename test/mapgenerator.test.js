@@ -17,9 +17,30 @@ test('the upstream engine returns all generation layers and replays a metric see
   assert(map.water.coastline.length > 3 && map.water.sea.length > 3 && map.water.river.length > 3);
   assert(map.parks.large.length && map.parks.small.length);
   assert(map.blocks.length && map.buildings.length > map.blocks.length);
+  assert(map.development.trimmedEnds > 0);
+  assert(map.development.occupied > 0.97 * map.development.blocks);
   const paths = [...Object.values(map.roads).flat(), ...map.blocks, ...map.buildings, ...Object.values(map.water)];
   assert(paths.every(path => path.every(p => Number.isFinite(p.x) && Number.isFinite(p.y))));
   assert.deepEqual(JSON.parse(JSON.stringify(map)), map);
+});
+
+test('single-building preference changes subdivision without changing the streets or buildable area', async () => {
+  const settings = { width: 500, height: 500, vacantLots: 0 };
+  const whole = await generateMap('42', { ...settings, chanceNoDivide: 1 });
+  const divided = await generateMap('42', { ...settings, chanceNoDivide: 0 });
+  assert.deepEqual(whole.roads, divided.roads);
+  assert.deepEqual(whole.blocks, divided.blocks);
+  assert.equal(whole.development.vacant, 0);
+  assert.equal(whole.development.occupied, divided.development.occupied);
+  assert(whole.development.singleBuilding > divided.development.singleBuilding);
+  assert(whole.buildings.length < divided.buildings.length);
+  const area = ring => Math.abs(ring.reduce((sum, { x, y }, i) => {
+    const next = ring[(i + 1) % ring.length];
+    return sum + x * next.y - y * next.x;
+  }, 0)) / 2;
+  const footprintArea = map => map.buildings.reduce((sum, ring, i) =>
+    sum + area(ring) - map.buildingHoles[i].reduce((holes, hole) => holes + area(hole), 0), 0);
+  assert(Math.abs(footprintArea(whole) - footprintArea(divided)) < 0.01);
 });
 
 test('world dimensions, field controls and seed changes affect structured output', async () => {

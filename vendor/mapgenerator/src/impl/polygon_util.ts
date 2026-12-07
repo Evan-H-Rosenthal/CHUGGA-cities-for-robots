@@ -79,12 +79,10 @@ export default class PolygonUtil {
     /**
      * Recursively divide a polygon by its longest side until the minArea stopping condition is met
      */
-    public static subdividePolygon(p: Vector[], minArea: number): Vector[][] {
+    public static subdividePolygon(p: Vector[], minArea: number, depth = 0): Vector[][] {
+        if (p[0].equals(p[p.length - 1])) p = p.slice(0, -1);
         const area = PolygonUtil.calcPolygonArea(p);
-        if (area < 0.5 * minArea) {
-            return [];
-        }
-        const divided: Vector[][] = [];  // Array of polygons
+        if (area < 2 * minArea || depth >= 16) return [p];
 
         let longestSideLength = 0;
         let longestSide = [p[0], p[1]];
@@ -100,40 +98,31 @@ export default class PolygonUtil {
             }
         }
 
-        // Shape index
-        // Using rectangle ratio of 1:4 as limit
-        // if (area / perimeter * perimeter < 0.04) {
         if (area / (perimeter * perimeter) < 0.04) {
-            return [];
-        }
-
-        if (area < 2 * minArea) {
             return [p];
         }
 
         // Between 0.4 and 0.6
         const deviation = (random() * 0.2) + 0.4;
 
-        const averagePoint = longestSide[0].clone().add(longestSide[1]).multiplyScalar(deviation);
         const differenceVector = longestSide[0].clone().sub(longestSide[1]);
+        const averagePoint = longestSide[1].clone().add(differenceVector.clone().multiplyScalar(deviation));
         const perpVector = (new Vector(differenceVector.y, -1 * differenceVector.x))
             .normalize()
-            .multiplyScalar(100);
+            .multiplyScalar(perimeter);
 
         const bisect = [averagePoint.clone().add(perpVector), averagePoint.clone().sub(perpVector)];
 
-        // Array of polygons
         try {
-            const sliced = PolyK.Slice(PolygonUtil.polygonToPolygonArray(p), bisect[0].x, bisect[0].y, bisect[1].x, bisect[1].y);
-            // Recursive call
-            for (const s of sliced) {
-                divided.push(...PolygonUtil.subdividePolygon(PolygonUtil.polygonArrayToPolygon(s), minArea));
-            }
-
-            return divided;
+            const parts = PolyK.Slice(PolygonUtil.polygonToPolygonArray(p), bisect[0].x, bisect[0].y, bisect[1].x, bisect[1].y)
+                .map(PolygonUtil.polygonArrayToPolygon);
+            const areas = parts.map(PolygonUtil.calcPolygonArea);
+            if (parts.length < 2 || areas.some(part => part < minArea * 0.5) ||
+                Math.abs(areas.reduce((total, part) => total + part, 0) - area) > 0.01) return [p];
+            return parts.flatMap(part => PolygonUtil.subdividePolygon(part, minArea, depth + 1));
         } catch (error) {
             log.error(error);
-            return [];
+            return [p];
         }
     }
 

@@ -1,19 +1,38 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MapViewport } from './StreetViewport.jsx';
-import { PedestrianDiagnostics, PedestrianSemanticsMap, semanticViews } from './PedestrianSemanticsMap.jsx';
+import { PedestrianDiagnostics, PedestrianOverlays, semanticOverlays } from './PedestrianSemanticsMap.jsx';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
 
-const options = [
-  ['combined', 'Original city layout'], ['tensor', 'Tensor fields'], ['roads', 'Road hierarchy'],
-  ['water', 'Parks and water'], ['blocks', 'City blocks'], ['buildings', 'Building footprints'],
-  ...semanticViews,
+const primary = [
+  ['width', 'Width (m)'], ['height', 'Height (m)'], ['minorSpacing', 'Local street spacing (m)'],
+  ['radials', 'Radial districts'], ['bigParks', 'Large parks'],
+  ['chanceNoDivide', 'Prefer single buildings (%)'], ['water', 'Coast and river'],
+];
+const primaryKeys = new Set(primary.map(([key]) => key));
+const percent = new Set(['chanceNoDivide', 'vacantLots', 'collideEarly']);
+const extraOverlays = [
+  ['ramps', 'Ramp locations'], ['tensor', 'Tensor fields'], ['blocks', 'Block outlines'], ['roads', 'Road hierarchy legend'],
 ];
 const roadStyles = [['minor', 2], ['major', 4], ['riverbank', 4], ['main', 5], ['coastal', 5]];
 const coord = ({ x, y }) => x.toFixed(3) + ' ' + y.toFixed(3);
 const line = points => points.length ? 'M' + points.map(coord).join('L') : '';
 const rings = polygons => polygons.filter(p => p.length >= 3).map(p => line(p) + 'Z').join('');
+const areas = (shells, holes) => shells.map((shell, i) => rings([shell, ...(holes?.[i] ?? [])])).join('');
 
-function MapGeneratorMap({ city, view }) {
+function SettingField({ field, settings, onChange, label = field.label }) {
+  const { key, initial, min, max, step } = field;
+  const multiplier = percent.has(key) ? 100 : 1;
+  return typeof initial === 'boolean'
+    ? <label className="activity-control"><input type="checkbox" checked={settings[key]}
+      onChange={e => onChange(key, e.target.checked)} />{label}</label>
+    : <label>{label}{multiplier > 1 && !label.endsWith('(%)') && ' (%)'}
+      <input type="number" min={min * multiplier} max={max * multiplier} step={step * multiplier}
+        value={settings[key] === '' ? '' : Number((settings[key] * multiplier).toFixed(4))}
+        onChange={e => onChange(key, e.target.value === '' ? '' : Number(e.target.value) / multiplier)} />
+    </label>;
+}
+
+function MapGeneratorMap({ city, overlays, semantics }) {
   const paths = useMemo(() => {
     const field = { major: '', minor: '' };
     for (const sample of city.tensor.samples) {
@@ -27,23 +46,24 @@ function MapGeneratorMap({ city, view }) {
     }
     return {
       field, sea: rings([city.water.sea]), river: rings([city.water.river]), coast: line(city.water.coastline),
-      parks: rings([...city.parks.large, ...city.parks.small]), blocks: rings(city.blocks), buildings: rings(city.buildings),
+      parks: rings([...city.parks.large, ...city.parks.small]), blocks: areas(city.blocks, city.blockHoles),
+      buildings: areas(city.buildings, city.buildingHoles),
       roads: Object.fromEntries(roadStyles.map(([kind]) => [kind, city.roads[kind].map(line).join('')])),
     };
   }, [city]);
-  const showRoads = view === 'combined' || view === 'roads';
   return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline>
     <path className="mg-water" d={paths.sea} />
     <path className="mg-coast" d={paths.coast} strokeWidth="30" />
     <path className="mg-water" d={paths.river} />
-    {(view === 'combined' || view === 'water' || view === 'tensor') && <path className="mg-parks" d={paths.parks} />}
-    {view === 'blocks' && <path className="mg-blocks" d={paths.blocks} />}
-    {(view === 'buildings' || view === 'combined') && <path className="mg-buildings" d={paths.buildings} />}
-    {showRoads && roadStyles.map(([kind, width]) =>
+    <path className="mg-parks" d={paths.parks} />
+    <path className="mg-buildings" fillRule="evenodd" d={paths.buildings} />
+    {roadStyles.map(([kind, width]) =>
       <path key={kind} className="mg-outline" d={paths.roads[kind]} strokeWidth={width + 1.35} />)}
-    {showRoads && roadStyles.map(([kind, width]) =>
+    {roadStyles.map(([kind, width]) =>
       <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} strokeWidth={width} />)}
-    {view === 'tensor' && <>
+    {overlays.blocks && <path className="mg-blocks" d={paths.blocks} />}
+    {semantics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
+    {overlays.tensor && <>
       <path className="mg-field-major" d={paths.field.major} strokeWidth="0.9" />
       <path className="mg-field-minor" d={paths.field.minor} strokeWidth="0.85" />
       {city.tensor.bases.map(({ type, center }, i) => type === 'grid'
@@ -61,10 +81,11 @@ export default function MapGeneratorExperiment({ seed }) {
   const [robot, setRobot] = useState(robotDefaults);
   const [semanticBusy, setSemanticBusy] = useState(true);
   const [semanticError, setSemanticError] = useState('');
-  const [view, setView] = useState('combined');
+  const [overlays, setOverlays] = useState({});
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const worker = useRef(null);
+  const defaults = useRef(null);
   const semanticWorker = useRef(null);
   const appliedRobot = useRef(robotDefaults);
   const root = new URL(import.meta.env.BASE_URL + 'vendor/mapgenerator/', window.location.href).href;
@@ -87,6 +108,7 @@ export default function MapGeneratorExperiment({ seed }) {
     instance.onmessage = ({ data }) => {
       if (data.type === 'ready') {
         setGroups(data.groups);
+        defaults.current = data.defaults;
         setDraft(data.defaults);
         generate(data.defaults);
       } else if (data.type === 'city') {
@@ -138,62 +160,84 @@ export default function MapGeneratorExperiment({ seed }) {
     semanticWorker.current.postMessage({ robot });
   }
 
-  const diagnosticView = semanticViews.some(([key]) => view === key);
+  const showingDiagnostics = overlays.ramps || semanticOverlays.some(([key]) => overlays[key]);
+  const fields = groups.flatMap(group => group.fields);
+  const update = (key, value) => setDraft(current => ({ ...current, [key]: value }));
+  const overlayControl = ([key, label]) => <label key={key} className="activity-control">
+    <input type="checkbox" checked={Boolean(overlays[key])}
+      onChange={e => setOverlays(current => ({ ...current, [key]: e.target.checked }))} />{label}
+  </label>;
   const valid = draft && groups.every(group => group.fields.every(({ key, initial, min, max }) =>
     typeof initial === 'boolean' || (Number.isFinite(draft[key]) && draft[key] >= min && draft[key] <= max)));
   return (
     <section className="agent-experiment mg-experiment">
       <div className="agent-panel">
-        <div className="agent-toolbar">
-          <button type="button" disabled={busy || !valid} onClick={() => generate(draft)}>Regenerate</button>
-          <label className="agent-view">View<select value={view} onChange={e => setView(e.target.value)}>
-            {options.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select></label>
-          <button type="button" disabled={!city || (diagnosticView && semanticBusy)} onClick={download}>
-            Download geometry JSON
-          </button>
+        {draft && <form className="mg-layout-controls" onSubmit={e => {
+          e.preventDefault();
+          if (valid && !busy) generate(draft);
+        }}>
+          <div className="agent-fields mg-primary">
+            {primary.map(([key, label]) => {
+              const field = fields.find(field => field.key === key);
+              return field && <SettingField key={key} field={field} settings={draft} onChange={update} label={label} />;
+            })}
+          </div>
+          <div className="agent-toolbar">
+            <button type="submit" disabled={busy || !valid}>Regenerate</button>
+            <button type="button" disabled={!city || busy || (showingDiagnostics && semanticBusy)} onClick={download}>
+              Download geometry JSON
+            </button>
+          </div>
+          <details className="agent-settings">
+            <summary>Advanced layout settings</summary>
+            {groups.map(({ label, fields }) => <fieldset className="agent-fields mg-settings" key={label}>
+              <legend>{label}</legend>
+              {fields.filter(field => !primaryKeys.has(field.key)).map(field =>
+                <SettingField key={field.key} field={field} settings={draft} onChange={update} />)}
+            </fieldset>)}
+            <button type="button" onClick={() => setDraft(defaults.current)}>Reset layout settings</button>
+          </details>
+        </form>}
+        <fieldset className="agent-fields mg-overlays">
+          <legend>Map overlays</legend>
+          {semanticOverlays.map(overlayControl)}
+        </fieldset>
+        <div className="mg-secondary">
+          <details className="agent-settings">
+            <summary>Robot dimensions and buffer</summary>
+            <fieldset className="agent-fields mg-settings">
+              <legend>Footprint and margin</legend>
+              {robotFields.map(({ key, label, min, max }) =>
+                <label key={key}>{label}<input type="number" min={min} max={max} step="0.001" value={robot[key]}
+                  onChange={e => setRobot({ ...robot, [key]: e.target.value === '' ? '' : Number(e.target.value) })} /></label>)}
+              <button type="button" disabled={!semantics || semanticBusy || !validRobot(robot)}
+                onClick={applyClearance}>Evaluate clearance</button>
+            </fieldset>
+          </details>
+          <details className="agent-settings">
+            <summary>More map overlays</summary>
+            <div className="agent-fields">{extraOverlays.map(overlayControl)}</div>
+          </details>
         </div>
-        {draft && <details className="agent-settings">
-          <summary>MapGenerator settings</summary>
-          {groups.map(({ label, fields }) => <fieldset className="agent-fields mg-settings" key={label}>
-            <legend>{label}</legend>
-            {fields.map(({ key, label, initial, min, max, step }) => typeof initial === 'boolean'
-              ? <label className="activity-control" key={key}><input type="checkbox" checked={draft[key]}
-                onChange={e => setDraft({ ...draft, [key]: e.target.checked })} />{label}</label>
-              : <label key={key}>{label}<input type="number" min={min} max={max} step={step} value={draft[key]}
-                onChange={e => setDraft({ ...draft, [key]: e.target.value === '' ? '' : Number(e.target.value) })} /></label>)}
-          </fieldset>)}
-        </details>}
-        <details className="agent-settings">
-          <summary>Robot clearance</summary>
-          <fieldset className="agent-fields mg-settings">
-            <legend>Footprint and margin</legend>
-            {robotFields.map(({ key, label, min, max }) =>
-              <label key={key}>{label}<input type="number" min={min} max={max} step="0.05" value={robot[key]}
-                onChange={e => setRobot({ ...robot, [key]: e.target.value === '' ? '' : Number(e.target.value) })} /></label>)}
-            <button type="button" disabled={!semantics || semanticBusy || !validRobot(robot)}
-              onClick={applyClearance}>Evaluate clearance</button>
-          </fieldset>
-        </details>
       </div>
       <div className="agent-map-shell">
         {error && <p role="alert">{error}</p>}
-        {diagnosticView && semanticError && <p role="alert">Pedestrian geometry failed. {semanticError}</p>}
-        {city && (diagnosticView
-          ? <PedestrianSemanticsMap key={city.width + 'x' + city.height} city={city} semantics={semantics} view={view} />
-          : <MapGeneratorMap city={city} view={view} />)}
+        {city && <MapGeneratorMap city={city} overlays={overlays} semantics={showingDiagnostics ? semantics : null} />}
       </div>
       <footer className="agent-status">
         {busy && <div role="status">Generating MapGenerator geometry…</div>}
-        {!busy && semanticBusy && <div role="status">Computing pedestrian geometry and clearance…</div>}
+        {!busy && semanticBusy && <div role="status">Computing map overlays…</div>}
+        {showingDiagnostics && semanticError && <div role="alert">Pedestrian geometry failed. {semanticError}</div>}
+        {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
         <div className="agent-metrics">
           {city && <>
             <span>{city.width} × {city.height} m</span><span>Seed {city.seed}</span>
             <span>{city.blocks.length} blocks · {city.buildings.length} footprints</span>
-            {view === 'roads' && ['main', 'major', 'minor'].map(kind =>
+            {city.development && <span>{city.development.singleBuilding} single-building blocks · {city.development.vacant} intentional vacancies</span>}
+            {city.development?.constrained > 0 && <span>{city.development.constrained} setback-limited blocks</span>}
+            {overlays.roads && ['main', 'major', 'minor'].map(kind =>
               <span className="mg-road-legend" key={kind}><i className={'mg-key mg-key-' + kind} />
                 {kind[0].toUpperCase() + kind.slice(1)}</span>)}
-            {diagnosticView && semantics && <PedestrianDiagnostics semantics={semantics} view={view} />}
             {city.settings.water && (!city.water.sea.length || !city.water.river.length) && <span>Upstream water trace incomplete</span>}
           </>}
           <span><a href="https://github.com/ProbableTrain/MapGenerator">MapGenerator by ProbableTrain and contributors</a></span>

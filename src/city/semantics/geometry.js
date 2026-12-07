@@ -17,12 +17,18 @@ export const seam = 0.015;
 export const areaTolerance = 0.0001;
 export const overlayGuard = 0.002;
 
-export function polygon(points) {
-  if (new Set(points.map(point => point.join())).size < 3) return empty;
-  const ring = points.slice();
-  if (ring[0][0] !== ring.at(-1)[0] || ring[0][1] !== ring.at(-1)[1]) ring.push(ring[0]);
-  return reader.read({ type: 'Polygon', coordinates: [ring] });
+function closeRing(points) {
+  if (!points.length) return points;
+  const first = points[0], last = points.at(-1);
+  return first[0] === last[0] && first[1] === last[1] ? points : [...points, first];
 }
+
+export function polygon(points, holes = []) {
+  if (new Set(points.map(point => point.join())).size < 3) return empty;
+  return reader.read({ type: 'Polygon', coordinates: [closeRing(points), ...holes.map(closeRing)] });
+}
+
+export const streetBuffer = (shape, radius) => shape.buffer(radius, 8, jsts.operation.buffer.BufferParameters.CAP_FLAT);
 
 export function line(points) {
   return reader.read({ type: 'LineString', coordinates: points });

@@ -9,6 +9,8 @@ import TensorField from './impl/tensor_field';
 import WaterGenerator from './impl/water_generator';
 import { random, seedRandom } from './random';
 import Vector from './vector';
+import { trimJunctionOvershoot } from './junctions';
+import { developBlocks } from './development';
 
 const numeric = (key, label, initial, min, max, step = 1) => ({ key, label, initial, min, max, step });
 const toggle = (key, label, initial) => ({ key, label, initial });
@@ -51,9 +53,10 @@ export const parameterGroups = [
         numeric('parkNoiseAngle', 'Park noise rotation (°)', 90, 0, 120),
     ] },
     { label: 'Building footprints', fields: [
-        numeric('minArea', 'Subdivision target area (m²)', 50, 20, 400),
-        numeric('shrinkSpacing', 'Block inset (m)', 4, 0, 10, 0.5),
-        numeric('chanceNoDivide', 'Chance of an undivided block', 0.05, 0, 1, 0.05),
+        numeric('minArea', 'Typical building area (m²)', 110, 20, 400),
+        numeric('shrinkSpacing', 'Building setback from road center (m)', 4, 3.25, 10, 0.25),
+        numeric('chanceNoDivide', 'Single-building preference', 0.45, 0, 1, 0.01),
+        numeric('vacantLots', 'Small-lot vacancy', 0.01, 0, 0.2, 0.01),
     ] },
 ];
 export const defaults = Object.fromEntries(parameterGroups.flatMap(group =>
@@ -170,27 +173,24 @@ export async function generateMap(seed: string, overrides = {}) {
         field.parks = [...bigParks];
         const local = await network({ ...minor }, [water, main, major], true);
 
-        const allRoads = main.allStreamlinesSimple.concat(major.allStreamlinesSimple, local.allStreamlinesSimple);
-        const finalCandidates = parksFrom(field, majorNetwork.concat(local.allStreamlinesSimple), config.step);
+        const mainRoads = main.allStreamlinesSimple;
+        const majorRoads = major.allStreamlinesSimple;
+        const localRoads = local.allStreamlinesSimple;
+        const coastal = water?.allStreamlinesSimple ?? [];
+        const riverbank = water?.riverSecondaryRoad?.length ? [water.riverSecondaryRoad] : [];
+        const allRoads = mainRoads.concat(majorRoads, localRoads);
+        const { routes, trimmedEnds } = trimJunctionOvershoot(allRoads.concat(coastal, riverbank),
+            allRoads.length, config.simplifyTolerance * 6);
+        const [majorStart, localStart, coastalStart, riverbankStart] = [mainRoads.length,
+            mainRoads.length + majorRoads.length, allRoads.length, allRoads.length + coastal.length];
+        const finalCandidates = parksFrom(field, routes.slice(0, coastalStart), config.step);
         if (!local.allStreamlinesSimple.length) bigParks = chooseBigParks(finalCandidates);
         const smallParks = finalCandidates.length && local.allStreamlinesSimple.length ? Array.from({ length: config.smallParks },
             () => finalCandidates[Math.floor(random() * finalCandidates.length)]) : [];
         field.parks = bigParks.concat(smallParks);
 
-        const coastal = water?.allStreamlinesSimple ?? [];
-        const riverbank = water?.riverSecondaryRoad ?? [];
-        const buildingRoads = allRoads.concat(coastal, riverbank.length ? [riverbank] : []);
-        const buildingParams = { maxLength: 20, minArea: config.minArea, shrinkSpacing: config.shrinkSpacing,
-            chanceNoDivide: config.chanceNoDivide };
-        const graph = new Graph(buildingRoads, config.step, true);
-        const lots = new PolygonFinder(graph.nodes, buildingParams, field);
-        lots.findPolygons();
-        await lots.shrink(false);
-        await lots.divide(false);
-        const blockFinder = new PolygonFinder(new Graph(buildingRoads, config.step, true).nodes,
-            { ...buildingParams, shrinkSpacing: config.shrinkSpacing / 2 }, field);
-        blockFinder.findPolygons();
-        await blockFinder.shrink(false);
+        const { blocks, buildings, development } = developBlocks(routes,
+            [...bigParks, ...smallParks, water?.seaPolygon ?? [], water?.riverPolygon ?? []], config);
 
         const samples = [];
         const spacing = Math.max(19, Math.max(width, height) / 52);
@@ -208,9 +208,13 @@ export async function generateMap(seed: string, overrides = {}) {
             tensor: { bases, samples, spacing }, parks: { large: lines(bigParks), small: lines(smallParks) },
             water: { coastline: (water?.coastline ?? []).map(point), sea: (water?.seaPolygon ?? []).map(point),
                 river: (water?.riverPolygon ?? []).map(point) },
-            roads: { main: lines(main.allStreamlinesSimple), major: lines(major.allStreamlinesSimple),
-                minor: lines(local.allStreamlinesSimple), coastal: lines(coastal), riverbank: lines(riverbank.length ? [riverbank] : []) },
-            blocks: lines(blockFinder.polygons), buildings: lines(lots.polygons),
+            roads: { main: lines(routes.slice(0, majorStart)), major: lines(routes.slice(majorStart, localStart)),
+                minor: lines(routes.slice(localStart, coastalStart)), coastal: lines(routes.slice(coastalStart, riverbankStart)),
+                riverbank: lines(routes.slice(riverbankStart)) },
+            blockInset: 0,
+            blocks: lines(blocks.map(block => block.shell)), blockHoles: blocks.map(block => lines(block.holes)),
+            buildings: lines(buildings.map(building => building.shell)), buildingHoles: buildings.map(building => lines(building.holes)),
+            development: { ...development, trimmedEnds },
         };
     } finally {
         active = false;

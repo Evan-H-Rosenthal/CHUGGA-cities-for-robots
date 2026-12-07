@@ -1,33 +1,25 @@
-
 import React, { useMemo } from 'react';
-import { MapViewport } from './StreetViewport.jsx';
 
-export const semanticViews = [
-  ['pedestrian', 'Pedestrian surfaces'],
-  ['crossings', 'Roads and crossings'],
-  ['park-paths', 'Parks and entrances'],
-  ['traversability', 'Semantic traversability'],
-  ['connectivity', 'Pedestrian connectivity'],
+export const semanticOverlays = [
+  ['pedestrian', 'Pedestrian zones'],
+  ['crossings', 'Crossings'],
+  ['robot', 'Robot clearance'],
+  ['parkAccess', 'Park access'],
 ];
 
-const viewLayers = {
-  pedestrian: ['water', 'road', 'building', 'pedestrian'],
-  crossings: ['water', 'building', 'pedestrian', 'road', 'crossing', 'parkPath'],
-  'park-paths': ['water', 'road', 'pedestrian', 'parkGrass', 'parkPath'],
-  traversability: ['water', 'road', 'building', 'parkGrass', 'pedestrian', 'parkPath', 'crossing'],
-  connectivity: ['water', 'road', 'building', 'parkGrass', 'pedestrian', 'parkPath', 'crossing'],
+const legend = {
+  pedestrian: [['pedestrian', 'Pedestrian zone'], ['curb', 'Curb']],
+  robot: [['reachable', 'Largest robot-connected area'], ['isolated', 'Other clear areas']],
+  crossings: [['crossing', 'Crossing with clearance'], ['failed', 'Crossing without clearance']],
+  parkAccess: [['parkPath', 'Park path'], ['parkUnlinked', 'Path without robot access'], ['entrance', 'Park entrance']],
+  ramps: [['ramp', 'Ramp location']],
 };
-const labels = {
-  pedestrian: 'Pedestrian', crossing: 'Crossing', parkGrass: 'Landscaping', parkPath: 'Park path',
-  building: 'Building', road: 'Road', water: 'Water', curb: 'Curb', ramp: 'Ramp location',
-  entrance: 'Park entrance', reachable: 'Largest robot component', isolated: 'Other robot components',
-  blocked: 'No robot clearance', parkUnlinked: 'Park path without robot access',
-};
+
 const coords = points => points.map(([x, y]) => x.toFixed(3) + ' ' + y.toFixed(3)).join('L');
 const linePath = points => points.length ? 'M' + coords(points) : '';
 
-function path(geometry) {
-  if (geometry.type === 'GeometryCollection') return geometry.geometries.map(path).join('');
+function geometryPath(geometry) {
+  if (geometry.type === 'GeometryCollection') return geometry.geometries.map(geometryPath).join('');
   if (geometry.type === 'MultiPolygon') return geometry.coordinates.flat()
     .filter(ring => ring.length).map(ring => linePath(ring) + 'Z').join('');
   if (geometry.type === 'Polygon') return geometry.coordinates
@@ -40,58 +32,72 @@ function Layer({ name, d }) {
   return <path className={'semantic-layer semantic-' + name} fillRule="evenodd" d={d} />;
 }
 
-export function PedestrianSemanticsMap({ city, semantics, view }) {
-  const paths = useMemo(() => semantics && {
-    surfaces: Object.fromEntries(Object.entries(semantics.surfaces).map(([key, geometry]) => [key, path(geometry)])),
-    curbs: semantics.curbs.map(path).join(''),
-    unlinkedPaths: semantics.parkPathComponents.filter(component => !component.robotAccessible)
-      .map(component => path(component.geometry)).join(''),
-    largest: semantics.connectivity.robotComponents.slice(0, 1).map(component => path(component.geometry)).join(''),
-    isolated: semantics.connectivity.robotComponents.slice(1).map(component => path(component.geometry)).join(''),
+export function PedestrianOverlays({ semantics, overlays }) {
+  const paths = useMemo(() => {
+    const { surfaces, curbs, connectivity, crossings, parkPathComponents } = semantics;
+    const polygons = records => records.map(item => geometryPath(item.geometry)).join('');
+    return {
+      pedestrian: geometryPath(surfaces.pedestrian), curbs: curbs.map(geometryPath).join(''),
+      parkPaths: geometryPath(surfaces.parkPath),
+      unlinkedPaths: polygons(parkPathComponents.filter(item => !item.robotAccessible)),
+      largest: polygons(connectivity.robotComponents.slice(0, 1)),
+      isolated: polygons(connectivity.robotComponents.slice(1)),
+      crossings: polygons(crossings.filter(item => item.robotAccessible)),
+      failed: polygons(crossings.filter(item => !item.robotAccessible)),
+    };
   }, [semantics]);
-  return <MapViewport width={city.width} height={city.height} mode="mapgenerator semantic-map" baseline>
-    {paths && viewLayers[view].map(name => {
-      const walkable = ['pedestrian', 'crossing', 'parkPath'].includes(name);
-      return <Layer key={name} name={view === 'connectivity' && walkable ? 'blocked' : name}
-        d={paths.surfaces[name]} />;
-    })}
-    {paths && view === 'pedestrian' && <Layer name="curb" d={paths.curbs} />}
-    {paths && view === 'park-paths' && <Layer name="parkUnlinked" d={paths.unlinkedPaths} />}
-    {paths && view === 'connectivity' && <>
+  return <g className="mg-semantic-overlays">
+    {overlays.pedestrian && <>
+      <Layer name="pedestrian" d={paths.pedestrian} />
+      <Layer name="curb" d={paths.curbs} />
+    </>}
+    {overlays.parkAccess && <>
+      <Layer name="parkPath" d={paths.parkPaths} />
+      <Layer name="parkUnlinked" d={paths.unlinkedPaths} />
+    </>}
+    {overlays.robot && <>
       <Layer name="reachable" d={paths.largest} />
       <Layer name="isolated" d={paths.isolated} />
     </>}
-    {semantics && view === 'crossings' && semantics.crossings.flatMap(({ id, ends, connected }) =>
-      ends.map(({ ramp }, i) => <circle key={id + '-' + i} className={connected ? 'semantic-ramp' : 'semantic-failed'}
-        cx={ramp.point[0]} cy={ramp.point[1]} r="0.9"><title>Crossing {id} ramp location</title></circle>))}
-    {semantics && view === 'park-paths' && semantics.parkEntrances.map(entrance =>
-      <g key={entrance.id} className={entrance.connected ? 'semantic-entrance' : 'semantic-failed'}>
+    {overlays.crossings && <>
+      <Layer name="crossing" d={paths.crossings} />
+      <Layer name="failed" d={paths.failed} />
+    </>}
+    {overlays.ramps && semantics.crossings.flatMap(({ id, ends }) =>
+      ends.map(({ ramp }, i) => <circle key={id + '-' + i} className="semantic-ramp"
+        cx={ramp.point[0]} cy={ramp.point[1]} r="0.85"><title>Crossing {id} ramp location</title></circle>))}
+    {overlays.parkAccess && semantics.parkEntrances.map(entrance =>
+      <g key={entrance.id} className={entrance.robotAccessible ? 'semantic-entrance' : 'semantic-failed'}>
         <path d={linePath(entrance.centerline)} fill="none" strokeWidth="0.65" />
         <circle cx={entrance.threshold[0]} cy={entrance.threshold[1]} r="1.35">
           <title>Entrance {entrance.id} · {entrance.robotAccessible ? 'robot accessible' : 'insufficient access'}</title>
         </circle>
       </g>)}
-  </MapViewport>;
+  </g>;
 }
 
-export function PedestrianDiagnostics({ semantics, view }) {
+export function PedestrianDiagnostics({ semantics, overlays }) {
   const { connectivity, crossings, parkEntrances, validation, robot } = semantics;
-  const legend = view === 'connectivity' ? ['reachable', 'isolated', 'blocked'] : viewLayers[view].concat(
-    view === 'pedestrian' ? ['curb'] : view === 'crossings' ? ['ramp'] :
-      view === 'park-paths' ? ['entrance', 'parkUnlinked'] : []);
   const accessible = items => items.filter(item => item.robotAccessible).length;
   const geometryIssues = validation.invalidPolygons.length + validation.overlappingSurfaces.length;
   return <>
-    {legend.map(name => <span key={name} className="mg-road-legend">
-      <i className={'mg-key semantic-key semantic-' + name} />{labels[name]}</span>)}
-    <span>{Math.round(connectivity.traversableArea).toLocaleString()} m² traversable</span>
-    <span>{(connectivity.largestRobotComponentShare * 100).toFixed(1)}% of clear area in largest component</span>
-    <span>{connectivity.rawComponents.length} surface components · {connectivity.robotComponents.length} robot components</span>
-    <span>{robot.requiredClearanceMeters.toFixed(2)} m required clearance</span>
-    <span>{accessible(crossings)}/{crossings.length} robot-accessible crossings</span>
-    <span>{accessible(parkEntrances)}/{parkEntrances.length} robot-accessible park entrances</span>
-    <span>{validation.inaccessibleParkPathComponents.length} disconnected park paths · {validation.parksWithoutPaths.length} park regions without paths</span>
-    <span>{validation.disconnectedCrossings.length} disconnected crossings</span>
-    <span>{geometryIssues} surface errors · {validation.inputPolygonIssues.length} source polygon repairs or drops</span>
+    <div className="agent-metrics" aria-label="Overlay legend">
+      {Object.entries(legend).flatMap(([id, items]) => overlays[id] ? items : []).map(([key, label]) =>
+        <span key={key} className="mg-road-legend"><i className={'mg-key semantic-key semantic-' + key} />{label}</span>)}
+    </div>
+    <div className="agent-metrics">
+      {overlays.robot && <span>{Math.round(connectivity.robotCenterArea).toLocaleString()} m² clear · {robot.requiredClearanceMeters.toFixed(2)} m turning width</span>}
+      {overlays.crossings && <span>{accessible(crossings)}/{crossings.length} crossings with clearance</span>}
+      {overlays.parkAccess && <span>{accessible(parkEntrances)}/{parkEntrances.length} entrances with clearance</span>}
+    </div>
+    <details className="agent-settings">
+      <summary>Geometry checks</summary>
+      <div className="agent-metrics">
+        <span>{geometryIssues} surface errors · {validation.inputPolygonIssues.length} source polygon repairs or drops</span>
+        <span>{validation.disconnectedCrossings.length} disconnected crossings</span>
+        <span>{validation.inaccessibleParkPathComponents.length} disconnected park paths · {validation.parksWithoutPaths.length} park regions without paths</span>
+        <span>{connectivity.robotComponents.length} robot-connected areas · {Math.round(connectivity.largestRobotComponentShare * 100)}% of clear area in the largest</span>
+      </div>
+    </details>
   </>;
 }
