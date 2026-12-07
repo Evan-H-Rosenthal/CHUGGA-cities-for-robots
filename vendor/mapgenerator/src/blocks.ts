@@ -7,20 +7,20 @@ const coordinate = (point: Vector) => new jsts.geom.Coordinate(point.x, point.y)
 const precision = new jsts.geom.PrecisionModel(1000);
 const minimumBlockArea = 18;
 
-export function polygons(shape): any[] {
+function polygons(shape): any[] {
     if (shape.isEmpty()) return [];
     if (shape.getGeometryType() === 'Polygon') return [shape];
     if (shape.getGeometryType() !== 'MultiPolygon' && shape.getGeometryType() !== 'GeometryCollection') return [];
     return Array.from({ length: shape.getNumGeometries() }, (_, i) => polygons(shape.getGeometryN(i))).flat();
 }
 
-export function ring(points: Vector[]) {
+function ring(points: Vector[]) {
     const vertices = points.map(coordinate);
     if (!vertices[0].equals2D(vertices[vertices.length - 1])) vertices.push(vertices[0]);
     return factory.createPolygon(factory.createLinearRing(vertices), []);
 }
 
-export function rings(polygon) {
+function rings(polygon) {
     const vertices = line => line.getCoordinates().map(({ x, y }) => new Vector(x, y));
     return {
         shell: vertices(polygon.getExteriorRing()),
@@ -28,7 +28,7 @@ export function rings(polygon) {
     };
 }
 
-export function overlay(operation, ...shapes) {
+function overlay(operation, ...shapes) {
     try {
         return operation(...shapes);
     } catch (error) {
@@ -51,6 +51,6 @@ export function extractBlocks(roads: Vector[][], excluded: Vector[][]) {
     return faces.toArray().flatMap(face => {
         const land = mask.isEmpty() || !face.getEnvelopeInternal().intersects(mask.getEnvelopeInternal()) ? face
             : overlay((shape, exclusion) => shape.difference(exclusion), face, mask);
-        return polygons(land).filter(block => block.getArea() >= minimumBlockArea);
+        return polygons(land).filter(block => block.getArea() >= minimumBlockArea).map(rings);
     });
 }

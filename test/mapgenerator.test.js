@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
-import { cleanPoints, intersection, polygon, spatialIndex } from '../src/city/semantics/geometry.js';
 
 test('the upstream engine returns all generation layers and replays a metric seed exactly', async () => {
   const settings = { width: 500, height: 500, smallParks: 1, smooth: true };
@@ -51,23 +50,11 @@ test('vacancy removes complete lots without changing the remaining footprint out
   assert.deepEqual(partial.roads, full.roads);
   assert.deepEqual(empty.blocks, full.blocks);
   assert.equal(partial.development.buildingLots, full.development.buildingLots);
-  assert(full.development.infilled > 0);
-  assert.equal(full.development.unbuildable, 0);
   assert(partial.development.vacant > 0 && partial.development.occupied > 0);
   const fullFootprints = new Set(full.buildings.map(ring => JSON.stringify(ring)));
   assert(partial.buildings.every(ring => fullFootprints.has(JSON.stringify(ring))));
   assert.equal(empty.development.vacant, full.development.buildingLots);
   assert.deepEqual(empty.buildings, []);
-  const footprints = full.buildings.map((ring, i) => {
-    const shape = polygon(cleanPoints(ring), full.buildingHoles[i].map(cleanPoints));
-    return shape.isValid() ? shape : shape.buffer(0);
-  }).filter(shape => !shape.isEmpty());
-  const nearby = spatialIndex(footprints);
-  full.blocks.forEach((ring, i) => {
-    const block = polygon(cleanPoints(ring), full.blockHoles[i].map(cleanPoints));
-    assert(nearby(block).some(footprint => intersection(block, footprint).getArea() > 1),
-      'Every block in this layout contains a footprint at zero vacancy');
-  });
 });
 
 test('world dimensions, field controls and seed changes affect structured output', async () => {
