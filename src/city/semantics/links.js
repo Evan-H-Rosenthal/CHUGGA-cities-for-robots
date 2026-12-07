@@ -37,7 +37,7 @@ export function parkNetwork(minor, reserve, pedestrian, bounds, width = parkPath
         const [, to] = nearPoint(point(threshold), usable);
         if (distance(to, from) > 9) continue;
         const centerline = line([from, to]);
-        const spur = centerline.buffer(width / 2);
+        const spur = centerline.buffer(width < parkPathWidth ? width / 2 + 0.2 : width / 2);
         const surfaces = intersection(union([park, sidewalk]).buffer(seam), bounds);
         if (subtract(centerline, surfaces).getLength() > seam ||
             intersection(spur, park).getArea() < width / 3) continue;
@@ -52,13 +52,17 @@ export function parkNetwork(minor, reserve, pedestrian, bounds, width = parkPath
       }
     }
   }
-  const buffers = centerlines.map(shape => shape.buffer(width / 2)).concat(spurs);
+  const mouths = width < parkPathWidth ? centerlines.flatMap(shape =>
+    [shape.getStartPoint(), shape.getEndPoint()].filter(end =>
+      findParks(end, seam).some(park => park.getBoundary().distance(end) <= seam))
+      .map(end => end.buffer(width / 2 + 0.3))) : [];
+  const buffers = centerlines.map(shape => shape.buffer(width / 2)).concat(spurs, mouths);
   const findBuffers = spatialIndex(buffers);
   const paths = cleanArea(union(parkParts.map(park => polygonal(intersection(park, union(findBuffers(park)))))));
   return { centerlines, entrances, paths };
 }
 
-function intersectionLegs(roads, paved) {
+function intersectionLegs(roads, paved, parkApproaches) {
   const segments = [];
   let route = 0;
   for (const points of Object.values(roads).flat()) {
@@ -109,6 +113,16 @@ function intersectionLegs(roads, paved) {
       }
     }
   }
+  // Through-park streamlines can meet a street between its intersections.
+  for (const path of parkApproaches) {
+    for (const end of [path.getStartPoint(), path.getEndPoint()]) {
+      const nearest = find(end, 4).map(leg => ({ leg, distance: leg.shape.distance(end) }))
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (!nearest || nearest.distance > 4) continue;
+      const [, at] = nearPoint(end, nearest.leg.shape);
+      if (onRoad(point(at))) junctions.push({ at, directions: [nearest.leg.direction], parkApproach: true });
+    }
+  }
   return junctions;
 }
 
@@ -154,22 +168,22 @@ function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, 
   }
 }
 
-export function roadCrossings(roads, pavement, pedestrian, paths, bounds) {
+export function roadCrossings(roads, pavement, pedestrian, paths, bounds, parkApproaches = []) {
   const findRoad = localPolygons(pavement);
   const findPedestrian = spatialIndex(polygons(pedestrian));
   const findPaths = spatialIndex(polygons(paths));
-  const junctions = intersectionLegs(roads, pavement);
+  const junctions = intersectionLegs(roads, pavement, parkApproaches);
   const crossings = [];
   const placed = new Map();
   let candidateLegs = 0;
-  for (const { at, directions } of junctions) {
+  for (const { at, directions, parkApproach } of junctions) {
     for (const direction of directions) {
       for (const sign of [-1, 1]) {
         candidateLegs++;
-        for (const offset of [4, 6, 8, 2.8, 0]) {
+        for (const offset of parkApproach ? [0, 0.8] : [4, 6, 8, 2.8, 0]) {
           const center = advance(at, direction, sign * offset);
           const crossing = linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds);
-          if (!crossing || (offset === 0 && crossing.ends.every(end => end.kind === 'pedestrian'))) continue;
+          if (!crossing || ((parkApproach || offset === 0) && crossing.ends.every(end => end.kind === 'pedestrian'))) continue;
           const [x, y] = center.map(n => Math.floor(n / 14));
           const nearby = [];
           for (let i = x - 1; i <= x + 1; i++) {

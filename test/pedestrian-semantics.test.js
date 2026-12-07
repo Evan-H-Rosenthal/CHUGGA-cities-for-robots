@@ -172,7 +172,7 @@ test('coastal sidewalks follow the road on dry land and leave the shoreline bloc
     parks: { large: [], small: [] },
     blocks: [rect(0, 40, 100, 100)],
     buildings: [rect(20, 60, 30, 70)],
-    water: { sea: rect(0, 0, 100, 40), river: [], coastline: coords([0, 40], [100, 40]) },
+    water: { sea: rect(0, 0, 100, 40), river: [], coastline: coords([0, 40], [50, 48], [100, 40]) },
   };
   const model = derivePedestrianGeometry(city);
   const result = buildPedestrianSemantics(model);
@@ -181,6 +181,7 @@ test('coastal sidewalks follow the road on dry land and leave the shoreline bloc
   assert(sidewalk.covers(at(50, 44)));
   assert.equal(sidewalk.intersection(reader.read(result.surfaces.water)).getArea(), 0);
   assert(!model.traversable.covers(at(50, 40)), 'the actual shore stays blocked');
+  assert(model.traversable.covers(at(50, 48)), 'the inland parcel stays clear behind the coastal roadway');
   assert(!model.traversable.covers(at(50, 39)));
   assert.deepEqual(result.validation.overlappingSurfaces, []);
 });
@@ -200,7 +201,13 @@ test('a large park spanning a river gets connected bank paths without a road bri
   assert.equal(result.parkRiverPaths.length, 3);
   assert(result.parkRiverPaths.every(link => link.parkIndex === 0 && link.robotAccessible));
   assert.deepEqual(result.validation.riverParksWithoutLink, []);
-  assert.equal(result.areas.water, 1200);
+  assert(result.areas.water < 1200 && result.areas.water > 900);
+  assert(result.riverParkStreamlines.length > result.parkRiverPaths.length);
+  const water = reader.read(result.riverGeometry);
+  for (const bridge of result.parkRiverPaths) {
+    const trace = reader.read({ type: 'LineString', coordinates: bridge.centerline });
+    assert(Math.abs(trace.intersection(water).getLength() - bridge.spanMeters) < 0.001);
+  }
   assert.equal(result.connectivity.robotComponents.length, 1);
 });
 
@@ -242,7 +249,7 @@ test('small parks get seeded narrow trails with occasional dead ends and branche
     assert(trunks.length >= 1 && trunks.length <= 2);
     assert(branches.length <= 2);
     assert(result.smallParkPaths.every(path =>
-      path.width === 1.8 && path.width < result.parkPathWidth && path.width > result.robot.requiredClearanceMeters));
+      path.width === 2.1 && path.width < result.parkPathWidth && path.width - result.robot.requiredClearanceMeters > 0.85));
     assert(reader.read(result.smallParkSurface).getArea() > 0);
     assert(result.parkEntrances.some(entrance => entrance.robotAccessible));
     const [a, b, c] = trunks[0].centerline.coordinates;

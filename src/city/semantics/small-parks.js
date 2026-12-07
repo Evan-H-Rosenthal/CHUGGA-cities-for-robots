@@ -2,7 +2,7 @@
 import { seededRandom } from '../../streets/geometry.js';
 import { intersection, line, lines, point, seam, xy } from './geometry.js';
 
-export const smallParkPathWidth = 1.8;
+export const smallParkPathWidth = 2.1;
 const deadEndChance = 0.12;
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 

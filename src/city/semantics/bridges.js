@@ -7,7 +7,7 @@ const pathWidth = 2.6;
 const maxApproach = 48;
 const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-function measureRoute(coords) {
+export function measureRoute(coords) {
   const stations = [0];
   for (let i = 1; i < coords.length; i++) stations.push(stations[i - 1] + distance(coords[i], coords[i - 1]));
   const length = stations.at(-1);
