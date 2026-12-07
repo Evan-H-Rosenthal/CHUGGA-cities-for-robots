@@ -6,7 +6,7 @@ import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.j
 const primary = [
   ['width', 'Width (m)'], ['height', 'Height (m)'], ['minorSpacing', 'Local street spacing (m)'],
   ['radials', 'Radial districts'], ['bigParks', 'Large parks'],
-  ['chanceNoDivide', 'Prefer single buildings (%)'], ['water', 'Coast and river'],
+  ['chanceNoDivide', 'Prefer single buildings (%)'], ['vacantLots', 'Empty lots (%)'], ['water', 'Coast and river'],
 ];
 const primaryKeys = new Set(primary.map(([key]) => key));
 const percent = new Set(['chanceNoDivide', 'vacantLots', 'collideEarly']);
@@ -233,8 +233,7 @@ export default function MapGeneratorExperiment({ seed }) {
           {city && <>
             <span>{city.width} × {city.height} m</span><span>Seed {city.seed}</span>
             <span>{city.blocks.length} blocks · {city.buildings.length} footprints</span>
-            {city.development && <span>{city.development.singleBuilding} single-building blocks · {city.development.vacant} intentional vacancies</span>}
-            {city.development?.constrained > 0 && <span>{city.development.constrained} setback-limited blocks</span>}
+            {city.development && <span>{city.development.singleBuilding} single-building lots · {city.development.vacant} intentional vacancies</span>}
             {overlays.roads && ['main', 'major', 'minor'].map(kind =>
               <span className="mg-road-legend" key={kind}><i className={'mg-key mg-key-' + kind} />
                 {kind[0].toUpperCase() + kind.slice(1)}</span>)}

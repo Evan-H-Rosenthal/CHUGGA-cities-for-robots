@@ -4,7 +4,7 @@ This separately delivered browser module uses MapGenerator by ProbableTrain and 
 
 The headless integration and the modified engine sources in this directory are distributed under the same license. The original TypeScript generation modules are in `src/impl`, and the UI-independent orchestration is in `src/headless.ts`. The integration routes the original random calls and the SimplexNoise constructor through a seeded generator, uses default imports for the CommonJS callable dependencies, and translates the upstream UI's generation settings and scheduler to a headless API. It also handles the upstream short-water-streamline failure case without inventing terrain. Original dependency code ships in its published distribution, with its own notices.
 
-The 2026-12-07 robotics layout revision clips short terminal overshoots to the receiving streamline and polygonizes the final noded road network for block extraction. It excludes generated parks and water, applies building setbacks, and makes small-lot vacancies configurable. The modified upstream subdivision routine keeps the parent site when a split would lose buildable area. These changes leave the tensor field, streamline integration, and water generation in place.
+The 2026-12-07 robotics layout revision clips short terminal overshoots to the receiving streamline and polygonizes the final noded road network for overlay block outlines. Building footprints use MapGenerator's original graph, inset and subdivision. The headless adapter records which footprints came from the same lot so a seeded vacancy setting can omit an entire lot after subdivision. MapGenerator's existing skip-subdivision parameter controls single-building preference.
 
 ## Rebuild or replace
 

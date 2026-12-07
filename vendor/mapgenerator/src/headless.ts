@@ -10,7 +10,7 @@ import WaterGenerator from './impl/water_generator';
 import { random, seedRandom } from './random';
 import Vector from './vector';
 import { trimJunctionOvershoot } from './junctions';
-import { developBlocks } from './development';
+import { extractBlocks } from './blocks';
 
 const numeric = (key, label, initial, min, max, step = 1) => ({ key, label, initial, min, max, step });
 const toggle = (key, label, initial) => ({ key, label, initial });
@@ -53,10 +53,10 @@ export const parameterGroups = [
         numeric('parkNoiseAngle', 'Park noise rotation (°)', 90, 0, 120),
     ] },
     { label: 'Building footprints', fields: [
-        numeric('minArea', 'Typical building area (m²)', 110, 20, 400),
-        numeric('shrinkSpacing', 'Building setback from road center (m)', 4, 3.25, 10, 0.25),
-        numeric('chanceNoDivide', 'Single-building preference', 0.45, 0, 1, 0.01),
-        numeric('vacantLots', 'Small-lot vacancy', 0.01, 0, 0.2, 0.01),
+        numeric('minArea', 'Subdivision target area (m²)', 50, 20, 400),
+        numeric('shrinkSpacing', 'Block inset (m)', 4, 0, 10, 0.5),
+        numeric('chanceNoDivide', 'Single-building preference', 0.05, 0, 1, 0.01),
+        numeric('vacantLots', 'Empty lots', 0, 0, 1, 0.01),
     ] },
 ];
 export const defaults = Object.fromEntries(parameterGroups.flatMap(group =>
@@ -189,8 +189,21 @@ export async function generateMap(seed: string, overrides = {}) {
             () => finalCandidates[Math.floor(random() * finalCandidates.length)]) : [];
         field.parks = bigParks.concat(smallParks);
 
-        const { blocks, buildings, development } = developBlocks(routes,
-            [...bigParks, ...smallParks, water?.seaPolygon ?? [], water?.riverPolygon ?? []], config);
+        // Feed the original building finder the streamlines before the display junction cleanup.
+        const graph = new Graph(allRoads.concat(coastal, riverbank), config.step, true);
+        const lots = new PolygonFinder(graph.nodes, { maxLength: 20, minArea: config.minArea,
+            shrinkSpacing: config.shrinkSpacing, chanceNoDivide: config.chanceNoDivide }, field);
+        lots.findPolygons();
+        await lots.shrink(false);
+        await lots.divide(false);
+        const footprintLots = lots.footprintLots;
+        // Apply vacancy after subdivision so the remaining footprints keep their original shape.
+        const occupied = config.vacantLots === 0 ? footprintLots :
+            footprintLots.filter(() => random() >= config.vacantLots);
+        const buildings = occupied.flat();
+        const singleBuilding = occupied.filter(lot => lot.length === 1).length;
+
+        const blocks = extractBlocks(routes, [...bigParks, ...smallParks, water?.seaPolygon ?? [], water?.riverPolygon ?? []]);
 
         const samples = [];
         const spacing = Math.max(19, Math.max(width, height) / 52);
@@ -213,8 +226,10 @@ export async function generateMap(seed: string, overrides = {}) {
                 riverbank: lines(routes.slice(riverbankStart)) },
             blockInset: 0,
             blocks: lines(blocks.map(block => block.shell)), blockHoles: blocks.map(block => lines(block.holes)),
-            buildings: lines(buildings.map(building => building.shell)), buildingHoles: buildings.map(building => lines(building.holes)),
-            development: { ...development, trimmedEnds },
+            buildings: lines(buildings), buildingHoles: buildings.map(() => []),
+            development: { blocks: blocks.length, buildingLots: footprintLots.length, occupied: occupied.length,
+                singleBuilding, subdivided: occupied.length - singleBuilding,
+                vacant: footprintLots.length - occupied.length, trimmedEnds },
         };
     } finally {
         active = false;

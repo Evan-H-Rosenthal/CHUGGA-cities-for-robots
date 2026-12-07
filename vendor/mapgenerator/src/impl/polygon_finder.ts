@@ -1,4 +1,4 @@
-// Modified 2026-12-04 for headless, seeded integration. See NOTICE.md (LGPL-3.0-only).
+// Modified 2026-12-04 for headless, seeded integration and 2026-12-07 for lot grouping. See NOTICE.md (LGPL-3.0-only).
 import { random } from '../random';
 import * as log from 'loglevel';
 import Vector from '../vector';
@@ -19,7 +19,7 @@ export interface PolygonParams {
 export default class PolygonFinder {
     private _polygons: Vector[][] = [];
     private _shrunkPolygons: Vector[][] = [];
-    private _dividedPolygons: Vector[][] = [];
+    private _dividedLots: Vector[][][] = [];
     private toShrink: Vector[][] = [];
     private resolveShrink: () => void;
     private toDivide: Vector[][] = [];
@@ -28,8 +28,8 @@ export default class PolygonFinder {
     constructor(private nodes: Node[], private params: PolygonParams, private tensorField: TensorField) {}
 
     get polygons(): Vector[][] {
-        if (this._dividedPolygons.length > 0) {
-            return this._dividedPolygons;
+        if (this._dividedLots.length > 0) {
+            return this._dividedLots.flat();
         }
 
         if (this._shrunkPolygons.length > 0) {
@@ -39,12 +39,16 @@ export default class PolygonFinder {
         return this._polygons;
     }
 
+    get footprintLots(): Vector[][][] {
+        return this._dividedLots.length > 0 ? this._dividedLots : this.polygons.map(polygon => [polygon]);
+    }
+
     reset(): void {
         this.toShrink = [];
         this.toDivide = [];
         this._polygons = [];
         this._shrunkPolygons = []
-        this._dividedPolygons = [];
+        this._dividedLots = [];
     }
 
     update(): boolean {
@@ -125,7 +129,7 @@ export default class PolygonFinder {
                 this.toDivide = polygons.slice();
                 this.resolveDivide = resolve;
             } else {
-                this._dividedPolygons = [];
+                this._dividedLots = [];
                 for (const p of polygons) {
                     this.stepDivide(p);
                 }
@@ -138,12 +142,12 @@ export default class PolygonFinder {
         // TODO need to filter shrunk polygons using aspect ratio, area 
         // this skips the filter in PolygonUtil.subdividePolygon
         if (this.params.chanceNoDivide > 0 && random() < this.params.chanceNoDivide) {
-            this._dividedPolygons.push(polygon);
+            this._dividedLots.push([polygon]);
             return true;
         }
         const divided = PolygonUtil.subdividePolygon(polygon, this.params.minArea);
         if (divided.length > 0) {
-            this._dividedPolygons.push(...divided);
+            this._dividedLots.push(divided);
             return true;
         }
         return false;
@@ -159,7 +163,7 @@ export default class PolygonFinder {
         // Each edge separates two polygons
         // If edge already traversed in this direction, this polygon has already been found
         this._shrunkPolygons = [];
-        this._dividedPolygons = [];
+        this._dividedLots = [];
         const polygons = [];
 
         for (const node of this.nodes) {
