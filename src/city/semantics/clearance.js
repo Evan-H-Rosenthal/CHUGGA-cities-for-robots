@@ -28,7 +28,7 @@ function boundaryDistance(component, geometry) {
 
 export function evaluateClearance(model, robot = robotDefaults) {
   if (!validRobot(robot)) throw new RangeError('Robot dimensions are outside the supported range.');
-  const { pedestrian, paths, crossingLinks, entrances, bridges = [], pathParts, traversable } = model;
+  const { pedestrian, paths, crossingLinks, entrances, bridges = [], parkLinks = [], pathParts, traversable } = model;
   // Fit the enclosing disk of the robot including clearance, allowing arbitrary heading.
   const radius = Math.hypot(robot.width, robot.length) / 2 + robot.margin;
   const raw = components(traversable);
@@ -60,6 +60,10 @@ export function evaluateClearance(model, robot = robotDefaults) {
     id: i + 1, road, roadIndex, side, width, spanMeters, level: 'above-water',
     centerline, geometry: write(shape), ...trace(centerline),
   }));
+  const parkRiverPaths = parkLinks.map(({ shape, centerline, parkIndex, width, spanMeters }, i) => ({
+    id: i + 1, parkIndex, width, spanMeters, level: 'above-water', centerline, geometry: write(shape),
+    ...trace(centerline),
+  }));
   const parkEntrances = entrances.concat(crossings.flatMap(crossing => {
     const park = crossing.ends.find(end => end.kind === 'park-path');
     const sidewalk = crossing.ends.find(end => end.kind === 'pedestrian');
@@ -80,11 +84,23 @@ export function evaluateClearance(model, robot = robotDefaults) {
       ...(transition ? { transition: write(transition) } : {}) };
   });
 
+  // A bank without a street entrance can now be reached through the park from the other bank.
+  for (const [reachable, component] of [['connected', 'component'], ['robotAccessible', 'robotComponent']]) {
+    const accessible = new Set(parkEntrances.filter(entrance => entrance[reachable]).map(entrance => entrance[component]));
+    for (const link of parkRiverPaths) {
+      if (!link[reachable] || !accessible.has(link[component])) continue;
+      for (const endpoint of [link.centerline[0], link.centerline.at(-1)]) {
+        const bank = findPath(point(endpoint));
+        if (bank) pathEntries[bank.id - 1][reachable] = true;
+      }
+    }
+  }
+
   // The largest clear component is only a reference for comparing seed layouts.
   const clearArea = clear.reduce((area, shape) => area + shape.getArea(), 0);
   return {
     robot: { ...robot, requiredClearanceMeters: 2 * radius },
-    crossings, pedestrianBridges, parkEntrances, parkPathComponents: pathEntries,
+    crossings, pedestrianBridges, parkRiverPaths, parkEntrances, parkPathComponents: pathEntries,
     connectivity: {
       rawComponents: raw.map((shape, i) => ({ id: i + 1, area: shape.getArea() })),
       robotComponents: clear.map((shape, i) => ({
@@ -96,6 +112,7 @@ export function evaluateClearance(model, robot = robotDefaults) {
     },
     validation: {
       insufficientClearanceBridges: pedestrianBridges.filter(bridge => !bridge.robotAccessible).map(bridge => bridge.id),
+      inaccessibleRiverParkPaths: parkRiverPaths.filter(path => !path.robotAccessible).map(path => path.id),
       disconnectedCrossings: crossings.filter(crossing => !crossing.connected).map(crossing => crossing.id),
       insufficientClearanceCrossings: crossings.filter(crossing => crossing.connected && !crossing.robotAccessible)
         .map(crossing => crossing.id),

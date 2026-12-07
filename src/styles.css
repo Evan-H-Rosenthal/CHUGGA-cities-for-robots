@@ -312,6 +312,11 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .map { fill: var(--mg-land); }
 .mapgenerator .mg-water { fill: var(--mg-water); }
 .mapgenerator .mg-parks { fill: var(--mg-park); }
+.mapgenerator .mg-vacant-lot { fill: #dfd3c3; }
+.mapgenerator .mg-fence { stroke: #625648; stroke-width: 0.45; stroke-dasharray: 1.15 0.35; }
+.mapgenerator .mg-coastal-sidewalk { fill: #e5ddcd; stroke: #a39a87; stroke-width: 0.24; }
+.mapgenerator .mg-park-river-path { fill: #e5e0b8; stroke: #637555; stroke-width: 0.42; }
+.mapgenerator .mg-plaza-label { fill: #6b533e; font-size: 3px; text-anchor: middle; dominant-baseline: central; }
 .mapgenerator .mg-coast { stroke: var(--mg-land); }
 .mapgenerator .mg-blocks { stroke: #805a6f; stroke-width: 0.8; stroke-dasharray: 2 1; }
 .mapgenerator .mg-buildings { fill: var(--mg-building); stroke: var(--mg-building-edge); stroke-width: 0.35; }
@@ -328,6 +333,8 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .semantic-layer { fill: var(--semantic-color); fill-opacity: var(--semantic-opacity, 1); }
 .semantic-key { background: var(--semantic-color); }
 .semantic-pedestrian { --semantic-color: #119d89; --semantic-opacity: 0.35; }
+.semantic-coastalSidewalk { --semantic-color: #328c9c; --semantic-opacity: 0.65; }
+.semantic-parkRiverPath { --semantic-color: #718f39; --semantic-opacity: 0.85; }
 .semantic-bridge { --semantic-color: #208475; stroke: #174c50; stroke-width: 0.4; }
 .semantic-crossing { --semantic-color: #ffcb46; stroke: #724e09; stroke-width: 0.32; }
 .semantic-parkPath { --semantic-color: #568e26; --semantic-opacity: 0.62; }

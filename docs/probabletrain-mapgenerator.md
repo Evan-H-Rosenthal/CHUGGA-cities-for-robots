@@ -16,9 +16,15 @@ Choose **ProbableTrain MapGenerator** under **Imported generator**. Set the worl
 
 An independent worker reads the generated city and clips its derived surfaces to the requested metric rectangle. It subtracts footprints, road pavement, water and park reserves from the block polygons. Curb lines follow the pavement boundary where that boundary meets a pedestrian surface, with a 15 mm tolerance. Road pavement uses the experiment’s existing 2–5 m display widths in meters.
 
+Building-less parcels with at least 750 m² of usable ground become parks. Smaller empty parcels have a fenced interior with a standard 2.25 m inset for public sidewalk. Slender parcels use a reduced inset. Approximately 10% of the smaller empty parcels are marked as plazas when they have enough usable interior space. Their labels use the existing parcel shape and add no plaza structures. The export records these classifications in `semantics.vacantLots` and distinguishes the fenced interiors from the surrounding sidewalk.
+
+The shoreline road has 2.5 m sidewalk strips wherever there is dry land to support them. Water and a 0.75 m setback from the detailed shoreline remain blocked for ground travel. Coastal sidewalks and the blocked shore strip have separate surface classes.
+
 The worker adds a 2.6 m walkway to one side of up to two existing river-crossing roads when landings can reach the pedestrian network on both banks. It prioritizes bridges between separate banks and exports their above-water geometry in `semantics.pedestrianBridges`. The river remains a water surface below the walkway. These links use the existing 2D clearance check, including each approach, with no slope model.
 
 Minor traces inside parks become 3 m paths after clipping and noding. The stage keeps the remaining park area as landscaping and adds short entrances where a traced path can connect directly to adjacent pedestrian space or reach it via a crossing. Crossings are placed near traced intersections when a 1.9 or 2.7 m strip can span the roadway and reach existing walkable landings on both sides. Curb ramp metadata records a point and direction at each end. Geometry tolerances include a 2 mm separation between surface layers and a millimeter-precision retry for difficult overlays.
+
+Converted parks get a through-path where a chord fits. For a large park that straddles a river, the worker connects suitable bank paths with a separate 3 m footbridge and validates both approaches for robot clearance. These links are exported as `semantics.parkRiverPaths`.
 
 Open **Robot dimensions and buffer** to adjust the footprint or safety buffer. The default footprint is 0.569 m wide by 0.678 m long, from the delivery robot's Nav2 configuration, with 0.15 m added per side. **Evaluate clearance** reuses the current geometry. The analysis erodes traversable polygons by half the robot's diagonal plus that buffer. Blue shows the largest area where the robot's center can travel and purple shows other clear areas. Clearances assume a flat surface and can exclude a passage a rectangular robot could traverse at a fixed heading.
 

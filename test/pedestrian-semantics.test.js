@@ -26,6 +26,7 @@ function cityFixture() {
 
 test('derive non-overlapping metric pedestrian surfaces, curbs, crossings and park access', () => {
   const city = cityFixture();
+  city.buildings.push(rect(70, 16, 80, 24), rect(16, 68, 25, 79));
   const source = structuredClone(city);
   const model = derivePedestrianGeometry(city);
   const result = buildPedestrianSemantics(model);
@@ -36,7 +37,7 @@ test('derive non-overlapping metric pedestrian surfaces, curbs, crossings and pa
   assert.deepEqual(result.validation.overlappingSurfaces, []);
   assert.deepEqual(result.validation.disconnectedCrossings, []);
   assert(result.curbs.length > 0);
-  assert.equal(result.areas.building, 17 * 22);
+  assert.equal(result.areas.building, 17 * 22 + 10 * 8 + 9 * 11);
   const sidewalk = reader.read(result.surfaces.pedestrian);
   const at = (x, y) => reader.read({ type: 'Point', coordinates: [x, y] });
   assert(sidewalk.covers(at(5, 5)), 'wide space inside a block survives');
@@ -123,4 +124,81 @@ test('up to two existing bridges connect both riverbanks with robot clearance', 
   city.roads = { main: [coords([0, 20], [60, 20])] };
   const disconnected = buildPedestrianSemantics(derivePedestrianGeometry(city));
   assert.deepEqual(disconnected.pedestrianBridges, []);
+});
+
+test('vacant lots keep a public sidewalk, with the largest converted to parks', () => {
+  const city = {
+    width: 190, height: 100, seed: 'lots',
+    blockInset: 0,
+    roads: { minor: [coords([0, 36], [190, 36])] },
+    parks: { large: [], small: [] },
+    blocks: Array.from({ length: 6 }, (_, i) => rect(2 + i * 22, 20, 20 + i * 22, 36))
+      .concat([rect(10, 45, 56, 76), rect(145, 20, 168, 36)]),
+    buildings: [rect(150, 25, 160, 30)],
+    water: { sea: [], river: [] },
+  };
+  const model = derivePedestrianGeometry(city);
+  const result = buildPedestrianSemantics(model);
+  const vacant = result.vacantLots.filter(lot => lot.use === 'vacant');
+  const [plaza] = result.vacantLots.filter(lot => lot.use === 'plaza');
+  const [park] = result.vacantLots.filter(lot => lot.use === 'park');
+  assert.equal(vacant.length, 5);
+  assert.equal(plaza.blockIndex < 6, true);
+  assert.equal(park.blockIndex, 6);
+  assert(!result.vacantLots.some(lot => lot.blockIndex === 7), 'built blocks retain their original use');
+  assert.equal(result.areas.building, 50);
+  for (const lot of vacant) {
+    const interior = reader.read(lot.fencedInterior);
+    assert(!model.traversable.covers(interior.getInteriorPoint()));
+    const edge = reader.read(lot.fence);
+    assert(edge.distance(reader.read(result.surfaces.road)) > 2);
+    const x = interior.getInteriorPoint().getX();
+    assert(model.pedestrian.covers(reader.read({ type: 'Point', coordinates: [x, 34] })));
+  }
+  assert(model.traversable.covers(reader.read({ type: 'Point', coordinates: plaza.labelPoint })));
+  assert(reader.read(park.park).getArea() > 750);
+  assert(result.areas.parkPath > 0);
+  assert.deepEqual(result.validation.overlappingSurfaces, []);
+});
+
+test('coastal sidewalks follow the road on dry land and leave the shoreline blocked', () => {
+  const city = {
+    width: 100, height: 100, seed: 'coast',
+    blockInset: 0,
+    roads: { coastal: [coords([0, 40], [100, 40])] },
+    parks: { large: [], small: [] },
+    blocks: [rect(0, 40, 100, 100)],
+    buildings: [rect(20, 60, 30, 70)],
+    water: { sea: rect(0, 0, 100, 40), river: [], coastline: coords([0, 40], [50, 48], [100, 40]) },
+  };
+  const model = derivePedestrianGeometry(city);
+  const result = buildPedestrianSemantics(model);
+  const sidewalk = reader.read(result.surfaces.coastalSidewalk);
+  const at = (x, y) => reader.read({ type: 'Point', coordinates: [x, y] });
+  assert(sidewalk.covers(at(50, 44)));
+  assert.equal(sidewalk.intersection(reader.read(result.surfaces.water)).getArea(), 0);
+  assert(!model.traversable.covers(at(50, 48)), 'the actual shore above the simplified sea edge stays blocked');
+  assert(!model.traversable.covers(at(50, 39)));
+  assert.deepEqual(result.validation.overlappingSurfaces, []);
+});
+
+test('a large park spanning a river gets connected bank paths without a road bridge', () => {
+  const city = {
+    width: 120, height: 100, seed: 'river park',
+    blockInset: 0,
+    roads: {},
+    parks: { large: [rect(12, 12, 108, 88)], small: [] },
+    blocks: [],
+    buildings: [],
+    water: { sea: [], river: rect(54, 0, 66, 100) },
+  };
+  const result = buildPedestrianSemantics(derivePedestrianGeometry(city));
+  assert.deepEqual(result.pedestrianBridges, []);
+  assert.equal(result.parkRiverPaths.length, 1);
+  const [link] = result.parkRiverPaths;
+  assert.equal(link.parkIndex, 0);
+  assert(link.robotAccessible);
+  assert.deepEqual(result.validation.riverParksWithoutLink, []);
+  assert.equal(result.areas.water, 1200);
+  assert.equal(result.connectivity.robotComponents.length, 1);
 });
