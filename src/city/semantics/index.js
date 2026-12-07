@@ -5,6 +5,7 @@ import {
 } from './geometry.js';
 import { parkNetwork, parkPathWidth, roadCrossings } from './links.js';
 import { evaluateClearance } from './clearance.js';
+import { pedestrianBridges } from './bridges.js';
 
 // The map's original visible carriageway widths, without display outlines.
 export const roadWidths = { minor: 2, major: 4, riverbank: 4, main: 5, coastal: 5 };
@@ -58,7 +59,9 @@ export function derivePedestrianGeometry(city) {
   const bounds = polygon([[0, 0], [city.width, 0], [city.width, city.height], [0, city.height]]);
   const inputPolygonIssues = [];
   const regions = (input, source, inset, holes) => cleanArea(union(areaRegions(input, source, bounds, inputPolygonIssues, inset, holes)));
-  const water = regions([city.water.sea, city.water.river], 'water');
+  const sea = regions([city.water.sea], 'sea');
+  const river = regions([city.water.river], 'river');
+  const water = cleanArea(union([sea, river]));
   const parkOutline = regions([...city.parks.large, ...city.parks.small], 'parks');
   const buildings = masked(regions(city.buildings, 'buildings', 0, city.buildingHoles), water);
   const roadLines = Object.fromEntries(Object.keys(roadWidths).map(kind => [kind,
@@ -88,13 +91,16 @@ export function derivePedestrianGeometry(city) {
   const validation = { inputPolygonIssues, ...validateSurfaces(surfaces) };
   // Use the checked transition strips in the clearance graph to carry each
   // crossing through the curbs into both of its existing landing surfaces.
-  const traversable = cleanArea(union([pedestrian, paths, ...crossings.map(({ strip }) => strip),
+  const walking = cleanArea(union([pedestrian, paths, ...crossings.map(({ strip }) => strip),
     ...entrances.map(({ transition }) => transition)]));
+  const bridges = pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings,
+    grass: surfaces.parkGrass, pavement, walking });
+  const traversable = cleanArea(union([walking, ...bridges.map(({ shape }) => shape)]));
   const parkRegions = polygons(reserve);
   const areas = Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, shape.getArea()]));
   const classified = Object.values(areas).reduce((total, area) => total + area, 0);
   return {
-    pedestrian, paths, pathParts: polygons(paths), crossingLinks: crossings, entrances, traversable,
+    pedestrian, paths, pathParts: polygons(paths), crossingLinks: crossings, entrances, bridges, traversable,
     geometry: {
       schema: 1, units: 'meters', width: city.width, height: city.height, seed: city.seed,
       surfaces: Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, write(shape)])),

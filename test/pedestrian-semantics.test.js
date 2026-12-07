@@ -93,3 +93,34 @@ test('clearance splits a geometrically connected block at a narrow passage', () 
   assert.equal(small.connectivity.robotComponents.length, 1);
   assert.equal(standard.connectivity.robotComponents.length, 2);
 });
+
+test('up to two existing bridges connect both riverbanks with robot clearance', () => {
+  const city = {
+    width: 120, height: 120, seed: 'river',
+    settings: { shrinkSpacing: 0 },
+    roads: { main: [20, 60, 100].map(y => coords([0, y], [120, y])) },
+    parks: { large: [], small: [] },
+    blocks: [rect(0, 0, 55, 120), rect(65, 0, 120, 120)],
+    buildings: [],
+    water: { sea: [], river: rect(55, 0, 65, 120) },
+  };
+  const result = buildPedestrianSemantics(derivePedestrianGeometry(city));
+  assert.deepEqual(result.validation.overlappingSurfaces, []);
+  assert.equal(result.pedestrianBridges.length, 2);
+  assert.equal(new Set(result.pedestrianBridges.map(bridge => bridge.roadIndex)).size, 2);
+  for (const bridge of result.pedestrianBridges) {
+    assert(bridge.robotAccessible);
+    assert(bridge.centerline[0][0] < 55);
+    assert(bridge.centerline.at(-1)[0] > 65);
+    const component = result.connectivity.robotComponents.find(({ id }) => id === bridge.robotComponent);
+    assert(reader.read(component.geometry).covers(reader.read({ type: 'LineString', coordinates: bridge.centerline })));
+  }
+  assert.equal(result.areas.water, 1200);
+  const wide = buildPedestrianSemantics(derivePedestrianGeometry(city), { width: 3, length: 1, margin: 0.15 });
+  assert(wide.pedestrianBridges.every(bridge => bridge.connected && !bridge.robotAccessible));
+
+  // A road that stops in the river does not support a bridge.
+  city.roads = { main: [coords([0, 20], [60, 20])] };
+  const disconnected = buildPedestrianSemantics(derivePedestrianGeometry(city));
+  assert.deepEqual(disconnected.pedestrianBridges, []);
+});

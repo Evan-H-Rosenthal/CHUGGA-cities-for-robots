@@ -328,6 +328,7 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .semantic-layer { fill: var(--semantic-color); fill-opacity: var(--semantic-opacity, 1); }
 .semantic-key { background: var(--semantic-color); }
 .semantic-pedestrian { --semantic-color: #119d89; --semantic-opacity: 0.35; }
+.semantic-bridge { --semantic-color: #208475; stroke: #174c50; stroke-width: 0.4; }
 .semantic-crossing { --semantic-color: #ffcb46; stroke: #724e09; stroke-width: 0.32; }
 .semantic-parkPath { --semantic-color: #568e26; --semantic-opacity: 0.62; }
 .semantic-parkUnlinked { --semantic-color: #c26a43; --semantic-opacity: 0.72; }

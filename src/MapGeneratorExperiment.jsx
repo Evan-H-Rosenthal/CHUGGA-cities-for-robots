@@ -234,6 +234,7 @@ export default function MapGeneratorExperiment({ seed }) {
             <span>{city.width} × {city.height} m</span><span>Seed {city.seed}</span>
             <span>{city.blocks.length} blocks · {city.buildings.length} footprints</span>
             {city.development && <span>{city.development.singleBuilding} single-building lots · {city.development.vacant} intentional vacancies</span>}
+            {city.development?.unbuildable > 0 && <span>{city.development.unbuildable} blocks without buildable space</span>}
             {overlays.roads && ['main', 'major', 'minor'].map(kind =>
               <span className="mg-road-legend" key={kind}><i className={'mg-key mg-key-' + kind} />
                 {kind[0].toUpperCase() + kind.slice(1)}</span>)}

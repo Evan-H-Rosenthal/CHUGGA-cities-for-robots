@@ -34,7 +34,7 @@ function Layer({ name, d }) {
 
 export function PedestrianOverlays({ semantics, overlays }) {
   const paths = useMemo(() => {
-    const { surfaces, curbs, connectivity, crossings, parkPathComponents } = semantics;
+    const { surfaces, curbs, connectivity, crossings, parkPathComponents, pedestrianBridges } = semantics;
     const polygons = records => records.map(item => geometryPath(item.geometry)).join('');
     return {
       pedestrian: geometryPath(surfaces.pedestrian), curbs: curbs.map(geometryPath).join(''),
@@ -44,12 +44,14 @@ export function PedestrianOverlays({ semantics, overlays }) {
       isolated: polygons(connectivity.robotComponents.slice(1)),
       crossings: polygons(crossings.filter(item => item.robotAccessible)),
       failed: polygons(crossings.filter(item => !item.robotAccessible)),
+      bridges: polygons(pedestrianBridges),
     };
   }, [semantics]);
   return <g className="mg-semantic-overlays">
     {overlays.pedestrian && <>
       <Layer name="pedestrian" d={paths.pedestrian} />
       <Layer name="curb" d={paths.curbs} />
+      <Layer name="bridge" d={paths.bridges} />
     </>}
     {overlays.parkAccess && <>
       <Layer name="parkPath" d={paths.parkPaths} />
@@ -77,16 +79,21 @@ export function PedestrianOverlays({ semantics, overlays }) {
 }
 
 export function PedestrianDiagnostics({ semantics, overlays }) {
-  const { connectivity, crossings, parkEntrances, validation, robot } = semantics;
+  const { connectivity, crossings, parkEntrances, pedestrianBridges, validation, robot } = semantics;
   const accessible = items => items.filter(item => item.robotAccessible).length;
   const geometryIssues = validation.invalidPolygons.length + validation.overlappingSurfaces.length;
   return <>
     <div className="agent-metrics" aria-label="Overlay legend">
       {Object.entries(legend).flatMap(([id, items]) => overlays[id] ? items : []).map(([key, label]) =>
         <span key={key} className="mg-road-legend"><i className={'mg-key semantic-key semantic-' + key} />{label}</span>)}
+      {overlays.pedestrian && pedestrianBridges.length > 0 && <span className="mg-road-legend">
+        <i className="mg-key semantic-key semantic-bridge" />Pedestrian bridge paths
+      </span>}
     </div>
     <div className="agent-metrics">
       {overlays.robot && <span>{Math.round(connectivity.robotCenterArea).toLocaleString()} m² clear · {robot.requiredClearanceMeters.toFixed(2)} m turning width</span>}
+      {(overlays.robot || overlays.pedestrian) && pedestrianBridges.length > 0 &&
+        <span>{accessible(pedestrianBridges)}/{pedestrianBridges.length} pedestrian bridges with clearance</span>}
       {overlays.crossings && <span>{accessible(crossings)}/{crossings.length} crossings with clearance</span>}
       {overlays.parkAccess && <span>{accessible(parkEntrances)}/{parkEntrances.length} entrances with clearance</span>}
     </div>

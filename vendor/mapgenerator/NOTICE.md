@@ -6,6 +6,8 @@ The headless integration and the modified engine sources in this directory are d
 
 The 2026-12-07 robotics layout revision clips short terminal overshoots to the receiving streamline and polygonizes the final noded road network for overlay block outlines. Building footprints use MapGenerator's original graph, inset and subdivision. The headless adapter records which footprints came from the same lot so a seeded vacancy setting can omit an entire lot after subdivision. MapGenerator's existing skip-subdivision parameter controls single-building preference.
 
+The coverage pass in `src/infill.ts` adds a footprint to buildable blocks missed by the original pipeline before the adapter applies vacancy.
+
 ## Rebuild or replace
 
 Unpack [source.tar.gz](source.tar.gz). In the extracted `mapgenerator-source` directory, run `npm install` and `npm run build`. Copy the resulting `engine.mjs` into the hosted `vendor/mapgenerator/` directory. The application worker imports that module by URL at runtime. Rebuilding the rest of the application is unnecessary. A replacement exposes `parameterGroups`, `defaults`, and asynchronous `generateMap(seed, settings)` with the same structured geometry contract. The application applies no integrity check or other technical restriction on replacement. Keep an unmodified copy if desired.

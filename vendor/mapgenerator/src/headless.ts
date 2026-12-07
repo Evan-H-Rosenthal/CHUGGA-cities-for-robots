@@ -10,7 +10,8 @@ import WaterGenerator from './impl/water_generator';
 import { random, seedRandom } from './random';
 import Vector from './vector';
 import { trimJunctionOvershoot } from './junctions';
-import { extractBlocks } from './blocks';
+import { extractBlocks, rings } from './blocks';
+import { completeBuildingLots } from './infill';
 
 const numeric = (key, label, initial, min, max, step = 1) => ({ key, label, initial, min, max, step });
 const toggle = (key, label, initial) => ({ key, label, initial });
@@ -183,6 +184,9 @@ export async function generateMap(seed: string, overrides = {}) {
             allRoads.length, config.simplifyTolerance * 6);
         const [majorStart, localStart, coastalStart, riverbankStart] = [mainRoads.length,
             mainRoads.length + majorRoads.length, allRoads.length, allRoads.length + coastal.length];
+        const roads = { main: routes.slice(0, majorStart), major: routes.slice(majorStart, localStart),
+            minor: routes.slice(localStart, coastalStart), coastal: routes.slice(coastalStart, riverbankStart),
+            riverbank: routes.slice(riverbankStart) };
         const finalCandidates = parksFrom(field, routes.slice(0, coastalStart), config.step);
         if (!local.allStreamlinesSimple.length) bigParks = chooseBigParks(finalCandidates);
         const smallParks = finalCandidates.length && local.allStreamlinesSimple.length ? Array.from({ length: config.smallParks },
@@ -196,14 +200,15 @@ export async function generateMap(seed: string, overrides = {}) {
         lots.findPolygons();
         await lots.shrink(false);
         await lots.divide(false);
-        const footprintLots = lots.footprintLots;
+        const blockShapes = extractBlocks(routes, [...bigParks, ...smallParks, water?.seaPolygon ?? [], water?.riverPolygon ?? []]);
+        const blocks = blockShapes.map(rings);
+        const { lots: footprintLots, infilled, unbuildable } = completeBuildingLots(
+            lots.footprintLots, blockShapes, roads, config.shrinkSpacing);
         // Apply vacancy after subdivision so the remaining footprints keep their original shape.
         const occupied = config.vacantLots === 0 ? footprintLots :
             footprintLots.filter(() => random() >= config.vacantLots);
         const buildings = occupied.flat();
         const singleBuilding = occupied.filter(lot => lot.length === 1).length;
-
-        const blocks = extractBlocks(routes, [...bigParks, ...smallParks, water?.seaPolygon ?? [], water?.riverPolygon ?? []]);
 
         const samples = [];
         const spacing = Math.max(19, Math.max(width, height) / 52);
@@ -221,15 +226,13 @@ export async function generateMap(seed: string, overrides = {}) {
             tensor: { bases, samples, spacing }, parks: { large: lines(bigParks), small: lines(smallParks) },
             water: { coastline: (water?.coastline ?? []).map(point), sea: (water?.seaPolygon ?? []).map(point),
                 river: (water?.riverPolygon ?? []).map(point) },
-            roads: { main: lines(routes.slice(0, majorStart)), major: lines(routes.slice(majorStart, localStart)),
-                minor: lines(routes.slice(localStart, coastalStart)), coastal: lines(routes.slice(coastalStart, riverbankStart)),
-                riverbank: lines(routes.slice(riverbankStart)) },
+            roads: Object.fromEntries(Object.entries(roads).map(([kind, routes]) => [kind, lines(routes)])),
             blockInset: 0,
             blocks: lines(blocks.map(block => block.shell)), blockHoles: blocks.map(block => lines(block.holes)),
-            buildings: lines(buildings), buildingHoles: buildings.map(() => []),
+            buildings: lines(buildings.map(building => building.shell)), buildingHoles: buildings.map(building => lines(building.holes)),
             development: { blocks: blocks.length, buildingLots: footprintLots.length, occupied: occupied.length,
                 singleBuilding, subdivided: occupied.length - singleBuilding,
-                vacant: footprintLots.length - occupied.length, trimmedEnds },
+                vacant: footprintLots.length - occupied.length, infilled, unbuildable, trimmedEnds },
         };
     } finally {
         active = false;
