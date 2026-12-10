@@ -7,8 +7,9 @@ import { parkNetwork, parkPathWidth, roadCrossings } from './links.js';
 import { evaluateClearance } from './clearance.js';
 import { pedestrianBridges } from './bridges.js';
 import {
-  classifyVacantLots, coastalSidewalks, coastalSidewalkWidth, lotFeatures, shorelineSetback, vacantParkArea, waterfrontParcels,
+  classifyVacantLots, coastalSidewalks, coastalSidewalkWidth, insetLot, lotFeatures, shorelineSetback, vacantParkArea, waterfrontParcels,
 } from './land-use.js';
+import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
 
 // The map's original visible carriageway widths, without display outlines.
@@ -103,30 +104,38 @@ export function derivePedestrianGeometry(city) {
   const originalReserve = masked(parkOutline, union([water, buildings, road, shoreBand, waterfront]));
   const lots = classifyVacantLots(blockRecords, buildings,
     union([water, buildings, pavement, parkOutline, shoreBand]), city.seed, waterfront);
-  const convertedParks = lots.filter(lot => lot.category === 'park').map(lot => lot.interior);
-  const convertedPark = cleanArea(union(convertedParks));
+  const convertedParks = lots.filter(lot => lot.category === 'park');
+  const convertedPark = cleanArea(union(convertedParks.map(lot => lot.interior)));
   const fenced = cleanArea(union(lots.filter(lot => lot.category === 'vacant').map(lot => lot.interior)));
-  const reserve = cleanArea(union([originalReserve, convertedPark]));
+  const originalInterior = cleanArea(union(polygons(originalReserve).map(park => insetLot(park, parkSidewalkWidth))));
+  const reserve = cleanArea(union([originalInterior, convertedPark]));
+  const parkGround = cleanArea(union([originalReserve, ...convertedParks.map(lot => lot.land)]));
   const shoreline = masked(shoreBand, union([water, buildings, road, reserve, fenced, waterfront]));
-  const blocked = union([water, buildings, fenced, shoreBand, waterfront]);
-  const pedestrianExclusions = union([blocked, road, reserve]);
+  const obstacles = union([water, buildings, fenced, shoreBand, waterfront]);
+  const pedestrianExclusions = union([obstacles, road, reserve]);
+  const ring = masked(parkGround, pedestrianExclusions, 0.005);
   // Legacy engine snapshots exported blocks with half of the building setback.
   const inset = city.blockInset ?? (city.settings?.shrinkSpacing ?? 0) / 2;
   const blocks = cleanArea(union(blockRecords.map(({ shape }) => polygonal(intersection(shape.buffer(inset + seam), bounds)))));
   // Upstream exports the shoreline road first, followed by a riverbank road.
   const coastRoad = shorePoints.length >= 2 ? roadLines.coastal[0] : undefined;
-  const sidewalks = coastalSidewalks(coastRoad, roadWidths.coastal, bounds,
-    pedestrianExclusions.buffer(overlayGuard));
-  const pedestrian = cleanArea(union([masked(blocks, pedestrianExclusions), sidewalks]));
+  const coastal = coastalSidewalks(coastRoad, roadWidths.coastal, bounds,
+    union([pedestrianExclusions.buffer(overlayGuard), ring]));
+  const publicGround = cleanArea(union([masked(blocks, pedestrianExclusions), coastal, ring]));
   const smallReserve = cleanArea(union([convertedPark,
-    polygonal(intersection(originalReserve, union(retainedSmall.map(({ shape }) => shape))))]));
-  const largeReserve = cleanArea(subtract(originalReserve, smallReserve));
+    polygonal(intersection(originalInterior, union(retainedSmall.map(({ shape }) => shape))))]));
+  const largeReserve = cleanArea(subtract(originalInterior, smallReserve));
   const pocketPaths = polygons(smallReserve).flatMap((shape, i) => smallParkPaths(shape, i + 1, city.seed));
-  const regularNetwork = parkNetwork(roadLines.minor, largeReserve, pedestrian, bounds);
-  const smallNetwork = parkNetwork(pocketPaths.map(({ centerline }) => centerline), smallReserve, pedestrian, bounds, smallParkPathWidth);
-  const paths = cleanArea(union([regularNetwork.paths, smallNetwork.paths]));
+  const regularNetwork = parkNetwork(roadLines.minor, largeReserve, publicGround, bounds);
+  const smallNetwork = parkNetwork(pocketPaths.map(({ centerline }) => centerline), smallReserve, publicGround, bounds, smallParkPathWidth);
   const centerlines = [...regularNetwork.centerlines, ...smallNetwork.centerlines];
   const entrances = [...regularNetwork.entrances, ...smallNetwork.entrances];
+  const { barrier: parkFence, linework: parkFences } = fencePark(reserve, entrances, bounds);
+  const blocked = union([obstacles, parkFence]);
+  const pedestrian = masked(publicGround, parkFence, 0);
+  const parkSidewalk = masked(ring, parkFence, 0);
+  const sidewalks = masked(coastal, parkFence, 0);
+  const paths = masked(union([regularNetwork.paths, smallNetwork.paths]), parkFence, 0);
   const { crossings: proposedCrossings, junctions, candidateLegs } =
     roadCrossings(city.roads, road, pedestrian, paths, bounds);
   const findBlocked = spatialIndex(polygons(blocked));
@@ -135,8 +144,9 @@ export function derivePedestrianGeometry(city) {
   const crossings = proposedCrossings.filter(({ strip }) => !crossesBlockedGround(strip));
   const crossing = cleanArea(union(crossings.map(({ shape }) => shape)));
   const surfaces = {
-    pedestrian: masked(pedestrian, sidewalks, 0), coastalSidewalk: sidewalks,
-    road: masked(road, crossing), crossing, parkPath: paths, parkGrass: masked(reserve, paths),
+    pedestrian: masked(pedestrian, union([sidewalks, parkSidewalk]), 0), coastalSidewalk: sidewalks, parkSidewalk,
+    road: masked(road, crossing), crossing, parkPath: paths, parkGrass: masked(reserve, union([paths, parkFence])),
+    parkFence,
     fencedLot: fenced, waterfront, shoreline, building: buildings, water,
   };
   const findPedestrian = spatialIndex(polygons(pedestrian).map(shape => shape.buffer(seam)));
@@ -154,7 +164,7 @@ export function derivePedestrianGeometry(city) {
   const walking = cleanArea(union([pedestrian, paths, ...crossings.map(({ strip }) => strip),
     ...entrancesOnLand.map(({ transition }) => transition)]));
   const bridges = pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings,
-    grass: union([surfaces.parkGrass, fenced, shoreBand]), pavement, walking });
+    grass: union([surfaces.parkGrass, fenced, parkFence, shoreBand]), pavement, walking });
   const traversable = cleanArea(union([walking, ...bridges.map(({ shape }) => shape)]));
   const parkRegions = polygons(reserve);
   const areas = Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, shape.getArea()]));
@@ -165,9 +175,10 @@ export function derivePedestrianGeometry(city) {
       schema: 1, units: 'meters', width: city.width, height: city.height, seed: city.seed,
       surfaces: Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, write(shape)])),
       vacantLots: lotFeatures(lots), vacantParkArea, coastalSidewalkWidth, shorelineSetback,
-      minorRoadExclusion: write(cleanArea(union([smallReserve, waterfront]))),
+      parkSidewalkWidth, parkFences,
+      minorRoadExclusion: write(cleanArea(union([smallReserve, ring, waterfront]))),
       smallParkPaths: pocketPaths.map(({ centerline, ...path }) => ({ ...path, centerline: write(centerline) })),
-      smallParkSurface: write(smallNetwork.paths),
+      smallParkSurface: write(masked(smallNetwork.paths, parkFence, 0)),
       curbs, parkPathCenterlines: centerlines.map(write),
       parkRegions: parkRegions.map((shape, i) => ({ id: i + 1, area: shape.getArea(), geometry: write(shape),
         hasPaths: intersection(shape, paths).getArea() > areaTolerance })),

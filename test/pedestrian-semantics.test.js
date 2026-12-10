@@ -44,8 +44,18 @@ test('derive non-overlapping metric pedestrian surfaces, curbs, crossings and pa
   assert(!sidewalk.covers(at(15, 20)), 'footprint is a hole in the pedestrian polygon');
   assert(!sidewalk.covers(at(78, 78)), 'park landscaping is excluded');
   assert(!sidewalk.covers(at(50, 50)), 'road area is excluded');
-  const park = result.parkEntrances.find(entrance => entrance.kind === 'crossing');
-  assert(park?.connected && park.robotAccessible);
+  const perimeter = reader.read(result.surfaces.parkSidewalk);
+  const fence = reader.read(result.surfaces.parkFence);
+  const [park] = result.parkEntrances;
+  assert.equal(park.kind, 'direct');
+  assert(park.connected && park.robotAccessible);
+  assert(perimeter.covers(at(...park.sidewalkProbe)));
+  assert(model.traversable.covers(at(60, 53)));
+  assert(fence.covers(at(60, 54.402)) && !model.traversable.covers(at(60, 54.402)));
+  assert(!fence.covers(at(75, 54.402)), 'the walkable entrance breaks the fence');
+  assert(result.crossings.some(crossing => crossing.robotAccessible &&
+    crossing.robotComponent === park.robotComponent &&
+    crossing.ends.some(end => perimeter.covers(at(...end.probe)))));
   assert.equal(result.validation.inaccessibleParkPathComponents.length, 1);
   assert(result.crossings.some(crossing => crossing.robotAccessible));
   assert(result.crossings.every(crossing => crossing.ends.length === 2 &&
@@ -244,7 +254,12 @@ test('small parks get seeded narrow trails with occasional dead ends and branche
     assert(result.smallParkPaths.every(path =>
       path.width === 2.1 && path.width < result.parkPathWidth && path.width - result.robot.requiredClearanceMeters > 0.85));
     assert(reader.read(result.smallParkSurface).getArea() > 0);
-    assert(result.parkEntrances.some(entrance => entrance.robotAccessible));
+    const perimeter = reader.read(result.surfaces.parkSidewalk);
+    const fence = reader.read(result.parkFences);
+    const gate = result.parkEntrances.find(entrance => entrance.robotAccessible);
+    assert(gate && perimeter.covers(reader.read({ type: 'Point', coordinates: gate.sidewalkProbe })));
+    assert(fence.getLength() > 140);
+    assert(!fence.intersects(reader.read({ type: 'LineString', coordinates: gate.centerline })));
     const [a, b, c] = trunks[0].centerline.coordinates;
     assert(Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > 0.0001);
     deadEnds += trunks.filter(path => path.edgeConnections < 2).length;

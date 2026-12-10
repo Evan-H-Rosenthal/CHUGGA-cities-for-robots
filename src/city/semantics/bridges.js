@@ -89,6 +89,8 @@ export function pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, b
       const trace = measureRoute(road.getCoordinates().map(xy));
       for (const span of spans) {
         if (span.getLength() < 8) continue;
+        // A minor trace reused as a park path does not establish a vehicle bridge.
+        if (kind === 'minor' && intersection(span, pavement).getLength() < span.getLength() * 0.9) continue;
         const ends = [span.getStartPoint(), span.getEndPoint()].map(end => trace.project(xy(end.getCoordinate())))
           .sort((a, b) => a - b);
         if (ends[0] < 2 || ends[1] > trace.length - 2) continue;

@@ -8,7 +8,7 @@ export const semanticOverlays = [
 ];
 
 const legend = {
-  pedestrian: [['pedestrian', 'Pedestrian zone'], ['coastalSidewalk', 'Coastal sidewalk'], ['curb', 'Curb']],
+  pedestrian: [['pedestrian', 'Pedestrian zone'], ['coastalSidewalk', 'Coastal sidewalk'], ['parkSidewalk', 'Park sidewalk'], ['curb', 'Curb']],
   robot: [['reachable', 'Largest robot-connected area'], ['isolated', 'Other clear areas']],
   crossings: [['crossing', 'Crossing with clearance'], ['failed', 'Crossing without clearance']],
   parkAccess: [['parkPath', 'Park path'], ['parkUnlinked', 'Path without robot access'], ['entrance', 'Park entrance']],
@@ -39,6 +39,8 @@ export function CityGroundFeatures({ semantics }) {
     plazas: semantics.vacantLots.filter(lot => lot.use === 'plaza'),
     vacant: geometryPath(semantics.surfaces.fencedLot),
     fences: semantics.vacantLots.filter(lot => lot.fence).map(lot => geometryPath(lot.fence)).join(''),
+    parkSidewalk: geometryPath(semantics.surfaces.parkSidewalk),
+    parkFences: geometryPath(semantics.parkFences),
     sidewalks: geometryPath(semantics.surfaces.coastalSidewalk),
   }), [semantics]);
   return <g className="mg-ground-features">
@@ -46,7 +48,8 @@ export function CityGroundFeatures({ semantics }) {
     <path className="mg-small-park-path" d={features.smallParkPaths} fillRule="evenodd" />
     <path className="mg-vacant-lot" d={features.vacant} fillRule="evenodd" />
     <path className="mg-coastal-sidewalk" d={features.sidewalks} fillRule="evenodd" />
-    <path className="mg-fence" d={features.fences} />
+    <path className="mg-park-sidewalk" d={features.parkSidewalk} fillRule="evenodd" />
+    <path className="mg-fence" d={features.fences + features.parkFences} />
     {features.plazas.map(({ id, labelPoint: [x, y] }) =>
       <text className="mg-plaza-label" key={id} x={x} y={y}>Plaza</text>)}
   </g>;
@@ -59,6 +62,7 @@ export function PedestrianOverlays({ semantics, overlays }) {
     return {
       pedestrian: geometryPath(surfaces.pedestrian), curbs: curbs.map(geometryPath).join(''),
       coastalSidewalks: geometryPath(surfaces.coastalSidewalk),
+      parkSidewalk: geometryPath(surfaces.parkSidewalk),
       parkPaths: geometryPath(surfaces.parkPath),
       unlinkedPaths: polygons(parkPathComponents.filter(item => !item.robotAccessible)),
       largest: polygons(connectivity.robotComponents.slice(0, 1)),
@@ -72,6 +76,7 @@ export function PedestrianOverlays({ semantics, overlays }) {
     {overlays.pedestrian && <>
       <Layer name="pedestrian" d={paths.pedestrian} />
       <Layer name="coastalSidewalk" d={paths.coastalSidewalks} />
+      <Layer name="parkSidewalk" d={paths.parkSidewalk} />
       <Layer name="curb" d={paths.curbs} />
       <Layer name="bridge" d={paths.bridges} />
     </>}

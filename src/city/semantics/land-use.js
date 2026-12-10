@@ -25,7 +25,7 @@ export function waterfrontParcels(water, shoreBand, pavement, parks) {
   };
 }
 
-function insetLot(shape, setback) {
+export function insetLot(shape, setback) {
   const inset = cleanArea(shape.buffer(-setback));
   if (!inset.isEmpty() && inset.getArea() >= 1) return inset;
   // Keep a walkway even where a slender lot cannot take the standard inset.
