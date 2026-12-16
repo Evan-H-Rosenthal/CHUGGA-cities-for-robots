@@ -18,7 +18,8 @@ const legend = {
   parkAccess: [['parkPath', 'Park path'], ['parkUnlinked', 'Path without robot access'], ['entrance', 'Park entrance']],
   plazas: [['plaza', 'Plaza or greenspace candidate'], ['plazaSidewalk', 'Street-facing sidewalk'],
     ['plazaUnlinked', 'No verified sidewalk access'], ['plazaWait', 'Possible waiting point']],
-  buildingUse: [['zoneResidential', 'Residential'], ['zoneOffice', 'Office'], ['zoneMixed', 'Shop + residential']],
+  buildingUse: [['zoneResidential', 'Residential'], ['zoneOffice', 'Office'],
+    ['zoneCommercial', 'Commercial'], ['zoneMixed', 'Mixed-use']],
   buildingAccess: [['doorResidential', 'Residential entrance'], ['doorOffice', 'Office entrance'],
     ['doorCommercial', 'Shop entrance'], ['doorShared', 'Shared entrance'], ['deliveryPoint', 'Robot delivery point'],
     ['noBuildingAccess', 'No public entrance found']],
@@ -69,12 +70,14 @@ export function CityGroundFeatures({ semantics }) {
   </g>;
 }
 
-const zoneStyles = { residential: 'zoneResidential', office: 'zoneOffice', 'mixed-use': 'zoneMixed' };
+const zoneStyles = {
+  residential: 'zoneResidential', office: 'zoneOffice', commercial: 'zoneCommercial', 'mixed-use': 'zoneMixed',
+};
 const doorStyles = { residential: 'doorResidential', office: 'doorOffice', commercial: 'doorCommercial' };
 
 function BuildingOverlays({ buildings, overlays }) {
   const paths = useMemo(() => {
-    const zones = { zoneResidential: '', zoneOffice: '', zoneMixed: '' };
+    const zones = { zoneResidential: '', zoneOffice: '', zoneCommercial: '', zoneMixed: '' };
     const doors = { doorResidential: '', doorOffice: '', doorCommercial: '', doorShared: '' };
     let unavailable = '', deliveryPoints = '';
     for (const building of buildings) {

@@ -369,9 +369,10 @@ form > label:first-child select { width: 100%; }
 .mg-key-major { background: var(--mg-major); }
 .mg-key-minor { background: var(--mg-road); }
 
-.semantic-zoneResidential { --semantic-color: #efd09b; --semantic-opacity: 0.76; }
-.semantic-zoneOffice { --semantic-color: #84b6db; --semantic-opacity: 0.82; }
-.semantic-zoneMixed { --semantic-color: #bb94cf; --semantic-opacity: 0.84; }
+.semantic-zoneResidential { --semantic-color: #6abf73; --semantic-opacity: 0.84; }
+.semantic-zoneOffice { --semantic-color: #29aaa3; --semantic-opacity: 0.84; }
+.semantic-zoneCommercial { --semantic-color: #448cdb; --semantic-opacity: 0.84; }
+.semantic-zoneMixed { --semantic-color: #aa72cb; --semantic-opacity: 0.84; }
 .semantic-doorResidential { --semantic-color: #704710; }
 .semantic-doorOffice { --semantic-color: #164886; }
 .semantic-doorCommercial { --semantic-color: #a11c65; }
