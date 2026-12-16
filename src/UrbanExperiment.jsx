@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Footprint, polygonPath } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
 import { urbanDefaults, worldLimits } from './city/urban/index.js';
 
-const polygon = ring => ring.map(p => p.x.toFixed(3) + ',' + p.y.toFixed(3)).join(' ');
 const categories = [['local', 4.8, 'Local'], ['collector', 8, 'Collector'], ['arterial', 13, 'Arterial']];
 
 function UrbanMap({ city, view }) {
@@ -14,13 +14,13 @@ function UrbanMap({ city, view }) {
   return (
     <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="urban-map" baseline>
       {view === 'blocks' && city.blocks.map((block, i) => (
-        <polygon key={i} className="urban-block" points={polygon(block.ring)}>
+        <Footprint key={i} className="urban-block" d={polygonPath(block.ring)}>
           <title>{Math.round(block.area).toLocaleString()} m² · {Math.round(block.width)} m minimum width</title>
-        </polygon>
+        </Footprint>
       ))}
       {categories.map(([type, width]) => <path key={type} className={'urban-road urban-' + type} d={paths[type]}
         strokeWidth={view === 'blocks' ? 1.5 : width} />)}
-      {city.masks.map(({ kind, ring }, i) => <polygon key={i} className={'urban-' + kind} points={polygon(ring)} />)}
+      {city.masks.map(({ kind, ring }, i) => <polygon key={i} className={'urban-' + kind} points={ring.map(({ x, y }) => x + ',' + y).join(' ')} />)}
       {view === 'hierarchy' && city.status.centers?.map((center, i) => (
         <circle key={i} className="urban-center" cx={center.x} cy={center.y} r={4.5}><title>Demand center {i + 1}</title></circle>
       ))}

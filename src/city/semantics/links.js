@@ -17,16 +17,25 @@ export function parkNetwork(minor, reserve, pedestrian, bounds, width = parkPath
   const centerlines = lines(union(minor.flatMap(shape => findParks(shape)
     .flatMap(park => lines(intersection(shape, park))))))
     .filter(shape => shape.getLength() > 0.15);
+  const smallPark = width < parkPathWidth;
   const sidewalkParts = polygons(pedestrian);
   const findSidewalk = spatialIndex(sidewalkParts);
   const entrances = [];
   const spurs = [];
   for (const path of centerlines) {
     const ends = [path.getStartPoint(), path.getEndPoint()];
-    for (const end of ends) {
+    for (const [i, end] of ends.entries()) {
       const park = findParks(end, seam).find(region => region.distance(end) <= seam);
-      if (!park || park.getBoundary().distance(end) > width) continue;
+      if (!park || park.getBoundary().distance(end) > (smallPark ? seam : width)) continue;
       const from = xy(end.getCoordinate());
+      let landingRay;
+      if (smallPark) {
+        const adjacent = xy(path.getCoordinateN(i === 0 ? 1 : path.getNumPoints() - 2));
+        const length = distance(from, adjacent);
+        if (length <= 1e-6) continue;
+        const outward = from.map((value, axis) => (value - adjacent[axis]) / length);
+        landingRay = line([from, advance(from, outward, 9)]);
+      }
       const nearest = findSidewalk(end, 8).map(sidewalk => ({ sidewalk, distance: sidewalk.distance(end) }))
         .filter(item => item.distance <= 8).sort((a, b) => a.distance - b.distance);
       for (const { sidewalk } of nearest) {
@@ -34,10 +43,13 @@ export function parkNetwork(minor, reserve, pedestrian, bounds, width = parkPath
         if (entrances.some(entry => distance(entry.threshold, threshold) < width)) break;
         const usable = sidewalk.buffer(-0.85);
         if (usable.isEmpty()) continue;
-        const [, to] = nearPoint(point(threshold), usable);
+        // Carry the small-park entrance tangent across the fence to avoid a kink at the gate.
+        const landing = landingRay ? intersection(landingRay, usable) : usable;
+        if (landingRay && landing.getLength() <= seam) continue;
+        const [, to] = nearPoint(landingRay ? end : point(threshold), landing);
         if (distance(to, from) > 9) continue;
         const centerline = line([from, to]);
-        const spur = centerline.buffer(width < parkPathWidth ? width / 2 + 0.2 : width / 2);
+        const spur = centerline.buffer(smallPark ? width / 2 + 0.2 : width / 2);
         const surfaces = intersection(union([park, sidewalk]).buffer(seam), bounds);
         if (subtract(centerline, surfaces).getLength() > seam ||
             intersection(spur, park).getArea() < width / 3) continue;
@@ -52,7 +64,7 @@ export function parkNetwork(minor, reserve, pedestrian, bounds, width = parkPath
       }
     }
   }
-  const mouths = width < parkPathWidth ? centerlines.flatMap(shape =>
+  const mouths = smallPark ? centerlines.flatMap(shape =>
     [shape.getStartPoint(), shape.getEndPoint()].filter(end =>
       findParks(end, seam).some(park => park.getBoundary().distance(end) <= seam))
       .map(end => end.buffer(width / 2 + 0.3))) : [];

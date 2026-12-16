@@ -287,6 +287,20 @@ test('small parks get seeded narrow trails with occasional dead ends and branche
     assert(result.smallParkPaths.every(path =>
       path.width === 2.1 && path.width < result.parkPathWidth && path.width - result.robot.requiredClearanceMeters > 0.85));
     assert(reader.read(result.smallParkSurface).getArea() > 0);
+    const bounds = reader.read(result.parkRegions[0].geometry).getEnvelopeInternal();
+    const assertGateAngle = ([x, y], [nextX, nextY]) => {
+      const dx = Math.abs(nextX - x), dy = Math.abs(nextY - y);
+      const toVertical = Math.min(Math.abs(x - bounds.getMinX()), Math.abs(x - bounds.getMaxX()));
+      const toHorizontal = Math.min(Math.abs(y - bounds.getMinY()), Math.abs(y - bounds.getMaxY()));
+      if (Math.min(toVertical, toHorizontal) > 0.03) return;
+      const normalDistance = toVertical < toHorizontal ? dx : dy;
+      assert(normalDistance / Math.hypot(dx, dy) >= Math.cos(25 * Math.PI / 180) - 0.001);
+    };
+    for (const { centerline: { coordinates } } of result.smallParkPaths) {
+      assertGateAngle(coordinates[0], coordinates[1]);
+      assertGateAngle(coordinates.at(-1), coordinates.at(-2));
+    }
+    for (const { centerline: [start, end] } of result.parkEntrances) assertGateAngle(start, end);
     const perimeter = reader.read(result.surfaces.parkSidewalk);
     const fence = reader.read(result.parkFences);
     const gate = result.parkEntrances.find(entrance => entrance.robotAccessible);

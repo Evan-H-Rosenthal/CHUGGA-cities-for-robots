@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Footprint } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
 import { CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays } from './PedestrianSemanticsMap.jsx';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
@@ -48,7 +49,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics }) {
       }
     }
     return {
-      field, sea: rings([city.water.sea]), river: rings([city.water.river]), coast: line(city.water.coastline),
+      field, sea: rings([city.water.sea]), river: rings([city.water.river]),
       parks: rings([...city.parks.large, ...city.parks.small]), blocks: areas(city.blocks, city.blockHoles),
       buildings: areas(city.buildings, city.buildingHoles),
       roads: Object.fromEntries(roadStyles.map(([kind]) => [kind, city.roads[kind].map(line).join('')])),
@@ -63,16 +64,15 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics }) {
       </mask>
     </defs>}
     <path className="mg-water" d={paths.sea} />
-    <path className="mg-coast" d={paths.coast} strokeWidth="30" />
     {!semantics && <path className="mg-parks" d={paths.parks} />}
     <path className="mg-water" d={paths.river} />
     {semantics && <CityGroundFeatures semantics={semantics} />}
-    <path className="mg-buildings" fillRule="evenodd" d={paths.buildings} />
+    <Footprint className="mg-buildings" d={paths.buildings} />
     {roadStyles.map(([kind, width]) =>
-      <path key={kind} className="mg-outline" d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width + 1.35} />)}
+      <path key={kind} className="mg-outline" d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width} />)}
     {roadStyles.map(([kind, width]) =>
-      <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width} />)}
-    {overlays.blocks && <path className="mg-blocks" d={paths.blocks} />}
+      <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width - 0.65} />)}
+    {overlays.blocks && <Footprint className="mg-blocks" d={paths.blocks} />}
     {semantics && showingDiagnostics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
     {overlays.tensor && <>
       <path className="mg-field-major" d={paths.field.major} strokeWidth="0.9" />

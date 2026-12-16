@@ -14,7 +14,7 @@ Choose **ProbableTrain MapGenerator** under **Imported generator**. Set the worl
 
 ## Pedestrian surface analysis
 
-An independent worker reads the generated city and clips its derived surfaces to the requested metric rectangle. It subtracts footprints, road pavement, water and park reserves from the block polygons. Curb lines follow the pavement boundary where that boundary meets a pedestrian surface, with a 15 mm tolerance. Road pavement uses the experiment’s existing 2–5 m display widths in meters.
+An independent worker reads the generated city and clips its derived surfaces to the requested metric rectangle. It subtracts footprints, road pavement, water and park reserves from the block polygons. Curb lines follow the pavement boundary where that boundary meets a pedestrian surface, with a 15 mm tolerance. Road pavement uses the experiment’s existing 2–5 m widths. Map outlines on filled surfaces are drawn inside their geometry, and road casings fit inside the metric road widths.
 
 Building-less parcels with at least 750 m² of usable ground become parks. Smaller empty parcels have a fenced interior with a standard 2.25 m inset for public sidewalk. Slender parcels use a reduced inset. The export records these classifications in `semantics.vacantLots` and distinguishes the fenced interiors from the surrounding sidewalk.
 
@@ -22,7 +22,7 @@ Parcels that still touch water after the roadway is removed are left as blocked 
 
 The worker adds a 2.6 m walkway to one side of up to two existing river-crossing roads when landings can reach the pedestrian network on both banks. It prioritizes bridges between separate banks and exports their above-water geometry in `semantics.pedestrianBridges`. The river remains a water surface below the walkway. These links use the existing 2D clearance check, including each approach, with no slope model.
 
-Minor traces inside ordinary large parks become 3 m paths after clipping and noding. Small parks get one or two winding 2.1 m paths with up to two branches where the footprint allows. Each path or branch has a seeded 12% chance of ending inside the park. Entrances flare where park paths meet the boundary to reduce pinch points.
+Minor traces inside ordinary large parks become 3 m paths after clipping and noding. Small parks get one or two winding 2.1 m paths with up to two branches where the footprint allows. Each path or branch has a seeded 12% chance of ending inside the park. At mini-park gates the path aims within 25° of the inward boundary normal, then blends back into its winding alignment. The sidewalk connection continues along the same tangent, and the entrance flares to reduce pinch points.
 
 Large and small parks have a public perimeter sidewalk outside a dotted fence. The standard inset is 2.4 m for original parks and 2.25 m for parks converted from vacant lots. Narrow park sections can use a smaller inset. The fence blocks the robot except at gates where internal paths connect to the sidewalk. Crosswalks can land on the perimeter when the road and landing geometry meet the existing crossing rules. Curb ramp metadata records a point and direction at each end. Geometry tolerances include a 2 mm separation between surface layers and a millimeter-precision retry for difficult overlays.
 

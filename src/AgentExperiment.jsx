@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Footprint } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
 import { defaultSettings, MAX_WORLD, MIN_WORLD, PATCH, profiles } from './city/agents/config.js';
 
@@ -44,13 +45,13 @@ function AgentMap({ snapshot, mode, activity, parcel, select }) {
         {!vector && (mode === 'combined' || mode === 'hierarchy' || mode === 'density') && paths(layers.roads, 'agent-', roadNames)}
         {mode === 'progress' && paths(layers.age, 'age-', ageNames)}
         {mode === 'density' && paths(layers.density, 'density-', densityNames)}
-        {mode !== 'hierarchy' && <path className="agent-parcel-edges" d={borders} />}
+        {mode !== 'hierarchy' && <Footprint className="agent-parcel-edges" d={borders} />}
         {activity && paths(layers.recent, 'agent-', { new: 'Changed this tick' })}
       </g>
       {tracts && <TractLand tracts={tracts} mode={mode} />}
       {vector && <VectorRoads vector={vector} mode={mode} activity={activity} tracts={tracts} />}
       {tracts && <TractRoads tracts={tracts} mode={mode} />}
-      {parcel && <path className="selected-parcel" d={parcel.outline} />}
+      {parcel && <Footprint className="selected-parcel" d={parcel.outline} />}
       {activity && (
         <g className="agent-markers">
           {agents.map(agent => (

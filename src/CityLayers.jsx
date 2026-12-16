@@ -1,4 +1,5 @@
 import React from 'react';
+import { Footprint, polygonPath } from './Footprint.jsx';
 import { commercialLabel } from './city/commercial.js';
 
 const vertices = points => points.map(({ x, y }) => x.toFixed(3) + ',' + y.toFixed(3)).join(' ');
@@ -7,9 +8,9 @@ export function Districts({ districts }) {
   return (
     <g className="districts">
       {districts.map(({ id, polygon, use, program }) =>
-        <polygon key={id} className={'district-' + use} points={vertices(polygon)}>
+        <Footprint key={id} className={'district-' + use} d={polygonPath(polygon)}>
           <title>{commercialLabel(program) ?? (use === 'park' ? 'Park' : 'Residential')}</title>
-        </polygon>)}
+        </Footprint>)}
     </g>
   );
 }
@@ -20,7 +21,7 @@ export function SiteFeatures({ features, surfaces }) {
       {features.filter(feature => ['parking', 'access'].includes(feature.kind) === surfaces)
         .map(({ kind, polygon, points, width }, i) =>
           polygon
-            ? <polygon key={i} className={kind} points={vertices(polygon)} />
+            ? <Footprint key={i} className={kind} d={polygonPath(polygon)} />
             : <polyline key={i} className={kind} points={vertices(points)} strokeWidth={width} />)}
     </g>
   );

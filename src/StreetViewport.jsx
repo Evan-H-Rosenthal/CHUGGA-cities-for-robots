@@ -113,7 +113,7 @@ export function MapViewport({ width, height, mode, baseline, children, onSelect 
         <clipPath id={clipId}><rect width={width} height={height} /></clipPath>
       </defs>
       <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
-        <rect className="map" width={width} height={height} />
+        <rect className="map" width={width} height={height} clipPath={'url(#' + clipId + ')'} />
         <g clipPath={'url(#' + clipId + ')'}>
           {children}
         </g>

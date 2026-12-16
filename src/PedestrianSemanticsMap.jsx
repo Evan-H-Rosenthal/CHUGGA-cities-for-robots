@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
+import { Footprint } from './Footprint.jsx';
 
 export const semanticOverlays = [
   ['pedestrian', 'Pedestrian zones'],
@@ -31,11 +32,14 @@ export function geometryPath(geometry) {
   return geometry.type === 'LineString' ? linePath(geometry.coordinates) : '';
 }
 
-function Layer({ name, d }) {
-  return <path className={'semantic-layer semantic-' + name} fillRule="evenodd" d={d} />;
+function Layer({ name, d, outlined }) {
+  const Shape = outlined ? Footprint : 'path';
+  return <Shape className={'semantic-layer semantic-' + name} fillRule="evenodd" d={d} />;
 }
 
 export function CityGroundFeatures({ semantics }) {
+  const fenceClip = useId();
+  const vacantFenceClip = fenceClip + '-vacant';
   const features = useMemo(() => ({
     parks: semantics.parkRegions.map(park => geometryPath(park.geometry)).join(''),
     smallParkPaths: geometryPath(semantics.smallParkSurface),
@@ -43,24 +47,30 @@ export function CityGroundFeatures({ semantics }) {
     fences: semantics.vacantLots.filter(lot => lot.fence).map(lot => geometryPath(lot.fence)).join(''),
     parkSidewalk: geometryPath(semantics.surfaces.parkSidewalk),
     parkFences: geometryPath(semantics.parkFences),
+    parkFenceSurface: geometryPath(semantics.surfaces.parkFence),
     sidewalks: geometryPath(semantics.surfaces.coastalSidewalk),
   }), [semantics]);
   return <g className="mg-ground-features">
     <path className="mg-parks" d={features.parks} fillRule="evenodd" />
-    <path className="mg-small-park-path" d={features.smallParkPaths} fillRule="evenodd" />
+    <Footprint className="mg-small-park-path" d={features.smallParkPaths} />
     <path className="mg-vacant-lot" d={features.vacant} fillRule="evenodd" />
-    <path className="mg-coastal-sidewalk" d={features.sidewalks} fillRule="evenodd" />
+    <Footprint className="mg-coastal-sidewalk" d={features.sidewalks} />
     <path className="mg-park-sidewalk" d={features.parkSidewalk} fillRule="evenodd" />
-    <path className="mg-fence" d={features.fences + features.parkFences} />
+    <clipPath id={vacantFenceClip}><path d={features.vacant} clipRule="evenodd" /></clipPath>
+    <path className="mg-fence mg-vacant-fence" d={features.fences} clipPath={'url(#' + vacantFenceClip + ')'} />
+    <clipPath id={fenceClip}><path d={features.parkFenceSurface} clipRule="evenodd" /></clipPath>
+    <path className="mg-fence" d={features.parkFences} clipPath={'url(#' + fenceClip + ')'} />
   </g>;
 }
 
 export function PedestrianOverlays({ semantics, overlays }) {
+  const curbClip = useId();
   const paths = useMemo(() => {
     const { surfaces, curbs, connectivity, crossings, parkPathComponents, pedestrianBridges } = semantics;
     const polygons = records => records.map(item => geometryPath(item.geometry)).join('');
     return {
       pedestrian: geometryPath(surfaces.pedestrian), curbs: curbs.map(geometryPath).join(''),
+      pavement: geometryPath(surfaces.road) + geometryPath(surfaces.crossing),
       coastalSidewalks: geometryPath(surfaces.coastalSidewalk),
       parkSidewalk: geometryPath(surfaces.parkSidewalk),
       parkPaths: geometryPath(surfaces.parkPath),
@@ -77,8 +87,9 @@ export function PedestrianOverlays({ semantics, overlays }) {
       <Layer name="pedestrian" d={paths.pedestrian} />
       <Layer name="coastalSidewalk" d={paths.coastalSidewalks} />
       <Layer name="parkSidewalk" d={paths.parkSidewalk} />
-      <Layer name="curb" d={paths.curbs} />
-      <Layer name="bridge" d={paths.bridges} />
+      <clipPath id={curbClip}><path d={paths.pavement} clipRule="evenodd" /></clipPath>
+      <path className="semantic-layer semantic-curb" d={paths.curbs} clipPath={'url(#' + curbClip + ')'} />
+      <Layer outlined name="bridge" d={paths.bridges} />
     </>}
     {overlays.parkAccess && <>
       <Layer name="parkPath" d={paths.parkPaths} />
@@ -89,16 +100,16 @@ export function PedestrianOverlays({ semantics, overlays }) {
       <Layer name="isolated" d={paths.isolated} />
     </>}
     {overlays.crossings && <>
-      <Layer name="crossing" d={paths.crossings} />
-      <Layer name="failed" d={paths.failed} />
+      <Layer outlined name="crossing" d={paths.crossings} />
+      <Layer outlined name="failed" d={paths.failed} />
     </>}
     {overlays.plazas && semantics.plazaCandidates.map(({ id, area, geometry, streetSidewalk, robotAccessible, waitingPoint }) =>
       <g key={id}>
         <Layer name="plazaSidewalk" d={geometryPath(streetSidewalk)} />
-        <path className={'semantic-layer semantic-' + (robotAccessible ? 'plaza' : 'plazaUnlinked')}
-          fillRule="evenodd" d={geometryPath(geometry)}>
+        <Footprint className={'semantic-layer semantic-' + (robotAccessible ? 'plaza' : 'plazaUnlinked')}
+          d={geometryPath(geometry)}>
           <title>Candidate {id} · {Math.round(area)} m²{robotAccessible ? '' : ' · no verified sidewalk access'}</title>
-        </path>
+        </Footprint>
         {waitingPoint &&
           <circle className="semantic-plazaWait" cx={waitingPoint[0]} cy={waitingPoint[1]} r="1.15">
             <title>Possible waiting point for candidate {id}</title>
