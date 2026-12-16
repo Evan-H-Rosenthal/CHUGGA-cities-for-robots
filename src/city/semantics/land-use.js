@@ -1,5 +1,4 @@
 
-import { seededRandom } from '../../streets/geometry.js';
 import { cleanArea, intersection, lines, polygons, spatialIndex, streetBuffer, subtract, union, write, xy } from './geometry.js';
 
 export const vacantParkArea = 750;
@@ -33,13 +32,11 @@ export function insetLot(shape, setback) {
   return cleanArea(shape.buffer(-halfDepth));
 }
 
-export function classifyVacantLots(blocks, buildings, exclusions, seed, waterfront) {
+export function classifyVacantLots(blocks, buildings, exclusions, waterfront) {
   const findBuildings = spatialIndex(polygons(buildings));
   const findExclusions = spatialIndex(polygons(exclusions));
   const findWaterfront = spatialIndex(polygons(waterfront));
-  const random = seededRandom(seed + ':plazas');
   const lots = [];
-  const plazaCandidates = [];
   for (const { shape, index } of blocks) {
     if (findBuildings(shape).some(building =>
       intersection(shape, building).getArea() > 1)) continue;
@@ -49,20 +46,9 @@ export function classifyVacantLots(blocks, buildings, exclusions, seed, waterfro
       if (findWaterfront(land).some(bank => intersection(land, bank).getArea() > 0.0001)) continue;
       const category = land.getArea() >= vacantParkArea ? 'park' : 'vacant';
       const interior = insetLot(land, 2.25);
-      const lot = { id: lots.length + 1, blockIndex: index, category, land, interior };
-      lots.push(lot);
-      // A plaza needs a useful interior rather than a long, thin remnant.
-      if (category === 'vacant' && land.getArea() >= 80 && interior.getArea() >= 35 &&
-          interior.getArea() / land.getArea() >= 0.25) {
-        plazaCandidates.push({ lot, score: random() });
-      }
+      lots.push({ id: lots.length + 1, blockIndex: index, category, land, interior });
     }
   }
-
-  const plazaCount = Math.round(lots.filter(lot => lot.category === 'vacant').length * 0.1);
-  plazaCandidates.sort((a, b) => a.score - b.score).slice(0, plazaCount)
-    .forEach(({ lot }) => { lot.category = 'plaza'; });
-
   return lots;
 }
 
@@ -75,7 +61,6 @@ export function lotFeatures(lots) {
         .map(ring => ring.getCoordinates().map(xy)) },
     } : {}),
     ...(category === 'park' && !interior.isEmpty() ? { park: write(interior) } : {}),
-    ...(category === 'plaza' ? { labelPoint: xy(land.getInteriorPoint().getCoordinate()) } : {}),
   }));
 }
 

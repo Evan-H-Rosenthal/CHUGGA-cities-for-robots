@@ -139,7 +139,7 @@ test('up to two existing bridges connect both riverbanks with robot clearance', 
   assert.deepEqual(disconnected.pedestrianBridges, []);
 });
 
-test('vacant lots keep a public sidewalk, with the largest converted to parks', () => {
+test('building-less lots are fenced or converted to parks and retain public sidewalks', () => {
   const city = {
     width: 190, height: 100, seed: 'lots',
     blockInset: 0,
@@ -153,10 +153,9 @@ test('vacant lots keep a public sidewalk, with the largest converted to parks', 
   const model = derivePedestrianGeometry(city);
   const result = buildPedestrianSemantics(model);
   const vacant = result.vacantLots.filter(lot => lot.use === 'vacant');
-  const [plaza] = result.vacantLots.filter(lot => lot.use === 'plaza');
   const [park] = result.vacantLots.filter(lot => lot.use === 'park');
-  assert.equal(vacant.length, 5);
-  assert.equal(plaza.blockIndex < 6, true);
+  assert.deepEqual(vacant.map(lot => lot.blockIndex), [0, 1, 2, 3, 4, 5]);
+  assert.equal(result.vacantLots.length, 7);
   assert.equal(park.blockIndex, 6);
   assert(!result.vacantLots.some(lot => lot.blockIndex === 7), 'built blocks retain their original use');
   assert.equal(result.areas.building, 50);
@@ -168,7 +167,6 @@ test('vacant lots keep a public sidewalk, with the largest converted to parks', 
     const x = interior.getInteriorPoint().getX();
     assert(model.pedestrian.covers(reader.read({ type: 'Point', coordinates: [x, 34] })));
   }
-  assert(model.traversable.covers(reader.read({ type: 'Point', coordinates: plaza.labelPoint })));
   assert(reader.read(park.park).getArea() > 750);
   assert(result.areas.parkPath > 0);
   assert.deepEqual(result.validation.overlappingSurfaces, []);

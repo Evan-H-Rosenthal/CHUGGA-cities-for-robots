@@ -36,7 +36,6 @@ export function CityGroundFeatures({ semantics }) {
   const features = useMemo(() => ({
     parks: semantics.parkRegions.map(park => geometryPath(park.geometry)).join(''),
     smallParkPaths: geometryPath(semantics.smallParkSurface),
-    plazas: semantics.vacantLots.filter(lot => lot.use === 'plaza'),
     vacant: geometryPath(semantics.surfaces.fencedLot),
     fences: semantics.vacantLots.filter(lot => lot.fence).map(lot => geometryPath(lot.fence)).join(''),
     parkSidewalk: geometryPath(semantics.surfaces.parkSidewalk),
@@ -50,8 +49,6 @@ export function CityGroundFeatures({ semantics }) {
     <path className="mg-coastal-sidewalk" d={features.sidewalks} fillRule="evenodd" />
     <path className="mg-park-sidewalk" d={features.parkSidewalk} fillRule="evenodd" />
     <path className="mg-fence" d={features.fences + features.parkFences} />
-    {features.plazas.map(({ id, labelPoint: [x, y] }) =>
-      <text className="mg-plaza-label" key={id} x={x} y={y}>Plaza</text>)}
   </g>;
 }
 

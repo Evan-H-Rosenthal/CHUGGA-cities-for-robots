@@ -103,7 +103,7 @@ export function derivePedestrianGeometry(city) {
   ]), union([buildings, parkOutline]), 0);
   const originalReserve = masked(parkOutline, union([water, buildings, road, shoreBand, waterfront]));
   const lots = classifyVacantLots(blockRecords, buildings,
-    union([water, buildings, pavement, parkOutline, shoreBand]), city.seed, waterfront);
+    union([water, buildings, pavement, parkOutline, shoreBand]), waterfront);
   const convertedParks = lots.filter(lot => lot.category === 'park');
   const convertedPark = cleanArea(union(convertedParks.map(lot => lot.interior)));
   const fenced = cleanArea(union(lots.filter(lot => lot.category === 'vacant').map(lot => lot.interior)));
