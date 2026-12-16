@@ -344,7 +344,7 @@ form > label:first-child select { width: 100%; }
 .semantic-entrance { --semantic-color: #d46b37; fill: var(--semantic-color); stroke: var(--semantic-color); }
 .semantic-plaza { --semantic-color: #9f59c7; --semantic-opacity: 0.38; stroke: #723d93; stroke-width: 0.55; }
 .semantic-plazaUnlinked { --semantic-color: #907894; --semantic-opacity: 0.28; stroke: #6f5975; stroke-width: 0.55; stroke-dasharray: 2 1.4; }
-.semantic-plazaPerimeter { --semantic-color: #379984; --semantic-opacity: 0.42; }
+.semantic-plazaSidewalk { --semantic-color: #379984; --semantic-opacity: 0.42; }
 .semantic-plazaWait { --semantic-color: #572674; fill: var(--semantic-color); stroke: #fff; stroke-width: 0.3; }
 .semantic-ramp { --semantic-color: #773d23; fill: var(--semantic-color); }
 .semantic-failed { --semantic-color: #bd4b64; fill: var(--semantic-color); stroke: #8d3045; stroke-width: 0.32; }

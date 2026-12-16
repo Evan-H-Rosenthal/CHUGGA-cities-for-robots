@@ -13,8 +13,8 @@ const legend = {
   robot: [['reachable', 'Largest robot-connected area'], ['isolated', 'Other clear areas']],
   crossings: [['crossing', 'Crossing with clearance'], ['failed', 'Crossing without clearance']],
   parkAccess: [['parkPath', 'Park path'], ['parkUnlinked', 'Path without robot access'], ['entrance', 'Park entrance']],
-  plazas: [['plaza', 'Plaza or greenspace candidate'], ['plazaPerimeter', 'Perimeter sidewalk'],
-    ['plazaUnlinked', 'No verified robot-clear loop'], ['plazaWait', 'Possible waiting point']],
+  plazas: [['plaza', 'Plaza or greenspace candidate'], ['plazaSidewalk', 'Street-facing sidewalk'],
+    ['plazaUnlinked', 'No verified sidewalk access'], ['plazaWait', 'Possible waiting point']],
   ramps: [['ramp', 'Ramp location']],
 };
 
@@ -92,12 +92,12 @@ export function PedestrianOverlays({ semantics, overlays }) {
       <Layer name="crossing" d={paths.crossings} />
       <Layer name="failed" d={paths.failed} />
     </>}
-    {overlays.plazas && semantics.plazaCandidates.map(({ id, area, geometry, perimeter, perimeterAccessible, waitingPoint }) =>
+    {overlays.plazas && semantics.plazaCandidates.map(({ id, area, geometry, streetSidewalk, robotAccessible, waitingPoint }) =>
       <g key={id}>
-        {perimeterAccessible && <Layer name="plazaPerimeter" d={geometryPath(perimeter)} />}
-        <path className={'semantic-layer semantic-' + (perimeterAccessible ? 'plaza' : 'plazaUnlinked')}
+        <Layer name="plazaSidewalk" d={geometryPath(streetSidewalk)} />
+        <path className={'semantic-layer semantic-' + (robotAccessible ? 'plaza' : 'plazaUnlinked')}
           fillRule="evenodd" d={geometryPath(geometry)}>
-          <title>Candidate {id} · {Math.round(area)} m²{perimeterAccessible ? '' : ' · no verified robot-clear sidewalk loop'}</title>
+          <title>Candidate {id} · {Math.round(area)} m²{robotAccessible ? '' : ' · no verified sidewalk access'}</title>
         </path>
         {waitingPoint &&
           <circle className="semantic-plazaWait" cx={waitingPoint[0]} cy={waitingPoint[1]} r="1.15">
@@ -134,7 +134,7 @@ export function PedestrianDiagnostics({ semantics, overlays }) {
       {(overlays.robot || overlays.pedestrian) && pedestrianBridges.length > 0 &&
         <span>{accessible(pedestrianBridges)}/{pedestrianBridges.length} pedestrian bridges with clearance</span>}
       {overlays.crossings && <span>{accessible(crossings)}/{crossings.length} crossings with clearance</span>}
-      {overlays.plazas && <span>{semantics.plazaCandidates.filter(candidate => candidate.perimeterAccessible).length}/{semantics.plazaCandidates.length} candidates with robot-clear perimeter sidewalks</span>}
+      {overlays.plazas && <span>{semantics.plazaCandidates.filter(candidate => candidate.streetSidewalkAccessible).length}/{semantics.plazaCandidates.length} candidates with robot-clear street frontage</span>}
       {overlays.parkAccess && <span>{accessible(parkEntrances)}/{parkEntrances.length} entrances with clearance</span>}
     </div>
     <details className="agent-settings">

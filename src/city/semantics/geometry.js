@@ -31,6 +31,7 @@ export function polygon(points, holes = []) {
 export const streetBuffer = (shape, radius) => shape.buffer(radius, 8, jsts.operation.buffer.BufferParameters.CAP_FLAT);
 
 const angularParams = new jsts.operation.buffer.BufferParameters();
+angularParams.setEndCapStyle(jsts.operation.buffer.BufferParameters.CAP_SQUARE);
 angularParams.setJoinStyle(jsts.operation.buffer.BufferParameters.JOIN_MITRE);
 angularParams.setMitreLimit(3);
 export const angularBuffer = (shape, distance) =>

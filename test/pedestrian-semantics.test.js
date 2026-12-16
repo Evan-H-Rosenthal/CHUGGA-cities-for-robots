@@ -105,15 +105,15 @@ test('clearance splits a geometrically connected block at a narrow passage', () 
   assert.equal(standard.connectivity.robotComponents.length, 2);
 });
 
-test('angular plaza candidates leave a robot-clear sidewalk loop without a crosswalk', () => {
+test('plaza candidates meet building walls and leave a sidewalk along the street', () => {
   const city = cityFixture();
   city.parks.large = [];
   city.roads = { major: city.roads.major };
   city.buildings = [
     rect(24, 0, 34, 46.4),
-    rect(54, 4, 96, 44),
-    rect(4, 54, 44, 96),
-    rect(54, 54, 96, 96),
+    rect(53, 3, 97, 45),
+    rect(3, 53, 47, 97),
+    rect(53, 53, 97, 97),
   ];
   const model = derivePedestrianGeometry(city);
   const normal = buildPedestrianSemantics(model);
@@ -121,17 +121,22 @@ test('angular plaza candidates leave a robot-clear sidewalk loop without a cross
   const at = (x, y) => reader.read({ type: 'Point', coordinates: [x, y] });
   const court = normal.plazaCandidates.find(candidate => reader.read(candidate.geometry).covers(at(12, 25)));
   assert.deepEqual(normal.crossings, []);
-  assert(court?.robotAccessible && court.perimeterAccessible);
+  assert(court?.robotAccessible && court.streetSidewalkAccessible);
   const interior = reader.read(court.geometry);
-  const perimeter = reader.read(court.perimeter);
+  const sidewalk = reader.read(court.streetSidewalk);
   assert(interior.covers(at(...court.waitingPoint)));
-  assert(interior.intersection(perimeter).getArea() < 0.0001);
-  assert(model.pedestrian.covers(perimeter));
+  assert(interior.covers(at(23.99, 25)), 'the candidate reaches the building to millimeter precision');
+  assert(interior.covers(at(0.01, 25)), 'the side away from the street has no setback');
+  assert(sidewalk.covers(at(12, 47)));
+  assert(!sidewalk.covers(at(23.99, 25)));
+  assert(sidewalk.getEnvelopeInternal().getMinY() > 45.7);
+  assert(interior.intersection(sidewalk).getArea() < 0.0001);
+  assert(model.pedestrian.covers(sidewalk));
   const corners = court.geometry.coordinates[0];
   assert(corners.slice(1).every(([x, y], i) =>
     Math.abs(x - corners[i][0]) < 1e-7 || Math.abs(y - corners[i][1]) < 1e-7));
   assert(normal.plazaCandidates.every(candidate => candidate.blockIndex === 0), 'narrow building setbacks stay sidewalks');
-  assert(!wide.plazaCandidates.find(({ id }) => id === court.id).perimeterAccessible);
+  assert(!wide.plazaCandidates.find(({ id }) => id === court.id).streetSidewalkAccessible);
   assert.deepEqual(wide.surfaces, normal.surfaces);
 });
 
