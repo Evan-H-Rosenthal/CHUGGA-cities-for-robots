@@ -10,6 +10,7 @@ import {
   classifyVacantLots, coastalSidewalks, coastalSidewalkWidth, insetLot, lotFeatures, shorelineSetback, vacantParkArea, waterfrontParcels,
 } from './land-use.js';
 import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
+import { planBuildingEntrances } from './buildings.js';
 import { findPlazaCandidates } from './plazas.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
 
@@ -75,7 +76,8 @@ export function derivePedestrianGeometry(city) {
   const smallParks = readAreas(city.parks.small, 'small parks');
   const originalParks = [...largeParks, ...smallParks];
   const originalOutline = cleanArea(union(originalParks.map(({ shape }) => shape)));
-  const buildings = masked(regions(city.buildings, 'buildings', city.buildingHoles), water);
+  const buildingRecords = readAreas(city.buildings, 'buildings', 0, city.buildingHoles);
+  const buildings = masked(cleanArea(union(buildingRecords.map(({ shape }) => shape))), water);
   const shorePoints = cleanPoints(city.water.coastline ?? []);
   // The detailed shoreline is rendered with more noise than the roadway and sea edge.
   // Preserve its setback on the shore side without allowing that noise to mark inland lots.
@@ -154,6 +156,7 @@ export function derivePedestrianGeometry(city) {
   const curbs = edges(road.getBoundary()).flatMap(edge => findPedestrian(edge)
     .flatMap(surface => lines(intersection(edge, surface))).filter(curb => curb.getLength() > 0.01));
   const plazaCandidates = findPlazaCandidates(blockRecords, buildings, surfaces.pedestrian, curbs);
+  const buildingPlans = planBuildingEntrances(buildingRecords, blockRecords, pedestrian, curbs, plazaCandidates, city.seed);
   const validation = { inputPolygonIssues, ...validateSurfaces(surfaces) };
   // Use the checked transition strips in the clearance graph to carry each
   // crossing through the curbs into both of its existing landing surfaces.
@@ -173,7 +176,7 @@ export function derivePedestrianGeometry(city) {
   const classified = Object.values(areas).reduce((total, area) => total + area, 0);
   return {
     pedestrian, paths, pathParts: polygons(paths), crossingLinks: crossings, entrances: entrancesOnLand, bridges, traversable,
-    plazaCandidates,
+    plazaCandidates, buildingPlans, curbs,
     geometry: {
       schema: 1, units: 'meters', width: city.width, height: city.height, seed: city.seed,
       surfaces: Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, write(shape)])),

@@ -7,6 +7,8 @@ export const semanticOverlays = [
   ['robot', 'Robot clearance'],
   ['parkAccess', 'Park access'],
   ['plazas', 'Plaza candidates'],
+  ['buildingUse', 'Building uses'],
+  ['buildingAccess', 'Building entrances'],
 ];
 
 const legend = {
@@ -16,6 +18,10 @@ const legend = {
   parkAccess: [['parkPath', 'Park path'], ['parkUnlinked', 'Path without robot access'], ['entrance', 'Park entrance']],
   plazas: [['plaza', 'Plaza or greenspace candidate'], ['plazaSidewalk', 'Street-facing sidewalk'],
     ['plazaUnlinked', 'No verified sidewalk access'], ['plazaWait', 'Possible waiting point']],
+  buildingUse: [['zoneResidential', 'Residential'], ['zoneOffice', 'Office'], ['zoneMixed', 'Shop + residential']],
+  buildingAccess: [['doorResidential', 'Residential entrance'], ['doorOffice', 'Office entrance'],
+    ['doorCommercial', 'Shop entrance'], ['doorShared', 'Shared entrance'], ['deliveryPoint', 'Robot delivery point'],
+    ['noBuildingAccess', 'No public entrance found']],
   ramps: [['ramp', 'Ramp location']],
 };
 
@@ -63,6 +69,37 @@ export function CityGroundFeatures({ semantics }) {
   </g>;
 }
 
+const zoneStyles = { residential: 'zoneResidential', office: 'zoneOffice', 'mixed-use': 'zoneMixed' };
+const doorStyles = { residential: 'doorResidential', office: 'doorOffice', commercial: 'doorCommercial' };
+
+function BuildingOverlays({ buildings, overlays }) {
+  const paths = useMemo(() => {
+    const zones = { zoneResidential: '', zoneOffice: '', zoneMixed: '' };
+    const doors = { doorResidential: '', doorOffice: '', doorCommercial: '', doorShared: '' };
+    let unavailable = '', deliveryPoints = '';
+    for (const building of buildings) {
+      const outline = geometryPath(building.geometry);
+      zones[zoneStyles[building.use]] += outline;
+      if (!building.entrances.length) unavailable += outline;
+      for (const entrance of building.entrances) {
+        const style = entrance.serves.length > 1 ? 'doorShared' : doorStyles[entrance.serves[0]];
+        doors[style] += linePath(entrance.door);
+        if (entrance.deliveryPoint) deliveryPoints += linePath([entrance.deliveryPoint]) + 'h0.001';
+      }
+    }
+    return { zones, doors, unavailable, deliveryPoints };
+  }, [buildings]);
+
+  return <>
+    {overlays.buildingUse && Object.entries(paths.zones).map(([name, d]) => <Layer key={name} name={name} d={d} />)}
+    {overlays.buildingAccess && <>
+      <Footprint className="semantic-noBuildingAccess" d={paths.unavailable} />
+      {Object.entries(paths.doors).map(([name, d]) => <path key={name} className={'semantic-door semantic-' + name} d={d} />)}
+      <path className="semantic-deliveryPoint" d={paths.deliveryPoints} />
+    </>}
+  </>;
+}
+
 export function PedestrianOverlays({ semantics, overlays }) {
   const curbClip = useId();
   const paths = useMemo(() => {
@@ -83,6 +120,7 @@ export function PedestrianOverlays({ semantics, overlays }) {
     };
   }, [semantics]);
   return <g className="mg-semantic-overlays">
+    {(overlays.buildingUse || overlays.buildingAccess) && <BuildingOverlays buildings={semantics.buildings} overlays={overlays} />}
     {overlays.pedestrian && <>
       <Layer name="pedestrian" d={paths.pedestrian} />
       <Layer name="coastalSidewalk" d={paths.coastalSidewalks} />
@@ -146,6 +184,10 @@ export function PedestrianDiagnostics({ semantics, overlays }) {
         <span>{accessible(pedestrianBridges)}/{pedestrianBridges.length} pedestrian bridges with clearance</span>}
       {overlays.crossings && <span>{accessible(crossings)}/{crossings.length} crossings with clearance</span>}
       {overlays.plazas && <span>{semantics.plazaCandidates.filter(candidate => candidate.streetSidewalkAccessible).length}/{semantics.plazaCandidates.length} candidates with robot-clear street frontage</span>}
+      {overlays.buildingAccess && <>
+        <span>{semantics.buildings.filter(building => building.entrances.length).length}/{semantics.buildings.length} buildings with public entrances</span>
+        <span>{accessible(semantics.buildings.flatMap(building => building.entrances))} robot delivery points</span>
+      </>}
       {overlays.parkAccess && <span>{accessible(parkEntrances)}/{parkEntrances.length} entrances with clearance</span>}
     </div>
     <details className="agent-settings">

@@ -140,6 +140,71 @@ test('plaza candidates meet building walls and leave a sidewalk along the street
   assert.deepEqual(wide.surfaces, normal.surfaces);
 });
 
+test('building zoning assigns separate mixed-use doors and keeps enclosed footprints', () => {
+  const city = {
+    width: 160, height: 110, seed: 'entrances', blockInset: 0,
+    roads: { major: [coords([0, 10], [160, 10])] },
+    parks: { large: [], small: [] },
+    blocks: [rect(0, 10, 160, 110)],
+    buildings: [rect(8, 17, 48, 54), rect(60, 17, 80, 41), rect(91, 14, 101, 24),
+      rect(116, 45, 122, 51), rect(114, 43, 124, 45), rect(114, 51, 124, 53),
+      rect(114, 45, 116, 51), rect(122, 45, 124, 51)],
+    water: { sea: [], river: [] },
+  };
+  const source = structuredClone(city);
+  const model = derivePedestrianGeometry(city);
+  const result = buildPedestrianSemantics(model);
+  const [large, mixed, small, enclosed] = result.buildings;
+  assert.deepEqual(city, source);
+  assert.deepEqual(result.buildings, buildPedestrianSemantics(derivePedestrianGeometry(city)).buildings);
+  assert.equal(result.buildings.length, city.buildings.length);
+  assert.equal(large.use, 'residential');
+  assert.equal(large.entrances.length, 2);
+  assert(large.entrances.every(entrance => entrance.serves.join() === 'residential'));
+  assert.equal(mixed.use, 'mixed-use');
+  assert.equal(mixed.groundFloorUse, 'commercial');
+  assert.equal(mixed.upperFloorUse, 'residential');
+  assert.deepEqual(mixed.entrances.map(entrance => entrance.serves), [['commercial'], ['residential']]);
+  assert.notDeepEqual(mixed.entrances[0].threshold, mixed.entrances[1].threshold);
+  assert.equal(small.entrances.length, 1);
+  assert.equal(enclosed.accessStatus, 'no-public-entrance');
+  assert.deepEqual(enclosed.entrances, []);
+  assert(result.buildings.some(building => building.entrances.some(entrance => entrance.access === 'plaza')));
+
+  const at = coordinates => reader.read({ type: 'Point', coordinates });
+  for (const building of result.buildings) {
+    const facade = reader.read(building.geometry).getBoundary();
+    for (const entrance of building.entrances) {
+      assert(facade.distance(at(entrance.threshold)) < 1e-7);
+      if (!entrance.robotAccessible) continue;
+      assert(model.pedestrian.covers(at(entrance.deliveryPoint)));
+      const component = result.connectivity.robotComponents.find(({ id }) => id === entrance.robotComponent);
+      assert(reader.read(component.geometry).covers(at(entrance.deliveryPoint)));
+    }
+  }
+  const wide = buildPedestrianSemantics(model, { width: 3, length: 3, margin: 0.2 });
+  assert.deepEqual(wide.surfaces, result.surfaces);
+  assert.deepEqual(wide.buildings[2].entrances[0].threshold, small.entrances[0].threshold);
+  assert.equal(wide.buildings[2].entrances[0].deliveryPoint, null);
+});
+
+test('a public courtyard door needs a robot-clear connection back to the sidewalk', () => {
+  const city = {
+    width: 60, height: 80, seed: 'courtyard', blockInset: 0,
+    roads: { major: [coords([0, 10], [60, 10])] },
+    parks: { large: [], small: [] },
+    blocks: [rect(0, 10, 60, 80)],
+    buildings: [rect(0, 25, 29.6, 27), rect(30.4, 25, 60, 27), rect(20, 55, 30, 65)],
+    water: { sea: [], river: [] },
+  };
+  const model = derivePedestrianGeometry(city);
+  const standard = buildPedestrianSemantics(model).buildings[2];
+  const compact = buildPedestrianSemantics(model, { width: 0.3, length: 0.3, margin: 0.05 }).buildings[2];
+  assert.equal(standard.accessStatus, 'public-entrance');
+  assert(standard.entrances.every(entrance => entrance.deliveryPoint === null));
+  assert(compact.entrances.some(entrance => entrance.robotAccessible));
+});
+
 test('up to two existing bridges connect both riverbanks with robot clearance', () => {
   const city = {
     width: 120, height: 120, seed: 'river',

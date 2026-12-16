@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Footprint } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
 import { CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays } from './PedestrianSemanticsMap.jsx';
+import { contains } from './city/urban/geometry.js';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
 
 const primary = [
@@ -33,7 +34,7 @@ function SettingField({ field, settings, onChange, label = field.label }) {
     </label>;
 }
 
-function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics }) {
+function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSelect }) {
   const minorMask = useId();
   const minorExclusion = useMemo(() =>
     semantics ? geometryPath(semantics.minorRoadExclusion) : '', [semantics]);
@@ -56,7 +57,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics }) {
     };
   }, [city]);
   const mask = minorExclusion ? 'url(#' + minorMask + ')' : undefined;
-  return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline>
+  return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline onSelect={onSelect}>
     {mask && <defs>
       <mask id={minorMask} maskUnits="userSpaceOnUse" x="0" y="0" width={city.width} height={city.height}>
         <rect width={city.width} height={city.height} fill="white" />
@@ -93,6 +94,7 @@ export default function MapGeneratorExperiment({ seed }) {
   const [semanticBusy, setSemanticBusy] = useState(true);
   const [semanticError, setSemanticError] = useState('');
   const [overlays, setOverlays] = useState({});
+  const [buildingId, setBuildingId] = useState(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const worker = useRef(null);
@@ -103,6 +105,7 @@ export default function MapGeneratorExperiment({ seed }) {
 
   function generate(settings) {
     const appliedSeed = seed.trim() ? seed : String(crypto.getRandomValues(new Uint32Array(1))[0]);
+    setBuildingId(null);
     setBusy(true);
     setError('');
     semanticWorker.current?.terminate();
@@ -171,6 +174,18 @@ export default function MapGeneratorExperiment({ seed }) {
     semanticWorker.current.postMessage({ robot });
   }
 
+  const inspectBuildings = semantics && (overlays.buildingUse || overlays.buildingAccess);
+  const selectedBuilding = inspectBuildings && semantics.buildings.find(building => building.id === buildingId);
+
+  function selectBuilding(at) {
+    const inRing = ring => contains(ring.map(([x, y]) => ({ x, y })), at);
+    const found = semantics.buildings.find(({ geometry }) => {
+      const [shell, ...holes] = geometry.coordinates;
+      return inRing(shell) && !holes.some(inRing);
+    });
+    setBuildingId(found?.id ?? null);
+  }
+
   const showingDiagnostics = overlays.ramps || semanticOverlays.some(([key]) => overlays[key]);
   const fields = groups.flatMap(group => group.fields);
   const update = (key, value) => setDraft(current => ({ ...current, [key]: value }));
@@ -233,12 +248,22 @@ export default function MapGeneratorExperiment({ seed }) {
       </div>
       <div className="agent-map-shell">
         {error && <p role="alert">{error}</p>}
-        {city && <MapGeneratorMap city={city} overlays={overlays} semantics={semantics} showingDiagnostics={showingDiagnostics} />}
+        {city && <MapGeneratorMap city={city} overlays={overlays} semantics={semantics} showingDiagnostics={showingDiagnostics}
+          onSelect={inspectBuildings ? selectBuilding : undefined} />}
       </div>
       <footer className="agent-status">
         {busy && <div role="status">Generating MapGenerator geometry…</div>}
         {!busy && semanticBusy && <div role="status">Computing pedestrian surfaces…</div>}
         {semanticError && <div role="alert">Pedestrian geometry failed. {semanticError}</div>}
+        {selectedBuilding && <section className="agent-settings" aria-label="Selected building">
+          <strong>Building {selectedBuilding.id} · {selectedBuilding.use} · {Math.round(selectedBuilding.area).toLocaleString()} m²</strong>
+          {selectedBuilding.use === 'mixed-use' && <div>Shop at ground level · residential above</div>}
+          {selectedBuilding.entrances.length ? <ul>
+            {selectedBuilding.entrances.map(entrance => <li key={entrance.id}>
+              {entrance.serves.join(' + ')} · {entrance.access} access · {entrance.robotAccessible ? 'robot delivery point' : 'insufficient robot clearance'}
+            </li>)}
+          </ul> : <div>No public entrance found</div>}
+        </section>}
         {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
         <div className="agent-metrics">
           {city && <>

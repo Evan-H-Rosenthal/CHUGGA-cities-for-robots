@@ -1,6 +1,7 @@
 
 import { containsPoint, edges, line, point, polygons, spatialIndex, write } from './geometry.js';
 
+import { describeBuildingEntrances } from './buildings.js';
 import { describePlazaCandidates } from './plazas.js';
 import { robotDefaults, validRobot } from './robot.js';
 
@@ -86,6 +87,7 @@ export function evaluateClearance(model, robot = robotDefaults) {
   return {
     robot: { ...robot, requiredClearanceMeters: 2 * radius },
     crossings, pedestrianBridges, parkEntrances, parkPathComponents: pathEntries,
+    buildings: describeBuildingEntrances(model.buildingPlans, model.curbs, radius, findClear),
     plazaCandidates: describePlazaCandidates(model.plazaCandidates, radius),
     connectivity: {
       rawComponents: raw.map((shape, i) => ({ id: i + 1, area: shape.getArea() })),
