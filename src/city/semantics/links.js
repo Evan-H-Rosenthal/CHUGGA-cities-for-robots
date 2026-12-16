@@ -202,5 +202,5 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds) {
       }
     }
   }
-  return { crossings, junctions: junctions.length, candidateLegs };
+  return { crossings, junctions: junctions.length, junctionPoints: junctions.map(({ at }) => at), candidateLegs };
 }

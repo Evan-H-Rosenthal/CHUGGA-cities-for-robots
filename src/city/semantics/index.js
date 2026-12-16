@@ -10,6 +10,7 @@ import {
   classifyVacantLots, coastalSidewalks, coastalSidewalkWidth, insetLot, lotFeatures, shorelineSetback, vacantParkArea, waterfrontParcels,
 } from './land-use.js';
 import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
+import { placeStreetFurniture, writeFurniture } from './furniture.js';
 import { planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
@@ -193,7 +194,7 @@ export function derivePedestrianGeometry(city) {
   const plaza = cleanArea(union(plazaCandidates.filter(space => space.use === 'plaza').map(space => space.shape)));
   const pedestrian = cleanArea(union([masked(resolved.pedestrian, greenMask, 0), plaza]));
   const blocked = union([obstacles, parkFence, greenspace]);
-  const { crossings: proposedCrossings, junctions, candidateLegs } =
+  const { crossings: proposedCrossings, junctions, junctionPoints, candidateLegs } =
     roadCrossings(city.roads, road, pedestrian, paths, bounds);
   const findBlocked = spatialIndex(polygons(blocked));
   const crossesBlockedGround = shape =>
@@ -207,7 +208,6 @@ export function derivePedestrianGeometry(city) {
     parkFence,
     fencedLot: fenced, waterfront, shoreline, building: remainingBuildings, water,
   };
-  const validation = { inputPolygonIssues, ...validateSurfaces(surfaces) };
   // Use the checked transition strips in the clearance graph to carry each
   // crossing through the curbs into both of its existing landing surfaces.
   const entrancesOnLand = entrances.map(entrance => ({
@@ -220,7 +220,17 @@ export function derivePedestrianGeometry(city) {
     ...entrancesOnLand.map(({ transition }) => transition)]));
   const bridges = pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings,
     grass: union([surfaces.parkGrass, fenced, parkFence, shoreBand, greenspace]), pavement, walking });
-  const traversable = cleanArea(union([walking, plaza, ...bridges.map(({ shape }) => shape)]));
+  const furniture = placeStreetFurniture({
+    seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
+    junctions: junctionPoints, majorRoads: [...roadLines.main, ...roadLines.major],
+    crossings, buildings: buildingPlans, entrances: entrancesOnLand, bridges,
+  });
+  const furnitureGround = cleanArea(union(furniture.map(({ shape }) => shape)));
+  surfaces.streetFurniture = furnitureGround;
+  surfaces.pedestrian = masked(surfaces.pedestrian, furnitureGround, 0);
+  surfaces.coastalSidewalk = masked(surfaces.coastalSidewalk, furnitureGround, 0);
+  const validation = { inputPolygonIssues, ...validateSurfaces(surfaces) };
+  const traversable = masked(union([walking, plaza, ...bridges.map(({ shape }) => shape)]), furnitureGround, 0.003);
   const parkRegions = polygons(reserve);
   const areas = Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, shape.getArea()]));
   const classified = Object.values(areas).reduce((total, area) => total + area, 0);
@@ -230,7 +240,7 @@ export function derivePedestrianGeometry(city) {
     geometry: {
       schema: 1, units: 'meters', width: city.width, height: city.height, seed: city.seed,
       surfaces: Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, write(shape)])),
-      removedBuildingCount: replacements.length,
+      removedBuildingCount: replacements.length, streetFurniture: writeFurniture(furniture),
       vacantLots: lotFeatures(lots), vacantParkArea, coastalSidewalkWidth, shorelineSetback,
       parkSidewalkWidth, parkFences,
       minorRoadExclusion: write(cleanArea(union([smallReserve, ring, waterfront]))),

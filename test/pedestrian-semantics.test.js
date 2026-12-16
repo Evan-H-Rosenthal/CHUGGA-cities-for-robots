@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import jsts from 'jsts';
+import { angularBuffer, line, polygon } from '../src/city/semantics/geometry.js';
+import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
 import { buildPedestrianSemantics, derivePedestrianGeometry } from '../src/city/semantics/index.js';
 
 const coords = (...points) => points.map(([x, y]) => ({ x, y }));
@@ -42,6 +44,10 @@ test('derive non-overlapping metric pedestrian surfaces, curbs, crossings and pa
   const at = (x, y) => reader.read({ type: 'Point', coordinates: [x, y] });
   assert(reader.read(result.surfaces.plaza).covers(at(5, 5)), 'a door-facing plaza occupies the open block space');
   assert(model.traversable.covers(at(5, 5)), 'the plaza remains traversable');
+  const furniture = reader.read(result.surfaces.streetFurniture);
+  assert(model.traversable.intersection(furniture).getArea() < 0.0001);
+  assert(reader.read(result.surfaces.plaza).intersection(furniture).getArea() < 0.0001);
+  assert(reader.read(result.surfaces.parkSidewalk).intersection(furniture).getArea() < 0.0001);
   const plaza = result.plazaCandidates.find(space => reader.read(space.geometry).covers(at(5, 5)));
   assert.equal(plaza.use, 'plaza');
   assert(result.buildings.some(building => building.entrances.some(door => door.plazaId === plaza.id)));
@@ -257,6 +263,41 @@ test('up to two existing bridges connect both riverbanks with robot clearance', 
   city.roads = { main: [coords([0, 20], [60, 20])] };
   const disconnected = buildPedestrianSemantics(derivePedestrianGeometry(city));
   assert.deepEqual(disconnected.pedestrianBridges, []);
+});
+
+test('street furniture is seeded, metric, and leaves room for approaches and through travel', () => {
+  const area = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const junction = [100, 0];
+  const crossings = [96, 104].map(x => ({
+    junction, strip: area(x - 1.3, -3, x + 1.3, 3.15), ends: [{ kind: 'pedestrian', curb: [x, 2] }],
+  }));
+  const parkGate = area(220, 2.1, 222, 5);
+  const bridgeDeck = area(237, 0, 239, 4);
+  const sidewalks = area(0, 2, 260, 9);
+  const input = {
+    seed: 'fixtures', sidewalks, crossings, junctions: [junction],
+    curbs: [line([[0, 2], [260, 2]])], majorRoads: [line([[0, 0], [260, 0]])],
+    buildings: [{ use: 'mixed-use', doors: [{ threshold: [30, 9], outward: [0, -1] }] }],
+    entrances: [{ transition: parkGate }], bridges: [{ shape: bridgeDeck }],
+  };
+  const furniture = placeStreetFurniture(input);
+  assert.deepEqual(writeFurniture(furniture), writeFurniture(placeStreetFurniture(input)));
+  assert.notDeepEqual(writeFurniture(furniture), writeFurniture(placeStreetFurniture({ ...input, seed: 'different' })));
+  const signals = furniture.filter(item => item.kind === 'trafficLight');
+  assert(signals.length >= 1 && signals.every(item => item.junction === junction));
+  const tree = furniture.find(item => item.kind === 'tree');
+  const bench = furniture.find(item => item.kind === 'bench');
+  assert(tree.canopyDiameter >= 3.4 && tree.shape.getArea() > 0.99 && tree.shape.getArea() < 1.01);
+  assert(Math.abs(bench.shape.getArea() - 1.8 * 0.55) < 1e-7);
+  const doorApproach = angularBuffer(line([[30, 9], [30, 5.8]]), 0.85);
+  const protectedAreas = [...crossings.map(crossing => crossing.strip), doorApproach, parkGate, bridgeDeck];
+  for (const item of furniture) {
+    assert(sidewalks.covers(item.shape));
+    assert(sidewalks.covers(item.bypass));
+    assert(Math.abs(item.bypass.getArea() / (item.length + 2) - 1.5) < 1e-7);
+    assert(protectedAreas.every(shape => !shape.intersects(item.shape)));
+    assert(furniture.every(other => other === item || !other.shape.intersects(item.bypass)));
+  }
 });
 
 test('building-less lots are fenced or converted to parks and retain public sidewalks', () => {

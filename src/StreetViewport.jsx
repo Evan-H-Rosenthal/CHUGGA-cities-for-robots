@@ -4,10 +4,8 @@ import { Districts, SiteFeatures } from './CityLayers.jsx';
 import { roadTypes } from './streets/hierarchy.js';
 
 const PADDING = 20;
-const clampZoom = zoom => Math.min(18, Math.max(0.25, zoom));
-
-function zoomAround(view, anchor, factor, destination = anchor) {
-  const zoom = clampZoom(view.zoom * factor);
+function zoomAround(view, anchor, factor, maxZoom, destination = anchor) {
+  const zoom = Math.min(maxZoom, Math.max(0.25, view.zoom * factor));
   const ratio = zoom / view.zoom;
   return {
     x: destination.x - (anchor.x - view.x) * ratio,
@@ -20,7 +18,7 @@ function localPoint(svg, event) {
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
 }
 
-export function MapViewport({ width, height, mode, baseline, children, onSelect }) {
+export function MapViewport({ width, height, mode, baseline, children, onSelect, maxZoom = 18 }) {
   const clipId = useId();
   const viewport = useRef(null);
   const pointers = useRef(new Map());
@@ -35,11 +33,11 @@ export function MapViewport({ width, height, mode, baseline, children, onSelect 
       const anchor = localPoint(svg, event);
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? svg.clientHeight : 1;
       const factor = Math.exp(-Math.max(-500, Math.min(500, event.deltaY * unit)) * 0.002);
-      setView(current => zoomAround(current, anchor, factor));
+      setView(current => zoomAround(current, anchor, factor, maxZoom));
     }
     svg.addEventListener('wheel', wheel, { passive: false });
     return () => svg.removeEventListener('wheel', wheel);
-  }, []);
+  }, [maxZoom]);
 
   function start(event) {
     if (event.button !== 0 || pointers.current.size >= 2) return;
@@ -63,7 +61,7 @@ export function MapViewport({ width, height, mode, baseline, children, onSelect 
       const anchor = mix(previous, other, 0.5);
       const destination = mix(next, other, 0.5);
       const factor = distance(next, other) / distance(previous, other);
-      setView(current => zoomAround(current, anchor, factor, destination));
+      setView(current => zoomAround(current, anchor, factor, maxZoom, destination));
     } else {
       const delta = sub(next, previous);
       setView(current => ({ ...current, x: current.x + delta.x, y: current.y + delta.y }));
@@ -86,7 +84,7 @@ export function MapViewport({ width, height, mode, baseline, children, onSelect 
       setView(current => ({ ...current, x: current.x + x, y: current.y + y }));
     } else if (['+', '=', '-'].includes(event.key)) {
       event.preventDefault();
-      setView(current => zoomAround(current, point(size / 2, size / 2), event.key === '-' ? 0.8 : 1.25));
+      setView(current => zoomAround(current, point(width / 2, height / 2), event.key === '-' ? 0.8 : 1.25, maxZoom));
     }
   }
 

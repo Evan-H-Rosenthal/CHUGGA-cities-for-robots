@@ -39,6 +39,46 @@ export function geometryPath(geometry) {
   return geometry.type === 'LineString' ? linePath(geometry.coordinates) : '';
 }
 
+const furnitureLabels = {
+  bench: 'Bench', tree: 'Tree and planting well', streetlight: 'Streetlight', trafficLight: 'Traffic light',
+  trashBin: 'Trash bin', bikeRack: 'Bike rack', hydrant: 'Fire hydrant',
+};
+
+export function StreetFurniture({ items }) {
+  const paths = useMemo(() => {
+    const footprints = {};
+    let canopies = '';
+    for (const { kind, geometry, center: [x, y], canopyDiameter } of items) {
+      footprints[kind] = (footprints[kind] ?? '') + geometryPath(geometry);
+      if (canopyDiameter) {
+        const radius = canopyDiameter / 2;
+        canopies += `M${x - radius} ${y}a${radius} ${radius} 0 1 0 ${canopyDiameter} 0a${radius} ${radius} 0 1 0 ${-canopyDiameter} 0Z`;
+      }
+    }
+    return { footprints, canopies };
+  }, [items]);
+  return <g className="mg-street-furniture">
+    <path className="mg-tree-canopy" d={paths.canopies} />
+    {Object.entries(paths.footprints).map(([kind, d]) =>
+      <Footprint key={kind} className={'mg-furniture-' + kind} d={d}><title>{furnitureLabels[kind]}</title></Footprint>)}
+  </g>;
+}
+
+export function StreetFurnitureLegend({ items }) {
+  if (!items.length) return null;
+  const counts = {};
+  for (const { kind } of items) counts[kind] = (counts[kind] ?? 0) + 1;
+  return <details className="agent-settings">
+    <summary>Street furniture · {items.length.toLocaleString()}</summary>
+    <div className="agent-metrics">
+      {Object.entries(furnitureLabels).filter(([kind]) => counts[kind]).map(([kind, label]) =>
+        <span key={kind} className="mg-road-legend">
+          <i className={'mg-key mg-furniture-swatch mg-furniture-' + kind} />{label} · {counts[kind]}
+        </span>)}
+    </div>
+  </details>;
+}
+
 function Layer({ name, d, outlined }) {
   const Shape = outlined ? Footprint : 'path';
   return <Shape className={'semantic-layer semantic-' + name} fillRule="evenodd" d={d} />;

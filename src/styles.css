@@ -383,3 +383,14 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .semantic-deliveryPoint { stroke: var(--semantic-color); stroke-width: 0.85; stroke-linecap: round; }
 .semantic-deliveryPoint { --semantic-color: #11623e; }
 .semantic-noBuildingAccess { --semantic-color: #ad3038; stroke: var(--semantic-color); stroke-width: 1.1; stroke-dasharray: 1.3 0.9; }
+
+.mapgenerator .mg-tree-canopy { fill: #4e9b48; fill-opacity: 0.25; }
+.mg-street-furniture .footprint { fill: var(--fixture); stroke: #272c25; stroke-width: 0.09; }
+.mg-furniture-swatch { background: var(--fixture); }
+.mg-furniture-bench { --fixture: #875b3d; }
+.mg-furniture-tree { --fixture: #62492f; }
+.mg-furniture-streetlight { --fixture: #344b59; }
+.mg-furniture-trafficLight { --fixture: #e09827; }
+.mg-furniture-trashBin { --fixture: #475b48; }
+.mg-furniture-bikeRack { --fixture: #6e869e; }
+.mg-furniture-hydrant { --fixture: #bd4233; }

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Footprint } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
-import { CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays } from './PedestrianSemanticsMap.jsx';
+import { CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend } from './PedestrianSemanticsMap.jsx';
 import { contains } from './city/urban/geometry.js';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
 
@@ -59,7 +59,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
   const buildingFootprints = useMemo(() => semantics ? semantics.buildings.map(building => geometryPath(building.geometry)).join('') : paths.buildings,
     [semantics, paths.buildings]);
   const mask = minorExclusion ? 'url(#' + minorMask + ')' : undefined;
-  return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline onSelect={onSelect}>
+  return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline onSelect={onSelect} maxZoom={48}>
     {mask && <defs>
       <mask id={minorMask} maskUnits="userSpaceOnUse" x="0" y="0" width={city.width} height={city.height}>
         <rect width={city.width} height={city.height} fill="white" />
@@ -77,6 +77,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
       <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width - 0.65} />)}
     {overlays.blocks && <Footprint className="mg-blocks" d={paths.blocks} />}
     {semantics && showingDiagnostics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
+    {semantics && <StreetFurniture items={semantics.streetFurniture} />}
     {overlays.tensor && <>
       <path className="mg-field-major" d={paths.field.major} strokeWidth="0.9" />
       <path className="mg-field-minor" d={paths.field.minor} strokeWidth="0.85" />
@@ -266,6 +267,7 @@ export default function MapGeneratorExperiment({ seed }) {
             </li>)}
           </ul> : <div>No public entrance found</div>}
         </section>}
+        {semantics && <StreetFurnitureLegend items={semantics.streetFurniture} />}
         {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
         <div className="agent-metrics">
           {city && <>
