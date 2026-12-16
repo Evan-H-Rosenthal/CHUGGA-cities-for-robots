@@ -105,6 +105,32 @@ test('clearance splits a geometrically connected block at a narrow passage', () 
   assert.equal(standard.connectivity.robotComponents.length, 2);
 });
 
+test('plaza candidates keep broad courts and use existing narrow passages for crossing access', () => {
+  const city = cityFixture();
+  city.parks.large = [];
+  city.roads.minor = [];
+  city.buildings = [
+    rect(24, 0, 34, 46.4),
+    rect(55, 4, 96, 44),
+    rect(4, 55, 44, 96),
+    rect(55, 55, 96, 96),
+  ];
+  const model = derivePedestrianGeometry(city);
+  const normal = buildPedestrianSemantics(model);
+  const wide = buildPedestrianSemantics(model, { width: 1.35, length: 0.8, margin: 0.15 });
+  const courtPoint = reader.read({ type: 'Point', coordinates: [12, 25] });
+  const court = normal.plazaCandidates.find(candidate => reader.read(candidate.geometry).covers(courtPoint));
+  assert(court?.robotAccessible);
+  assert(court.waitingPoint[0] < 24);
+  const wait = reader.read({ type: 'Point', coordinates: court.waitingPoint });
+  assert(reader.read(court.geometry).covers(wait));
+  assert(normal.curbs.every(curb => reader.read(curb).distance(wait) >= 5.4));
+  assert(court.approaches.every(approach => approach.point[0] > 34));
+  assert(normal.plazaCandidates.every(candidate => candidate.blockIndex === 0), 'narrow building setbacks stay sidewalks');
+  assert(!wide.plazaCandidates.find(({ id }) => id === court.id).robotAccessible);
+  assert.deepEqual(wide.surfaces, normal.surfaces);
+});
+
 test('up to two existing bridges connect both riverbanks with robot clearance', () => {
   const city = {
     width: 120, height: 120, seed: 'river',

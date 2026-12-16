@@ -5,6 +5,7 @@ export const semanticOverlays = [
   ['crossings', 'Crossings'],
   ['robot', 'Robot clearance'],
   ['parkAccess', 'Park access'],
+  ['plazas', 'Plaza candidates'],
 ];
 
 const legend = {
@@ -12,6 +13,8 @@ const legend = {
   robot: [['reachable', 'Largest robot-connected area'], ['isolated', 'Other clear areas']],
   crossings: [['crossing', 'Crossing with clearance'], ['failed', 'Crossing without clearance']],
   parkAccess: [['parkPath', 'Park path'], ['parkUnlinked', 'Path without robot access'], ['entrance', 'Park entrance']],
+  plazas: [['plaza', 'Plaza candidate'], ['plazaUnlinked', 'No verified crossing approach'],
+    ['plazaApproach', 'Crossing approach'], ['plazaWait', 'Possible waiting point']],
   ramps: [['ramp', 'Ramp location']],
 };
 
@@ -89,6 +92,21 @@ export function PedestrianOverlays({ semantics, overlays }) {
       <Layer name="crossing" d={paths.crossings} />
       <Layer name="failed" d={paths.failed} />
     </>}
+    {overlays.plazas && semantics.plazaCandidates.map(({ id, area, geometry, robotAccessible, approaches, waitingPoint }) =>
+      <g key={id}>
+        <path className={'semantic-layer semantic-' + (robotAccessible ? 'plaza' : 'plazaUnlinked')}
+          fillRule="evenodd" d={geometryPath(geometry)}>
+          <title>Plaza candidate {id} · {Math.round(area)} m²{robotAccessible ? '' : ' · no verified crossing approach'}</title>
+        </path>
+        {approaches.map(({ crossingId, point: [x, y] }) =>
+          <rect key={crossingId} className="semantic-plazaApproach" x={x - 0.9} y={y - 0.9} width="1.8" height="1.8">
+            <title>Plaza {id} approach from crossing {crossingId}</title>
+          </rect>)}
+        {robotAccessible && waitingPoint &&
+          <circle className="semantic-plazaWait" cx={waitingPoint[0]} cy={waitingPoint[1]} r="1.15">
+            <title>Possible waiting point for plaza {id}</title>
+          </circle>}
+      </g>)}
     {overlays.ramps && semantics.crossings.flatMap(({ id, ends }) =>
       ends.map(({ ramp }, i) => <circle key={id + '-' + i} className="semantic-ramp"
         cx={ramp.point[0]} cy={ramp.point[1]} r="0.85"><title>Crossing {id} ramp location</title></circle>))}
@@ -119,6 +137,7 @@ export function PedestrianDiagnostics({ semantics, overlays }) {
       {(overlays.robot || overlays.pedestrian) && pedestrianBridges.length > 0 &&
         <span>{accessible(pedestrianBridges)}/{pedestrianBridges.length} pedestrian bridges with clearance</span>}
       {overlays.crossings && <span>{accessible(crossings)}/{crossings.length} crossings with clearance</span>}
+      {overlays.plazas && <span>{accessible(semantics.plazaCandidates)}/{semantics.plazaCandidates.length} plaza candidates with a crossing approach</span>}
       {overlays.parkAccess && <span>{accessible(parkEntrances)}/{parkEntrances.length} entrances with clearance</span>}
     </div>
     <details className="agent-settings">

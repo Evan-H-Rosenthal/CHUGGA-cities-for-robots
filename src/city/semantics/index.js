@@ -10,6 +10,7 @@ import {
   classifyVacantLots, coastalSidewalks, coastalSidewalkWidth, insetLot, lotFeatures, shorelineSetback, vacantParkArea, waterfrontParcels,
 } from './land-use.js';
 import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
+import { findPlazaCandidates } from './plazas.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
 
 // The map's original visible carriageway widths, without display outlines.
@@ -151,7 +152,8 @@ export function derivePedestrianGeometry(city) {
   };
   const findPedestrian = spatialIndex(polygons(pedestrian).map(shape => shape.buffer(seam)));
   const curbs = edges(road.getBoundary()).flatMap(edge => findPedestrian(edge)
-    .flatMap(surface => lines(intersection(edge, surface))).filter(curb => curb.getLength() > 0.01).map(write));
+    .flatMap(surface => lines(intersection(edge, surface))).filter(curb => curb.getLength() > 0.01));
+  const plazaCandidates = findPlazaCandidates(blockRecords, buildings, surfaces.pedestrian, curbs);
   const validation = { inputPolygonIssues, ...validateSurfaces(surfaces) };
   // Use the checked transition strips in the clearance graph to carry each
   // crossing through the curbs into both of its existing landing surfaces.
@@ -171,6 +173,7 @@ export function derivePedestrianGeometry(city) {
   const classified = Object.values(areas).reduce((total, area) => total + area, 0);
   return {
     pedestrian, paths, pathParts: polygons(paths), crossingLinks: crossings, entrances: entrancesOnLand, bridges, traversable,
+    plazaCandidates,
     geometry: {
       schema: 1, units: 'meters', width: city.width, height: city.height, seed: city.seed,
       surfaces: Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, write(shape)])),
@@ -179,7 +182,7 @@ export function derivePedestrianGeometry(city) {
       minorRoadExclusion: write(cleanArea(union([smallReserve, ring, waterfront]))),
       smallParkPaths: pocketPaths.map(({ centerline, ...path }) => ({ ...path, centerline: write(centerline) })),
       smallParkSurface: write(masked(smallNetwork.paths, parkFence, 0)),
-      curbs, parkPathCenterlines: centerlines.map(write),
+      curbs: curbs.map(write), parkPathCenterlines: centerlines.map(write),
       parkRegions: parkRegions.map((shape, i) => ({ id: i + 1, area: shape.getArea(), geometry: write(shape),
         hasPaths: intersection(shape, paths).getArea() > areaTolerance })),
       roadWidths, parkPathWidth,
