@@ -315,6 +315,8 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-parks { fill: var(--mg-park); }
 .mapgenerator .mg-small-park-path { fill: #efebdd; stroke: #8b9d79; stroke-width: 0.44; }
 .mapgenerator .mg-vacant-lot { fill: #dfd3c3; }
+.mapgenerator .mg-plaza { fill: #f0d683; }
+.mapgenerator .mg-greenspace { fill: #a6cf92; }
 .mapgenerator .mg-park-sidewalk { fill: #efebdd; }
 .mapgenerator .mg-fence { fill: none; stroke: #625648; stroke-width: 0.45; stroke-dasharray: 1.15 0.35; }
 .mapgenerator .mg-vacant-fence { stroke-width: 0.9; }
@@ -343,8 +345,8 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .semantic-curb { --semantic-color: #365e58; fill: none; stroke: var(--semantic-color); stroke-width: 1; }
 .semantic-key.semantic-curb { --semantic-color: #365e58; }
 .semantic-entrance { --semantic-color: #d46b37; fill: var(--semantic-color); stroke: var(--semantic-color); }
-.semantic-plaza { --semantic-color: #9f59c7; --semantic-opacity: 0.38; stroke: #723d93; stroke-width: 1.1; }
-.semantic-plazaUnlinked { --semantic-color: #907894; --semantic-opacity: 0.28; stroke: #6f5975; stroke-width: 1.1; stroke-dasharray: 2 1.4; }
+.semantic-plaza { --semantic-color: #e9c252; --semantic-opacity: 0.36; stroke: #907122; stroke-width: 1.1; }
+.semantic-greenspace { --semantic-color: #6da454; --semantic-opacity: 0.28; }
 .semantic-plazaSidewalk { --semantic-color: #379984; --semantic-opacity: 0.42; }
 .semantic-plazaWait { --semantic-color: #572674; fill: var(--semantic-color); stroke: #fff; stroke-width: 0.3; }
 .semantic-ramp { --semantic-color: #773d23; fill: var(--semantic-color); }

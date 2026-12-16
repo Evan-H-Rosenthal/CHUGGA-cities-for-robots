@@ -56,6 +56,8 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
       roads: Object.fromEntries(roadStyles.map(([kind]) => [kind, city.roads[kind].map(line).join('')])),
     };
   }, [city]);
+  const buildingFootprints = useMemo(() => semantics ? semantics.buildings.map(building => geometryPath(building.geometry)).join('') : paths.buildings,
+    [semantics, paths.buildings]);
   const mask = minorExclusion ? 'url(#' + minorMask + ')' : undefined;
   return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline onSelect={onSelect}>
     {mask && <defs>
@@ -68,7 +70,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
     {!semantics && <path className="mg-parks" d={paths.parks} />}
     <path className="mg-water" d={paths.river} />
     {semantics && <CityGroundFeatures semantics={semantics} />}
-    <Footprint className="mg-buildings" d={paths.buildings} />
+    <Footprint className="mg-buildings" d={buildingFootprints} />
     {roadStyles.map(([kind, width]) =>
       <path key={kind} className="mg-outline" d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width} />)}
     {roadStyles.map(([kind, width]) =>
@@ -268,7 +270,7 @@ export default function MapGeneratorExperiment({ seed }) {
         <div className="agent-metrics">
           {city && <>
             <span>{city.width} × {city.height} m</span><span>Seed {city.seed}</span>
-            <span>{city.blocks.length} blocks · {city.buildings.length} footprints</span>
+            <span>{city.blocks.length} blocks · {semantics?.buildings.length ?? city.buildings.length} footprints</span>
             {city.development && <span>{city.development.singleBuilding} single-building lots · {city.development.vacant} intentional vacancies</span>}
             {overlays.roads && ['main', 'major', 'minor'].map(kind =>
               <span className="mg-road-legend" key={kind}><i className={'mg-key mg-key-' + kind} />

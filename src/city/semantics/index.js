@@ -1,6 +1,6 @@
 
 import {
-  areaTolerance, cleanArea, cleanPoints, edges, intersection, line, lines, overlayGuard, polygon, polygonal, polygons,
+  areaTolerance, cleanArea, empty, cleanPoints, edges, intersection, line, lines, overlayGuard, polygon, polygonal, polygons,
   seam, spatialIndex, streetBuffer, subtract, union, write,
 } from './geometry.js';
 import { parkNetwork, parkPathWidth, roadCrossings } from './links.js';
@@ -10,8 +10,8 @@ import {
   classifyVacantLots, coastalSidewalks, coastalSidewalkWidth, insetLot, lotFeatures, shorelineSetback, vacantParkArea, waterfrontParcels,
 } from './land-use.js';
 import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
-import { planBuildingEntrances } from './buildings.js';
-import { findPlazaCandidates } from './plazas.js';
+import { planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
+import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
 
 // The map's original visible carriageway widths, without display outlines.
@@ -60,6 +60,36 @@ function validateSurfaces(surfaces) {
     }
   });
   return { invalidPolygons, overlappingSurfaces };
+}
+
+function resolveOpenSpace(candidates, buildingPlans, pedestrian, curbs) {
+  const closed = new Set();
+  while (true) {
+    const facingDoors = new Set(buildingPlans.flatMap(building => building.doors.map(door => door.plazaId)));
+    const newlyClosed = candidates.filter(({ id }) => !closed.has(id) && !facingDoors.has(id));
+    if (!newlyClosed.length) break;
+    newlyClosed.forEach(({ id }) => closed.add(id));
+    pedestrian = masked(pedestrian, union(newlyClosed.map(({ shape }) => shape)), 0);
+    // Closing a space can sever an approach to another door. Confirm the remaining public routes.
+    buildingPlans = recheckBuildingEntrances(buildingPlans, pedestrian, curbs);
+  }
+  return {
+    pedestrian, buildingPlans,
+    openSpaces: candidates.map(candidate => closed.has(candidate.id)
+      ? fencedGreenspace(candidate) : { ...candidate, use: 'plaza' }),
+  };
+}
+
+function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
+  if (!curbs.length) return [];
+  const unserved = plan => !plan.doors.length && plan.blockIndex !== null;
+  const findKept = spatialIndex(plans.filter(plan => !unserved(plan)), plan => plan.shape);
+  const findExclusions = spatialIndex(polygons(exclusions));
+  return plans.filter(unserved).flatMap(({ shape, id, sourceBuildingIndex, blockIndex }) => {
+    const obstacles = union([...findExclusions(shape), ...findKept(shape).map(building => building.shape)]);
+    if (intersection(shape, obstacles).getArea() > areaTolerance) return [];
+    return [{ shape, sourceBuildingIndex, blockIndex, replacedBuildingId: id }];
+  }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
 export function derivePedestrianGeometry(city) {
@@ -134,11 +164,35 @@ export function derivePedestrianGeometry(city) {
   const centerlines = [...regularNetwork.centerlines, ...smallNetwork.centerlines];
   const entrances = [...regularNetwork.entrances, ...smallNetwork.entrances];
   const { barrier: parkFence, linework: parkFences } = fencePark(reserve, entrances, bounds);
-  const blocked = union([obstacles, parkFence]);
-  const pedestrian = masked(publicGround, parkFence, 0);
+  const initialPedestrian = masked(publicGround, parkFence, 0);
   const parkSidewalk = masked(ring, parkFence, 0);
   const sidewalks = masked(coastal, parkFence, 0);
   const paths = masked(union([regularNetwork.paths, smallNetwork.paths]), parkFence, 0);
+  const findPedestrian = spatialIndex(polygons(initialPedestrian).map(shape => shape.buffer(seam)));
+  const curbs = edges(road.getBoundary()).flatMap(edge => findPedestrian(edge)
+    .flatMap(surface => lines(intersection(edge, surface))).filter(curb => curb.getLength() > 0.01));
+  const streetGround = masked(initialPedestrian, union([sidewalks, parkSidewalk]), 0);
+  const candidates = (curbs.length ? findPlazaCandidates(blockRecords, buildings, streetGround, curbs) : [])
+    .map((candidate, index) => ({ ...candidate, id: index + 1 }));
+  const initialPlans = planBuildingEntrances(buildingRecords, blockRecords, initialPedestrian, curbs, candidates, city.seed);
+  const resolved = resolveOpenSpace(candidates, initialPlans, initialPedestrian, curbs);
+  const replacements = replaceLandlockedBuildings(resolved.buildingPlans,
+    union([water, pavement, reserve, waterfront, shoreBand, fenced, parkFence]), curbs, candidates.length + 1);
+  const replacedIds = new Set(replacements.map(space => space.replacedBuildingId));
+  const buildingPlans = resolved.buildingPlans.filter(plan => !replacedIds.has(plan.id));
+  const spaces = [...resolved.openSpaces, ...replacements];
+  const replacementGround = union(replacements.map(space => space.shape));
+  const remainingBuildings = masked(buildings, replacementGround, 0);
+  const greenspace = cleanArea(union(spaces.filter(space => space.use === 'greenspace').map(space => space.shape)));
+  const greenMask = greenspace.buffer(0.005);
+  const plazaCandidates = spaces.map(space => ({
+    ...space,
+    shape: space.use === 'plaza' ? masked(space.shape, greenMask, 0) : space.shape,
+    streetSidewalk: masked(space.streetSidewalk, greenMask, 0),
+  }));
+  const plaza = cleanArea(union(plazaCandidates.filter(space => space.use === 'plaza').map(space => space.shape)));
+  const pedestrian = cleanArea(union([masked(resolved.pedestrian, greenMask, 0), plaza]));
+  const blocked = union([obstacles, parkFence, greenspace]);
   const { crossings: proposedCrossings, junctions, candidateLegs } =
     roadCrossings(city.roads, road, pedestrian, paths, bounds);
   const findBlocked = spatialIndex(polygons(blocked));
@@ -147,16 +201,12 @@ export function derivePedestrianGeometry(city) {
   const crossings = proposedCrossings.filter(({ strip }) => !crossesBlockedGround(strip));
   const crossing = cleanArea(union(crossings.map(({ shape }) => shape)));
   const surfaces = {
-    pedestrian: masked(pedestrian, union([sidewalks, parkSidewalk]), 0), coastalSidewalk: sidewalks, parkSidewalk,
+    pedestrian: masked(pedestrian, union([sidewalks, parkSidewalk, plaza]), 0.005), coastalSidewalk: sidewalks, parkSidewalk,
+    plaza, greenspace,
     road: masked(road, crossing), crossing, parkPath: paths, parkGrass: masked(reserve, union([paths, parkFence])),
     parkFence,
-    fencedLot: fenced, waterfront, shoreline, building: buildings, water,
+    fencedLot: fenced, waterfront, shoreline, building: remainingBuildings, water,
   };
-  const findPedestrian = spatialIndex(polygons(pedestrian).map(shape => shape.buffer(seam)));
-  const curbs = edges(road.getBoundary()).flatMap(edge => findPedestrian(edge)
-    .flatMap(surface => lines(intersection(edge, surface))).filter(curb => curb.getLength() > 0.01));
-  const plazaCandidates = findPlazaCandidates(blockRecords, buildings, surfaces.pedestrian, curbs);
-  const buildingPlans = planBuildingEntrances(buildingRecords, blockRecords, pedestrian, curbs, plazaCandidates, city.seed);
   const validation = { inputPolygonIssues, ...validateSurfaces(surfaces) };
   // Use the checked transition strips in the clearance graph to carry each
   // crossing through the curbs into both of its existing landing surfaces.
@@ -169,8 +219,8 @@ export function derivePedestrianGeometry(city) {
   const walking = cleanArea(union([pedestrian, paths, ...crossings.map(({ strip }) => strip),
     ...entrancesOnLand.map(({ transition }) => transition)]));
   const bridges = pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings,
-    grass: union([surfaces.parkGrass, fenced, parkFence, shoreBand]), pavement, walking });
-  const traversable = cleanArea(union([walking, ...bridges.map(({ shape }) => shape)]));
+    grass: union([surfaces.parkGrass, fenced, parkFence, shoreBand, greenspace]), pavement, walking });
+  const traversable = cleanArea(union([walking, plaza, ...bridges.map(({ shape }) => shape)]));
   const parkRegions = polygons(reserve);
   const areas = Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, shape.getArea()]));
   const classified = Object.values(areas).reduce((total, area) => total + area, 0);
@@ -180,6 +230,7 @@ export function derivePedestrianGeometry(city) {
     geometry: {
       schema: 1, units: 'meters', width: city.width, height: city.height, seed: city.seed,
       surfaces: Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, write(shape)])),
+      removedBuildingCount: replacements.length,
       vacantLots: lotFeatures(lots), vacantParkArea, coastalSidewalkWidth, shorelineSetback,
       parkSidewalkWidth, parkFences,
       minorRoadExclusion: write(cleanArea(union([smallReserve, ring, waterfront]))),

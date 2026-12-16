@@ -1,4 +1,4 @@
-import { angularBuffer, cleanArea, intersection, polygons, seam, spatialIndex, subtract, union, write, xy } from './geometry.js';
+import { angularBuffer, cleanArea, intersection, lines, polygons, seam, spatialIndex, subtract, union, write, xy } from './geometry.js';
 
 const sidewalkWidth = 2.25;
 const minimumPocketRadius = 2.15;
@@ -24,32 +24,32 @@ export function findPlazaCandidates(blocks, buildings, pedestrian, curbs) {
         .filter(shape => shape.getArea() >= minimumPocketArea);
       if (!shapes.length) return [];
 
-      const outside = cleanArea(subtract(ground, union(shapes)));
-      return [{ blockIndex, ground, outside, sidewalk, frontages, shapes }];
+      return shapes.map(shape => ({
+        blockIndex, shape,
+        streetSidewalk: cleanArea(intersection(sidewalk, angularBuffer(shape, sidewalkWidth + seam))),
+      }));
     });
   });
 }
 
-export function describePlazaCandidates(groups, radius) {
-  const candidates = [];
-  for (const { blockIndex, ground, outside, sidewalk, frontages, shapes } of groups) {
-    const withSidewalk = shape => frontages.some(curb => curb.distance(shape) <= radius + 0.4);
-    const accessible = polygons(ground.buffer(-radius)).filter(withSidewalk);
-    // Check the public frontage with every candidate interior treated as closed.
-    const clearSidewalk = polygons(outside.buffer(-radius)).filter(withSidewalk);
-    for (const shape of shapes) {
-      const waitingAreas = accessible.flatMap(clear => polygons(intersection(shape, clear)))
-        .sort((a, b) => b.getArea() - a.getArea());
-      const waitingPoint = waitingAreas[0]?.getInteriorPoint();
-      const streetSidewalk = cleanArea(intersection(sidewalk, angularBuffer(shape, sidewalkWidth + seam)));
-      const sidewalkCenter = streetSidewalk.buffer(-radius);
-      const streetSidewalkAccessible = clearSidewalk.some(clear => intersection(clear, sidewalkCenter).getArea() > 0.01);
-      candidates.push({
-        id: candidates.length + 1, blockIndex, area: shape.getArea(), geometry: write(shape),
-        robotAccessible: Boolean(waitingPoint), waitingPoint: waitingPoint ? xy(waitingPoint.getCoordinate()) : null,
-        streetSidewalk: write(streetSidewalk), streetSidewalkAccessible,
-      });
-    }
-  }
-  return candidates;
+export function fencedGreenspace({ shape, ...candidate }) {
+  return {
+    ...candidate, shape, use: 'greenspace',
+    fence: { type: 'MultiLineString', coordinates: lines(shape.getBoundary()).map(ring => ring.getCoordinates().map(xy)) },
+  };
+}
+
+export function describePlazaCandidates(candidates, radius, findClear) {
+  return candidates.map(({ shape, streetSidewalk, ...candidate }) => {
+    const clearAreas = candidate.use === 'plaza' ? polygons(shape.buffer(-radius)) : [];
+    const waiting = clearAreas.map(area => area.getInteriorPoint()).find(at => findClear(at));
+    const sidewalkCenter = streetSidewalk.buffer(-radius);
+    const streetSidewalkAccessible = polygons(sidewalkCenter)
+      .some(area => findClear(area.getInteriorPoint()));
+    return {
+      ...candidate, area: shape.getArea(), geometry: write(shape),
+      robotAccessible: Boolean(waiting), waitingPoint: waiting ? xy(waiting.getCoordinate()) : null,
+      streetSidewalk: write(streetSidewalk), streetSidewalkAccessible,
+    };
+  });
 }

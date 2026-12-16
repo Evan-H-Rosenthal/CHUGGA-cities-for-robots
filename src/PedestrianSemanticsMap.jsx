@@ -6,7 +6,7 @@ export const semanticOverlays = [
   ['crossings', 'Crossings'],
   ['robot', 'Robot clearance'],
   ['parkAccess', 'Park access'],
-  ['plazas', 'Plaza candidates'],
+  ['plazas', 'Plazas and greenspaces'],
   ['buildingUse', 'Building uses'],
   ['buildingAccess', 'Building entrances'],
 ];
@@ -16,8 +16,8 @@ const legend = {
   robot: [['reachable', 'Largest robot-connected area'], ['isolated', 'Other clear areas']],
   crossings: [['crossing', 'Crossing with clearance'], ['failed', 'Crossing without clearance']],
   parkAccess: [['parkPath', 'Park path'], ['parkUnlinked', 'Path without robot access'], ['entrance', 'Park entrance']],
-  plazas: [['plaza', 'Plaza or greenspace candidate'], ['plazaSidewalk', 'Street-facing sidewalk'],
-    ['plazaUnlinked', 'No verified sidewalk access'], ['plazaWait', 'Possible waiting point']],
+  plazas: [['plaza', 'Walkable plaza'], ['greenspace', 'Fenced greenspace'], ['plazaSidewalk', 'Street-facing sidewalk'],
+    ['plazaWait', 'Plaza waiting point']],
   buildingUse: [['zoneResidential', 'Residential'], ['zoneOffice', 'Office'],
     ['zoneCommercial', 'Commercial'], ['zoneMixed', 'Mixed-use']],
   buildingAccess: [['doorResidential', 'Residential entrance'], ['doorOffice', 'Office entrance'],
@@ -47,10 +47,14 @@ function Layer({ name, d, outlined }) {
 export function CityGroundFeatures({ semantics }) {
   const fenceClip = useId();
   const vacantFenceClip = fenceClip + '-vacant';
+  const greenFenceClip = fenceClip + '-greenspace';
   const features = useMemo(() => ({
     parks: semantics.parkRegions.map(park => geometryPath(park.geometry)).join(''),
     smallParkPaths: geometryPath(semantics.smallParkSurface),
     vacant: geometryPath(semantics.surfaces.fencedLot),
+    plazas: geometryPath(semantics.surfaces.plaza),
+    greenspace: geometryPath(semantics.surfaces.greenspace),
+    greenFences: semantics.plazaCandidates.filter(space => space.fence).map(space => geometryPath(space.fence)).join(''),
     fences: semantics.vacantLots.filter(lot => lot.fence).map(lot => geometryPath(lot.fence)).join(''),
     parkSidewalk: geometryPath(semantics.surfaces.parkSidewalk),
     parkFences: geometryPath(semantics.parkFences),
@@ -61,6 +65,10 @@ export function CityGroundFeatures({ semantics }) {
     <path className="mg-parks" d={features.parks} fillRule="evenodd" />
     <Footprint className="mg-small-park-path" d={features.smallParkPaths} />
     <path className="mg-vacant-lot" d={features.vacant} fillRule="evenodd" />
+    <path className="mg-plaza" d={features.plazas} fillRule="evenodd" />
+    <path className="mg-greenspace" d={features.greenspace} fillRule="evenodd" />
+    <clipPath id={greenFenceClip}><path d={features.greenspace} clipRule="evenodd" /></clipPath>
+    <path className="mg-fence mg-vacant-fence" d={features.greenFences} clipPath={'url(#' + greenFenceClip + ')'} />
     <Footprint className="mg-coastal-sidewalk" d={features.sidewalks} />
     <path className="mg-park-sidewalk" d={features.parkSidewalk} fillRule="evenodd" />
     <clipPath id={vacantFenceClip}><path d={features.vacant} clipRule="evenodd" /></clipPath>
@@ -144,12 +152,12 @@ export function PedestrianOverlays({ semantics, overlays }) {
       <Layer outlined name="crossing" d={paths.crossings} />
       <Layer outlined name="failed" d={paths.failed} />
     </>}
-    {overlays.plazas && semantics.plazaCandidates.map(({ id, area, geometry, streetSidewalk, robotAccessible, waitingPoint }) =>
+    {overlays.plazas && semantics.plazaCandidates.map(({ id, area, geometry, streetSidewalk, use, waitingPoint }) =>
       <g key={id}>
         <Layer name="plazaSidewalk" d={geometryPath(streetSidewalk)} />
-        <Footprint className={'semantic-layer semantic-' + (robotAccessible ? 'plaza' : 'plazaUnlinked')}
+        <Footprint className={'semantic-layer semantic-' + use}
           d={geometryPath(geometry)}>
-          <title>Candidate {id} · {Math.round(area)} m²{robotAccessible ? '' : ' · no verified sidewalk access'}</title>
+          <title>{use === 'plaza' ? 'Plaza' : 'Fenced greenspace'} {id} · {Math.round(area)} m²</title>
         </Footprint>
         {waitingPoint &&
           <circle className="semantic-plazaWait" cx={waitingPoint[0]} cy={waitingPoint[1]} r="1.15">
@@ -186,7 +194,7 @@ export function PedestrianDiagnostics({ semantics, overlays }) {
       {(overlays.robot || overlays.pedestrian) && pedestrianBridges.length > 0 &&
         <span>{accessible(pedestrianBridges)}/{pedestrianBridges.length} pedestrian bridges with clearance</span>}
       {overlays.crossings && <span>{accessible(crossings)}/{crossings.length} crossings with clearance</span>}
-      {overlays.plazas && <span>{semantics.plazaCandidates.filter(candidate => candidate.streetSidewalkAccessible).length}/{semantics.plazaCandidates.length} candidates with robot-clear street frontage</span>}
+      {overlays.plazas && <span>{semantics.plazaCandidates.filter(space => space.use === 'plaza').length} plazas · {semantics.plazaCandidates.filter(space => space.use === 'greenspace').length} fenced greenspaces · {semantics.removedBuildingCount} replaced buildings</span>}
       {overlays.buildingAccess && <>
         <span>{semantics.buildings.filter(building => building.entrances.length).length}/{semantics.buildings.length} buildings with public entrances</span>
         <span>{accessible(semantics.buildings.flatMap(building => building.entrances))} robot delivery points</span>

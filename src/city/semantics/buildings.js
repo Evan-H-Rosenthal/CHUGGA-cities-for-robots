@@ -1,5 +1,5 @@
 import { seededRandom } from '../../streets/geometry.js';
-import { containsPoint, edges, line, nearPoint, point, polygons, seam, spatialIndex, write, xy } from './geometry.js';
+import { containsPoint, edges, intersection, line, lines, nearPoint, point, polygons, seam, spatialIndex, write, xy } from './geometry.js';
 
 const standOff = 0.03;
 const publicStep = 0.55;
@@ -29,14 +29,25 @@ function chooseEntrances(sites, use, large, area) {
   return selected;
 }
 
-export function planBuildingEntrances(records, blocks, pedestrian, curbs, plazaGroups, seed) {
-  const findBlocks = spatialIndex(blocks, block => block.shape);
-  const findCurbs = spatialIndex(curbs);
-  const findPlazas = spatialIndex(plazaGroups.flatMap(({ shapes }) =>
-    shapes.map(shape => ({ shape, contains: containsPoint(shape) }))), plaza => plaza.shape);
+function publicApproaches(pedestrian, findCurbs) {
   const findSidewalk = spatialIndex(polygons(pedestrian).map(shape => ({
     shape, contains: containsPoint(shape),
   })), sidewalk => sidewalk.shape);
+  return (start, landing) => {
+    const at = point(landing), near = point(start);
+    const sidewalk = findSidewalk(at).find(item => item.contains(at) && item.contains(near));
+    if (!sidewalk) return null;
+    sidewalk.public ??= findCurbs(sidewalk.shape, 3 * seam)
+      .some(curb => curb.isWithinDistance(sidewalk.shape, 3 * seam));
+    return sidewalk.public ? sidewalk.shape : null;
+  };
+}
+
+export function planBuildingEntrances(records, blocks, pedestrian, curbs, plazas, seed) {
+  const findBlocks = spatialIndex(blocks, block => block.shape);
+  const findCurbs = spatialIndex(curbs);
+  const findPlazas = spatialIndex(plazas, plaza => plaza.shape);
+  const approach = publicApproaches(pedestrian, findCurbs);
 
   return records.map(({ shape, index }, id) => {
     const area = shape.getArea();
@@ -65,35 +76,54 @@ export function planBuildingEntrances(records, blocks, pedestrian, curbs, plazaG
         const threshold = offset(a, tangent, length * fraction);
         const landingStart = offset(threshold, outward, standOff);
         const landing = offset(threshold, outward, publicStep);
-        const near = point(landingStart);
+        const ground = approach(landingStart, landing);
+        if (!ground) return null;
         const at = point(landing);
-        const sidewalk = findSidewalk(at).find(item => item.contains(at) && item.contains(near));
-        if (!sidewalk) return null;
-        sidewalk.public ??= findCurbs(sidewalk.shape, 3 * seam)
-          .some(curb => curb.isWithinDistance(sidewalk.shape, 3 * seam));
-        if (!sidewalk.public) return null;
-
-        const facesPlaza = findPlazas(at, standOff).some(plaza => plaza.contains(at) || plaza.shape.distance(at) <= standOff);
-        const nearbyStreet = !facesPlaza && findCurbs(at, 8).some(curb => {
+        const ray = line([landingStart, offset(threshold, outward, 1.8)]);
+        const facing = findPlazas(ray).flatMap(({ id, shape }) => lines(intersection(ray, shape))
+          .filter(part => part.getLength() > 0.05)
+          .map(part => {
+            const first = part.getStartPoint().getCoordinate(), last = part.getEndPoint().getCoordinate();
+            return { plazaId: id, plazaProbe: [(first.x + last.x) / 2, (first.y + last.y) / 2] };
+          }))
+          .sort((a, b) => distance(threshold, a.plazaProbe) - distance(threshold, b.plazaProbe))
+          .find(({ plazaProbe }) => ground.covers(line([landingStart, plazaProbe])));
+        const nearbyStreet = findCurbs(at, 8).some(curb => {
           const [, curbPoint] = nearPoint(at, curb);
           const reach = distance(landing, curbPoint);
           if (reach > 8 || reach <= 3 * seam) return false;
           const facing = curbPoint.reduce((sum, value, axis) => sum + (value - landing[axis]) * outward[axis], 0);
           if (facing < 0.45 * reach) return false;
           const insideCurb = curbPoint.map((value, axis) => value + (landing[axis] - value) * 3 * seam / reach);
-          return sidewalk.shape.covers(line([landing, insideCurb]));
+          return ground.covers(line([landing, insideCurb]));
         });
-        const access = facesPlaza ? 'plaza' : nearbyStreet ? 'street' : 'courtyard';
+        const frontage = nearbyStreet ? 'street' : 'courtyard';
         return { wall: wallIndex, centerOffset: Math.abs(fraction - 0.5), threshold, outward, landingStart, landing,
-          ground: sidewalk.shape, access, door: [offset(threshold, tangent, -0.55), offset(threshold, tangent, 0.55)] };
+          ground, frontage, access: facing ? 'plaza' : frontage, ...facing,
+          door: [offset(threshold, tangent, -0.55), offset(threshold, tangent, 0.55)] };
       }).filter(Boolean);
     });
     return {
-      id: id + 1, sourceBuildingIndex: index, blockIndex: block?.index ?? null, area, geometry: write(shape),
+      shape, id: id + 1, sourceBuildingIndex: index, blockIndex: block?.index ?? null, area, geometry: write(shape),
       use, groundFloorUse: roles[use][0], upperFloorUse: roles[use].at(-1),
       doors: chooseEntrances(sites, use, large, area),
     };
   });
+}
+
+export function recheckBuildingEntrances(buildings, pedestrian, curbs) {
+  const approach = publicApproaches(pedestrian, spatialIndex(curbs));
+  return buildings.map(building => ({
+    ...building,
+    doors: building.doors.flatMap(door => {
+      const ground = approach(door.landingStart, door.landing);
+      if (!ground || !ground.covers(line([door.landingStart, door.landing]))) return [];
+      const { plazaId, plazaProbe, ...rest } = door;
+      return plazaProbe && ground.covers(line([door.landingStart, plazaProbe]))
+        ? [{ ...rest, ground, plazaId, plazaProbe }]
+        : [{ ...rest, ground, access: door.frontage }];
+    }),
+  }));
 }
 
 export function describeBuildingEntrances(buildings, curbs, radius, findClear) {
@@ -107,10 +137,10 @@ export function describeBuildingEntrances(buildings, curbs, radius, findClear) {
     }
     return sidewalkConnections.get(component.id);
   }
-  return buildings.map(({ doors, ...building }) => ({
+  return buildings.map(({ doors, shape, ...building }) => ({
     ...building,
     accessStatus: doors.length ? 'public-entrance' : 'no-public-entrance',
-    entrances: doors.map(({ ground, landingStart, threshold, outward, access, door, serves }, i) => {
+    entrances: doors.map(({ ground, landingStart, threshold, outward, access, door, serves, plazaId }, i) => {
       let deliveryPoint = null;
       let robotComponent = null;
       // A delivery target is an outdoor robot pose. The door threshold stays on the original facade.
@@ -122,7 +152,7 @@ export function describeBuildingEntrances(buildings, curbs, radius, findClear) {
         robotComponent = component.id;
         break;
       }
-      return { id: i + 1, threshold, outward, access, door, serves, deliveryPoint, robotComponent,
+      return { id: i + 1, threshold, outward, access, door, serves, plazaId: plazaId ?? null, deliveryPoint, robotComponent,
         robotAccessible: deliveryPoint !== null };
     }),
   }));

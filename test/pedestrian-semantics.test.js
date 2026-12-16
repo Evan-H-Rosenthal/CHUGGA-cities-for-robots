@@ -40,7 +40,11 @@ test('derive non-overlapping metric pedestrian surfaces, curbs, crossings and pa
   assert.equal(result.areas.building, 17 * 22 + 10 * 8 + 9 * 11);
   const sidewalk = reader.read(result.surfaces.pedestrian);
   const at = (x, y) => reader.read({ type: 'Point', coordinates: [x, y] });
-  assert(sidewalk.covers(at(5, 5)), 'wide space inside a block survives');
+  assert(reader.read(result.surfaces.plaza).covers(at(5, 5)), 'a door-facing plaza occupies the open block space');
+  assert(model.traversable.covers(at(5, 5)), 'the plaza remains traversable');
+  const plaza = result.plazaCandidates.find(space => reader.read(space.geometry).covers(at(5, 5)));
+  assert.equal(plaza.use, 'plaza');
+  assert(result.buildings.some(building => building.entrances.some(door => door.plazaId === plaza.id)));
   assert(!sidewalk.covers(at(15, 20)), 'footprint is a hole in the pedestrian polygon');
   assert(!sidewalk.covers(at(78, 78)), 'park landscaping is excluded');
   assert(!sidewalk.covers(at(50, 50)), 'road area is excluded');
@@ -105,7 +109,7 @@ test('clearance splits a geometrically connected block at a narrow passage', () 
   assert.equal(standard.connectivity.robotComponents.length, 2);
 });
 
-test('plaza candidates meet building walls and leave a sidewalk along the street', () => {
+test('areas without a facing door become fenced and leave a walkable street frontage', () => {
   const city = cityFixture();
   city.parks.large = [];
   city.roads = { major: city.roads.major };
@@ -121,10 +125,18 @@ test('plaza candidates meet building walls and leave a sidewalk along the street
   const at = (x, y) => reader.read({ type: 'Point', coordinates: [x, y] });
   const court = normal.plazaCandidates.find(candidate => reader.read(candidate.geometry).covers(at(12, 25)));
   assert.deepEqual(normal.crossings, []);
-  assert(court?.robotAccessible && court.streetSidewalkAccessible);
+  assert.equal(court?.use, 'greenspace');
+  assert.equal(court.robotAccessible, false);
+  assert.equal(court.waitingPoint, null);
+  assert(court.streetSidewalkAccessible);
+  assert(reader.read(court.fence).getLength() > 0);
+  assert(!model.traversable.covers(at(12, 25)));
+  assert(model.traversable.intersection(reader.read(normal.surfaces.greenspace)).getArea() < 0.0001);
+  assert.deepEqual(normal.validation.overlappingSurfaces, []);
+  assert(model.traversable.covers(at(12, 47)));
+  assert(!normal.buildings.some(building => building.entrances.some(door => door.plazaId === court.id)));
   const interior = reader.read(court.geometry);
   const sidewalk = reader.read(court.streetSidewalk);
-  assert(interior.covers(at(...court.waitingPoint)));
   assert(interior.covers(at(23.99, 25)), 'the candidate reaches the building to millimeter precision');
   assert(interior.covers(at(0.01, 25)), 'the side away from the street has no setback');
   assert(sidewalk.covers(at(12, 47)));
@@ -140,7 +152,7 @@ test('plaza candidates meet building walls and leave a sidewalk along the street
   assert.deepEqual(wide.surfaces, normal.surfaces);
 });
 
-test('building zoning assigns separate mixed-use doors and keeps enclosed footprints', () => {
+test('landlocked buildings become fenced greenspace and retain their source footprint reference', () => {
   const city = {
     width: 160, height: 110, seed: 'entrances', blockInset: 0,
     roads: { major: [coords([0, 10], [160, 10])] },
@@ -154,10 +166,11 @@ test('building zoning assigns separate mixed-use doors and keeps enclosed footpr
   const source = structuredClone(city);
   const model = derivePedestrianGeometry(city);
   const result = buildPedestrianSemantics(model);
-  const [large, mixed, small, enclosed] = result.buildings;
+  const [large, mixed, small] = result.buildings;
   assert.deepEqual(city, source);
   assert.deepEqual(result.buildings, buildPedestrianSemantics(derivePedestrianGeometry(city)).buildings);
-  assert.equal(result.buildings.length, city.buildings.length);
+  assert.equal(result.buildings.length, city.buildings.length - 1);
+  assert.equal(result.removedBuildingCount, 1);
   assert.equal(large.use, 'residential');
   assert.equal(large.entrances.length, 2);
   assert(large.entrances.every(entrance => entrance.serves.join() === 'residential'));
@@ -167,8 +180,15 @@ test('building zoning assigns separate mixed-use doors and keeps enclosed footpr
   assert.deepEqual(mixed.entrances.map(entrance => entrance.serves), [['commercial'], ['residential']]);
   assert.notDeepEqual(mixed.entrances[0].threshold, mixed.entrances[1].threshold);
   assert.equal(small.entrances.length, 1);
-  assert.equal(enclosed.accessStatus, 'no-public-entrance');
-  assert.deepEqual(enclosed.entrances, []);
+  assert(!result.buildings.some(building => building.sourceBuildingIndex === 3));
+  const enclosed = result.plazaCandidates.find(space => space.sourceBuildingIndex === 3);
+  assert.equal(enclosed.use, 'greenspace');
+  assert.equal(enclosed.area, 36);
+  assert(reader.read(enclosed.fence).getLength() > 0);
+  const center = reader.read({ type: 'Point', coordinates: [119, 48] });
+  assert(!reader.read(result.surfaces.building).covers(center));
+  assert(reader.read(result.surfaces.greenspace).covers(center));
+  assert(!model.traversable.covers(center));
   assert(result.buildings.some(building => building.entrances.some(entrance => entrance.access === 'plaza')));
 
   const at = coordinates => reader.read({ type: 'Point', coordinates });
