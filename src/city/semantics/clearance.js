@@ -86,7 +86,7 @@ export function evaluateClearance(model, robot = robotDefaults) {
   return {
     robot: { ...robot, requiredClearanceMeters: 2 * radius },
     crossings, pedestrianBridges, parkEntrances, parkPathComponents: pathEntries,
-    plazaCandidates: describePlazaCandidates(model.plazaCandidates, crossings, radius),
+    plazaCandidates: describePlazaCandidates(model.plazaCandidates, radius),
     connectivity: {
       rawComponents: raw.map((shape, i) => ({ id: i + 1, area: shape.getArea() })),
       robotComponents: clear.map((shape, i) => ({
