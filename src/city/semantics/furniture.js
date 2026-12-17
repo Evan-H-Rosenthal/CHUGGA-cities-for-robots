@@ -26,13 +26,14 @@ function rectangle(center, tangent, normal, length, width) {
   ]);
 }
 
-export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, curbs, junctions, widthAt, crossings, buildings, entrances, bridges }) {
+export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges }) {
   const sidewalkParts = polygons(sidewalks);
   const findSidewalk = spatialIndex(sidewalkParts.map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape);
   const findSignalGround = signalSidewalks
     ? spatialIndex(polygons(signalSidewalks).map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape)
     : findSidewalk;
   const findCurbs = spatialIndex(curbs);
+  const findSignalCurbs = signalCurbs ? spatialIndex(signalCurbs) : findCurbs;
   const findJunctions = spatialIndex(junctions.map(({ at }) => point(at)));
   const shops = buildings.filter(({ use }) => use === 'mixed-use' || use === 'office')
     .flatMap(({ doors }) => doors.map(({ threshold }) => point(threshold)));
@@ -46,7 +47,9 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, curbs, 
   const findKeepout = spatialIndex(keepouts);
   const findCrossingKeepout = spatialIndex(crossings.map(({ strip }) => strip.buffer(1.1)));
   // A push-button pole can sit close to the side of the ramp while keeping its full landing clear.
-  const findSignalKeepout = spatialIndex(crossings.map(({ strip }) => strip.buffer(0.3)));
+  const findSignalKeepout = spatialIndex(widthAt
+    ? crossings.flatMap(({ ends }) => ends.map(({ curb, probe }) => line([curb, probe]).buffer(0.75)))
+    : crossings.map(({ strip }) => strip.buffer(0.3)));
   const random = seededRandom(seed + ':street-furniture');
   const placed = [];
   const grid = new Map();
@@ -64,16 +67,18 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, curbs, 
 
   function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false } = {}) {
     const { length, width, spacing, round } = styles[kind];
+    const metricSignal = widthAt && kind === 'trafficLight';
+    const sameKindSpacing = metricSignal ? 1.8 : spacing;
     const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
     const nearby = neighboring(at, Math.max(spacing + (infill ? 4 : 1), 7));
     const setbacks = infill ? [2.1, 2.7, 3.3]
-      : kind === 'trafficLight' ? [0.21, 0.3, 0.45] : [width / 2 + 0.18, width / 2 + 0.35];
+      : kind === 'trafficLight' ? (metricSignal ? [0.19, 0.3, 0.45, 0.65] : [0.21, 0.3, 0.45]) : [width / 2 + 0.18, width / 2 + 0.35];
     for (const sign of [1, -1]) {
       const normal = [-tangent[1] * sign, tangent[0] * sign];
       for (const setback of setbacks) {
         const center = offset(at, normal, setback);
         if (acceptsCenter && !acceptsCenter(center)) continue;
-        if (nearby.some(item => distance(center, item.center) < (item.kind === kind ? spacing : infill ? 5 : 2.4))) continue;
+        if (nearby.some(item => distance(center, item.center) < (item.kind === kind ? sameKindSpacing : infill ? 5 : 2.4))) continue;
         const centerPoint = point(center);
         const findGround = kind === 'trafficLight' ? findSignalGround : findSidewalk;
         const ground = findGround(centerPoint).find(part => part.has(centerPoint));
@@ -82,9 +87,10 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, curbs, 
         const findCrossings = kind === 'trafficLight' ? findSignalKeepout : findCrossingKeepout;
         if ([...findKeepout(shape), ...findCrossings(shape)].some(protectedArea => protectedArea.intersects(shape))) continue;
         // Keep a continuous strip behind the object, with space to return to the sidewalk at either end.
-        const bypassAt = offset(center, normal, width / 2 + 0.08 + passageWidth / 2);
+        const bypassWidth = metricSignal ? 1.25 : passageWidth;
+        const bypassAt = offset(center, normal, width / 2 + 0.08 + bypassWidth / 2);
         const bypassLength = kind === 'trafficLight' ? 1.5 : length + 2;
-        const bypass = rectangle(bypassAt, tangent, normal, bypassLength, passageWidth);
+        const bypass = rectangle(bypassAt, tangent, normal, bypassLength, bypassWidth);
         if (!ground.has(point(bypassAt)) || !ground.shape.covers(shape) || !ground.shape.covers(bypass)) continue;
         const curbLane = infill && rectangle(offset(center, normal, -width / 2 - 0.08 - passageWidth / 2),
           tangent, normal, length + 2, passageWidth);
@@ -122,17 +128,19 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, curbs, 
     const landings = group.flatMap(({ id, kind: crossingKind, ends }) => ends.flatMap(({ kind, curb, probe }, endIndex) =>
       (kind === 'pedestrian' || widthAt && kind === 'park-path') && distance(curb, junction) <= search + 1.5
         ? [{ id, crossingKind, endIndex, curb, probe }] : []));
-    const nearby = findCurbs(center, search).filter(edge => edge.getLength() >= 0.5 && edge.isWithinDistance(center, search))
+    const minimumCurb = widthAt ? 0.08 : 0.5;
+    const nearby = findSignalCurbs(center, search).filter(edge => edge.getLength() >= minimumCurb && edge.isWithinDistance(center, search))
       .map(edge => ({ edge, anchor: nearPoint(center, edge)[1] }))
       .sort((a, b) => distance(a.anchor, junction) - distance(b.anchor, junction));
     const bearings = approaches.map(([x, y]) => Math.atan2(y, x)).sort((a, b) => a - b);
     const turn = 2 * Math.PI;
     const poleIds = [];
-    for (const [corner, start] of bearings.entries()) {
+    function placeAtCorner(corner, allowStraight = false) {
+      const start = bearings[corner];
       const end = bearings[corner + 1] ?? bearings[0] + turn;
       const opening = end - start;
       // A straight curb across the stem of a T-junction has no corner.
-      if (opening >= Math.PI - 0.1) continue;
+      if (!allowStraight && opening >= Math.PI - 0.1) return false;
       const inCorner = ([x, y]) => {
         const bearing = Math.atan2(y - junction[1], x - junction[0]);
         return (bearing - start + turn) % turn < opening;
@@ -140,18 +148,18 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, curbs, 
       const tip = nearby.find(({ anchor }) => inCorner(anchor));
       const cornerLandings = landings.filter(landing => inCorner(landing.curb));
       cornerLandings.sort((a, b) => distance(a.curb, junction) - distance(b.curb, junction));
-      const installed = cornerLandings.length ? cornerLandings.some(({ id, crossingKind, endIndex, curb, probe }) => {
+      const installed = cornerLandings.some(({ id, crossingKind, endIndex, curb, probe }) => {
         const curbPoint = point(curb);
         const outward = direction(curb, probe);
-        return findCurbs(curbPoint, 2.45).some(edge => {
-          if (edge.getLength() < 0.5 || !edge.isWithinDistance(curbPoint, 2.45)) return false;
+        return findSignalCurbs(curbPoint, 2.45).some(edge => {
+          if (edge.getLength() < minimumCurb || !edge.isWithinDistance(curbPoint, 2.45)) return false;
           const tangent = direction(xy(edge.getStartPoint().getCoordinate()), xy(edge.getEndPoint().getCoordinate()));
           if (Math.abs(tangent[0] * outward[0] + tangent[1] * outward[1]) > (crossingKind === 'scramble' ? 0.9 : 0.5)) return false;
           const side = along(junction, curb, tangent) < 0 ? -1 : 1;
           const acceptsCenter = at => inCorner(at) && (crossingKind === 'scramble' || along(at, curb, tangent) * side > 0) &&
             distance(at, curb) <= 2.45 && distance(at, junction) <= search &&
             (!widthAt || crossingKind === 'scramble' || distance(at, junction) <= distance(curb, junction) + 0.25);
-          const steps = crossingKind === 'scramble' ? [0, 1.4, -1.4, 1.85, -1.85, 2.3, -2.3] : [0, 1.4, 1.65, 1.85, 2.1, 2.3];
+          const steps = widthAt ? [1, 1.25, 1.5, 1.85, 2.2, -1, -1.5, -2.2] : [0, 1.4, 1.65, 1.85, 2.1, 2.3];
           return steps.some(step => {
             const at = offset(curb, tangent, step * side);
             const [, anchor] = nearPoint(point(at), edge);
@@ -159,21 +167,29 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, curbs, 
               place('trafficLight', edge, anchor, { junction, corner, acceptsCenter, crosswalk: { id, endIndex } });
           });
         });
-      }) : (() => {
-        // With no painted crossing, use the nearest corner curb and keep the pole at its tip.
-        if (!tip) return false;
-        const acceptsCenter = at => inCorner(at) && distance(at, tip.anchor) <= 1.45;
-        return nearby.some(({ edge, anchor }) => {
-          if (distance(anchor, tip.anchor) > 0.9) return false;
-          const tangent = direction(xy(edge.getStartPoint().getCoordinate()), xy(edge.getEndPoint().getCoordinate()));
-          return [0, -0.65, 0.65, -1.2, 1.2].some(step => {
-            const at = offset(anchor, tangent, step);
-            return edge.isWithinDistance(point(at), 0.02) &&
-              place('trafficLight', edge, at, { junction, corner, acceptsCenter });
-          });
+      });
+      if (installed || !tip || (!widthAt && cornerLandings.length)) return installed;
+      const cornerRadius = widthAt ? 2.75 : 1.45;
+      const steps = widthAt ? [0, -0.35, 0.35, -0.7, 0.7, -1.2, 1.2, -1.75, 1.75, -2.3, 2.3, -2.65, 2.65] : [0, -0.65, 0.65, -1.2, 1.2];
+      const acceptsCenter = at => inCorner(at) && distance(at, tip.anchor) <= cornerRadius;
+      return nearby.some(({ edge, anchor }) => {
+        if (distance(anchor, tip.anchor) > (widthAt ? 2.5 : 0.9)) return false;
+        const tangent = direction(xy(edge.getStartPoint().getCoordinate()), xy(edge.getEndPoint().getCoordinate()));
+        return steps.some(step => {
+          const at = offset(anchor, tangent, step);
+          if (!edge.isWithinDistance(point(at), 0.02)) return false;
+          const crossing = widthAt && cornerLandings.find(landing => distance(at, landing.curb) <= 2);
+          return place('trafficLight', edge, at, { junction, corner, acceptsCenter,
+            ...(crossing ? { crosswalk: { id: crossing.id, endIndex: crossing.endIndex } } : {}) });
         });
-      })();
-      if (installed) poleIds.push(placed.at(-1).id);
+      });
+    }
+    for (const corner of bearings.keys()) {
+      if (placeAtCorner(corner)) poleIds.push(placed.at(-1).id);
+    }
+    if (widthAt && !poleIds.length && bearings.length === 3) {
+      const straight = bearings.findIndex((start, corner) => (bearings[corner + 1] ?? bearings[0] + turn) - start >= Math.PI - 0.1);
+      if (straight >= 0 && placeAtCorner(straight, true)) poleIds.push(placed.at(-1).id);
     }
     return poleIds.length ? [{ id: index + 1, junction, poleIds }] : [];
   });

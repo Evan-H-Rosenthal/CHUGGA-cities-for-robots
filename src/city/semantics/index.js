@@ -197,7 +197,8 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
   const sidewalks = masked(coastal, parkFence, 0);
   const paths = masked(union([regularNetwork.paths, smallNetwork.paths]), parkFence, 0);
   const findPedestrian = spatialIndex(polygons(initialPedestrian).map(shape => shape.buffer(seam)));
-  const curbs = edges(road.getBoundary()).flatMap(edge => findPedestrian(edge)
+  const roadEdges = edges(road.getBoundary());
+  const curbs = roadEdges.flatMap(edge => findPedestrian(edge)
     .flatMap(surface => lines(intersection(edge, surface))).filter(curb => curb.getLength() > 0.01));
   const streetGround = masked(initialPedestrian, union([sidewalks, parkSidewalk]), 0);
   const candidates = (curbs.length ? findPlazaCandidates(blockRecords, buildings, streetGround, curbs) : [])
@@ -258,7 +259,8 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
     grass: union([surfaces.parkGrass, fenced, parkingLots, parkFence, shoreBand, greenspace, median]), pavement, walking });
   const { items: furniture, trafficSignals } = placeStreetFurniture({
     seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
-    signalSidewalks: metricStreets ? union([surfaces.pedestrian, surfaces.coastalSidewalk, parkSidewalk]) : undefined,
+    signalSidewalks: metricStreets ? masked(pedestrian, drivewayCrossing, 0) : undefined,
+    signalCurbs: metricStreets ? roadEdges : undefined,
     junctions: roadJunctions, widthAt,
     crossings, buildings: buildingPlans, entrances: [...entrancesOnLand, ...parking.map(site => ({ transition: site.crossing }))], bridges,
   });
@@ -266,7 +268,10 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
   surfaces.streetFurniture = furnitureGround;
   surfaces.pedestrian = masked(surfaces.pedestrian, furnitureGround, 0);
   surfaces.coastalSidewalk = masked(surfaces.coastalSidewalk, furnitureGround, 0);
-  if (metricStreets) surfaces.parkSidewalk = masked(surfaces.parkSidewalk, furnitureGround, 0);
+  if (metricStreets) {
+    surfaces.parkSidewalk = masked(surfaces.parkSidewalk, furnitureGround, 0);
+    surfaces.plaza = masked(surfaces.plaza, furnitureGround, 0);
+  }
   const validation = { inputPolygonIssues, ...validateSurfaces(surfaces) };
   const traversable = masked(union([walking, plaza, ...bridges.map(({ shape }) => shape)]), furnitureGround, 0.003);
   const parkRegions = polygons(reserve);
@@ -290,6 +295,7 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
       roadWidths, parkPathWidth,
       ...(metricStreets && {
         streetProfile: { laneWidth, lanesPerDirection, sidewalkWidth, medianWidth },
+        roadJunctionCount: roadJunctions.length,
         metricRoads: metricRoadDisplay(streetLines, Object.fromEntries(roadShapes.map(([kind, shapes]) => [kind, union(shapes)])),
           pavement, roadJunctions, crossings, widthAt, bounds, water),
         medianTrees: planting,

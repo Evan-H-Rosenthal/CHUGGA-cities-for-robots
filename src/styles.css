@@ -328,12 +328,17 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-minor { stroke: var(--mg-road); }
 .mapgenerator .mg-major, .mapgenerator .mg-riverbank { stroke: var(--mg-major); }
 .mapgenerator .mg-main, .mapgenerator .mg-coastal { stroke: var(--mg-main); }
+.mg-metric-profile {
+  --metric-local: #8d9398;
+  --metric-major: #7d8389;
+  --metric-main: #6e747a;
+}
 .mapgenerator .mg-metric-pavement { fill: var(--mg-ink); }
-.mapgenerator :is(.mg-metric-minor, .mg-metric-coastal) { fill: var(--mg-road); }
-.mapgenerator :is(.mg-metric-major, .mg-metric-riverbank) { fill: var(--mg-major); }
-.mapgenerator .mg-metric-main { fill: var(--mg-main); }
+.mapgenerator :is(.mg-metric-minor, .mg-metric-coastal) { fill: var(--metric-local); }
+.mapgenerator :is(.mg-metric-major, .mg-metric-riverbank) { fill: var(--metric-major); }
+.mapgenerator .mg-metric-main { fill: var(--metric-main); }
 .mapgenerator :is(.mg-centerline, .mg-lane-divider) { stroke-width: 0.12; stroke-linecap: butt; }
-.mapgenerator .mg-centerline { stroke: #9a6808; }
+.mapgenerator .mg-centerline { stroke: #f0cf65; }
 .mapgenerator .mg-lane-divider { stroke: #fff; stroke-dasharray: 3 6; }
 .mapgenerator .mg-lane-divider-edge { stroke: #637070; stroke-width: 0.23; }
 .mapgenerator .mg-field-major { stroke: var(--mg-field-major); }
@@ -378,6 +383,9 @@ form > label:first-child select { width: 100%; }
 .mg-key-main { background: var(--mg-main); }
 .mg-key-major { background: var(--mg-major); }
 .mg-key-minor { background: var(--mg-road); }
+.mg-metric-profile .mg-key-main { background: var(--metric-main); }
+.mg-metric-profile .mg-key-major { background: var(--metric-major); }
+.mg-metric-profile .mg-key-minor { background: var(--metric-local); }
 
 .semantic-zoneResidential { --semantic-color: #6abf73; --semantic-opacity: 0.84; }
 .semantic-zoneOffice { --semantic-color: #29aaa3; --semantic-opacity: 0.84; }
@@ -417,6 +425,7 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-median { fill: #b2cb90; stroke: #7b8758; stroke-width: 0.22; }
 .mapgenerator .mg-median-tree { fill: #695538; }
 .mapgenerator .mg-zebra { stroke: #fff; stroke-dasharray: 0.5 0.48; stroke-linecap: butt; }
+.mapgenerator .mg-scramble { fill: #d9dfe2; fill-opacity: 0.28; stroke: #fff; stroke-width: 0.44; }
 .mapgenerator .mg-parking-lot { fill: #7d8585; }
 .mapgenerator .mg-parking-stalls { stroke: #f1f0e6; stroke-width: 0.18; }
 .mapgenerator .mg-driveway { fill: #bfb8a6; }

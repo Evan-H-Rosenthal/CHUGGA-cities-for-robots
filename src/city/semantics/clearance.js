@@ -55,9 +55,17 @@ export function evaluateClearance(model, robot = robotDefaults) {
       component: connected ? start.id : null, robotComponent: navigable ? clearStart.id : null };
   }
 
-  const crossings = crossingLinks.map(({ shape, strip, center, ...crossing }) => ({
-    ...crossing, geometry: write(shape), transition: write(strip), ...trace(crossing.ends.map(end => end.probe)),
-  }));
+  const crossings = crossingLinks.map(({ shape, strip, center, ...crossing }) => {
+    const probes = crossing.ends.map(end => end.probe);
+    const routes = crossing.kind === 'scramble' ? probes.map(probe => trace([probe, center])) : [trace(probes)];
+    const connected = routes.every(route => route.connected);
+    const robotAccessible = routes.every(route => route.robotAccessible);
+    return {
+      ...crossing, geometry: write(shape), transition: write(strip), connected, robotAccessible,
+      minimumClearanceMeters: Math.min(...routes.map(route => route.minimumClearanceMeters)),
+      component: connected ? routes[0].component : null, robotComponent: robotAccessible ? routes[0].robotComponent : null,
+    };
+  });
   const pedestrianBridges = bridges.map(({ shape, centerline, road, roadIndex, side, width, spanMeters }, i) => ({
     id: i + 1, road, roadIndex, side, width, spanMeters, level: 'above-water',
     centerline, geometry: write(shape), ...trace(centerline),

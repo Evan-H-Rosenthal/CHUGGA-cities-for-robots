@@ -49,11 +49,16 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
   }), [layout, median, trees]);
   const zebra = useMemo(() => {
     const stripes = new Map();
-    for (const { ends, width } of crossings) {
+    let scrambles = '';
+    for (const { kind, ends, width, geometry } of crossings) {
+      if (kind === 'scramble') {
+        scrambles += geometryPath(geometry);
+        continue;
+      }
       const centerline = line(ends.map(({ curb: [x, y] }) => ({ x, y })));
       stripes.set(width, (stripes.get(width) ?? '') + centerline);
     }
-    return { stripes: [...stripes], clip: geometryPath(crossingSurface) };
+    return { stripes: [...stripes], scrambles, clip: geometryPath(crossingSurface) };
   }, [crossings, crossingSurface]);
   return <>
     <path className="mg-metric-pavement" fillRule="evenodd" d={paths.pavement} />
@@ -67,6 +72,7 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
     <Footprint className="mg-median" d={paths.median} />
     <path className="mg-tree-canopy" d={paths.canopies} />
     <path className="mg-median-tree" d={paths.trunks} />
+    <Footprint className="mg-scramble" d={zebra.scrambles} />
     <clipPath id={crossingClip}><path d={zebra.clip} clipRule="evenodd" /></clipPath>
     <g clipPath={`url(#${crossingClip})`}>
       {zebra.stripes.map(([width, d]) => <path key={width} className="mg-zebra" d={d} strokeWidth={width} />)}
@@ -276,7 +282,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
   const valid = draft && groups.every(group => group.fields.every(({ key, initial, min, max }) =>
     typeof initial === 'boolean' || (Number.isFinite(draft[key]) && draft[key] >= min && draft[key] <= max)));
   return (
-    <section className="agent-experiment mg-experiment">
+    <section className={'agent-experiment mg-experiment' + (metricStreets ? ' mg-metric-profile' : '')}>
       <div className="agent-panel">
         {draft && <form className="mg-layout-controls" onSubmit={e => {
           e.preventDefault();

@@ -1,4 +1,4 @@
-import { isAvenue, laneWidth, lanesPerDirection, medianWidth, metricRoadWidths, sidewalkWidth } from '../mapgenerator-profiles.js';
+import { hasMedian, laneWidth, lanesPerDirection, medianWidth, metricRoadWidths, sidewalkWidth } from '../mapgenerator-profiles.js';
 import { cleanArea, intersection, lines, offsetLine, point, polygons, spatialIndex, xy, streetBuffer, subtract, union, write } from './geometry.js';
 
 export function reserveStreetCorridors(buildings, streets, widths) {
@@ -18,28 +18,26 @@ export function avenueMedians(streets, junctions, crossings, widthAt, pavement, 
     ...crossings.map(({ strip }) => strip.buffer(0.5)),
   ]);
   const planting = [];
-  const pieces = Object.entries(streets).filter(([kind]) => isAvenue(kind)).flatMap(([, routes]) => routes.flatMap(route => {
+  const medianRoutes = Object.entries(streets).filter(([kind]) => hasMedian(kind)).flatMap(([, routes]) => routes);
+  const pieces = medianRoutes.flatMap(route => {
     const shape = streetBuffer(route, medianWidth / 2);
     return polygons(cleanArea(subtract(shape, union(openings(shape)))));
-  }));
+  });
   const median = cleanArea(subtract(intersection(union(pieces), pavement), water));
   const sampleIndex = spatialIndex(polygons(median));
-  for (const [kind, routes] of Object.entries(streets)) {
-    if (!isAvenue(kind)) continue;
-    for (const route of routes) {
-      const points = route.getCoordinates().map(xy);
-      let station = 4;
-      for (let i = 1; i < points.length; i++) {
-        const [x, y] = points[i - 1], [endX, endY] = points[i];
-        const length = Math.hypot(endX - x, endY - y);
-        while (station < length) {
-          const at = [x + (endX - x) * station / length, y + (endY - y) * station / length];
-          const site = point(at);
-          if (sampleIndex(site).some(shape => shape.covers(site) && shape.getBoundary().distance(site) >= 0.35)) planting.push(at);
-          station += 10;
-        }
-        station -= length;
+  for (const route of medianRoutes) {
+    const points = route.getCoordinates().map(xy);
+    let station = 4;
+    for (let i = 1; i < points.length; i++) {
+      const [x, y] = points[i - 1], [endX, endY] = points[i];
+      const length = Math.hypot(endX - x, endY - y);
+      while (station < length) {
+        const at = [x + (endX - x) * station / length, y + (endY - y) * station / length];
+        const site = point(at);
+        if (sampleIndex(site).some(shape => shape.covers(site) && shape.getBoundary().distance(site) >= 0.35)) planting.push(at);
+        station += 10;
       }
+      station -= length;
     }
   }
   return { median, planting };
@@ -58,8 +56,11 @@ export function metricRoadDisplay(streets, byKind, pavement, junctions, crossing
       const junctionMask = union(conflicts.filter(shape =>
         route.isWithinDistance(shape, lanesPerDirection[kind] * laneWidth)));
       const laneSurface = streetBuffer(route, metricRoadWidths[kind] / 2 - 0.325);
-      const offsets = isAvenue(kind) ? [] : [-0.13, 0.13];
-      for (let i = 1; i < lanesPerDirection[kind]; i++) offsets.push(-(i * laneWidth + medianWidth / 2), i * laneWidth + medianWidth / 2);
+      const offsets = hasMedian(kind) ? [] : [-0.13, 0.13];
+      for (let i = 1; i < lanesPerDirection[kind]; i++) {
+        const divider = i * laneWidth + (hasMedian(kind) ? medianWidth / 2 : 0);
+        offsets.push(-divider, divider);
+      }
       for (const offset of offsets) {
         const curve = offsetLine(route, offset);
         if (curve.isEmpty()) continue;

@@ -280,7 +280,7 @@ test('the metric profile reserves sidewalk room and marks four and two lanes in 
   const before = structuredClone(city);
   const metric = derivePedestrianGeometry(city, { metricStreets: true }).geometry;
   assert.deepEqual(city, before);
-  assert.deepEqual([metric.roadWidths.minor, metric.roadWidths.major, metric.roadWidths.main], [6.1, 14, 14]);
+  assert.deepEqual([metric.roadWidths.minor, metric.roadWidths.major, metric.roadWidths.main], [6.1, 12.2, 14]);
   const across = y => reader.read({ type: 'LineString', coordinates: [[20, y - 12], [20, y + 12]] });
   for (const [kind, y] of [['minor', 80], ['major', 50], ['main', 20]]) {
     const road = reader.read(metric.metricRoads.byKind[kind]);
@@ -288,8 +288,10 @@ test('the metric profile reserves sidewalk room and marks four and two lanes in 
   }
   const dividers = metric.metricRoads.markings.separators.coordinates;
   assert.deepEqual(dividers.map(coordinates => Math.round(coordinates[0][1] * 100) / 100).sort((a, b) => a - b),
-    [16.05, 23.95, 46.05, 53.95]);
-  assert.equal(metric.metricRoads.markings.center.coordinates.length, 2);
+    [16.05, 23.95, 46.95, 53.05]);
+  assert.equal(metric.metricRoads.markings.center.coordinates.length, 4);
+  const median = reader.read(metric.surfaces.median);
+  assert.equal(median.intersection(reader.read(metric.metricRoads.byKind.major)).getArea(), 0);
   const building = reader.read(metric.surfaces.building);
   assert(building.getArea() > 0);
   assert(building.getEnvelopeInternal().getMinY() >= 20 + 7 + 2.25);
@@ -340,7 +342,7 @@ test('a four-lane avenue gets one ordinary crossing at a junction', () => {
   assert.equal(Math.abs(avenue[0].ends[0].curb[1] - avenue[0].ends[1].curb[1]), 14);
 });
 
-test('two main avenues get a diagonal scramble and a planted median that clears the crossings', () => {
+test('two main avenues get a full-intersection scramble with four accessible corners', () => {
   const city = cityFixture();
   city.parks.large = [];
   city.buildings = [];
@@ -348,8 +350,17 @@ test('two main avenues get a diagonal scramble and a planted median that clears 
   // Narrow blocks keep this fixture focused on the streets and sidewalks.
   city.blocks = [rect(31, 31, 50, 50), rect(50, 31, 69, 50), rect(31, 50, 50, 69), rect(50, 50, 69, 69)];
   const result = buildPedestrianSemantics(derivePedestrianGeometry(city, { metricStreets: true }));
-  assert.equal(result.crossings.length, 2);
-  assert(result.crossings.every(c => c.kind === 'scramble' && c.robotAccessible));
+  assert.equal(result.crossings.length, 1);
+  const [scramble] = result.crossings;
+  assert.equal(scramble.kind, 'scramble');
+  assert.equal(scramble.ends.length, 4);
+  assert(scramble.robotAccessible);
+  const crossing = reader.read(scramble.geometry);
+  assert(crossing.covers(polygon([[43.1, 43.1], [56.9, 43.1], [56.9, 56.9], [43.1, 56.9]])));
+  const clear = union(result.connectivity.robotComponents.map(component => reader.read(component.geometry)));
+  for (const [a, b] of [[[44, 47], [56, 47]], [[47, 44], [47, 56]]]) {
+    assert(clear.covers(line([a, b])));
+  }
   const poles = result.streetFurniture.filter(item => item.kind === 'trafficLight');
   assert.equal(poles.length, 4);
   assert(poles.every(pole => {
@@ -361,6 +372,19 @@ test('two main avenues get a diagonal scramble and a planted median that clears 
   const median = reader.read(result.surfaces.median);
   assert(median.getArea() > 0);
   assert(median.intersection(reader.read(result.surfaces.crossing)).getArea() < 1e-6);
+});
+
+test('a road end inside the receiving pavement gets corner poles at its T-junction', () => {
+  const city = cityFixture();
+  city.parks.large = [];
+  city.buildings = [];
+  city.roads = { minor: [coords([0, 50], [100, 50]), coords([50, 0], [50, 49.5])] };
+  const result = buildPedestrianSemantics(derivePedestrianGeometry(city, { metricStreets: true }));
+  assert.equal(result.trafficSignals.length, 1);
+  assert.deepEqual(result.trafficSignals[0].junction, [50, 50]);
+  const poles = result.streetFurniture.filter(item => item.kind === 'trafficLight');
+  assert.equal(poles.length, 2);
+  assert(poles.every(({ center: [x, y] }) => Math.hypot(Math.abs(x - 50) - 3.05, y - 46.95) <= 2.75));
 });
 
 test('a regular vacant lot gets a two-lane driveway and a sidewalk conflict zone', () => {
