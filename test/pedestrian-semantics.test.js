@@ -302,8 +302,8 @@ test('signals require physical sidewalk poles and use distinct intersection corn
 test('street furniture is seeded, metric, and leaves room for approaches and through travel', () => {
   const area = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
   const junction = [100, 0];
-  const crossings = [96, 104].map(x => ({
-    junction, strip: area(x - 1.3, -3, x + 1.3, 3.15), ends: [{ kind: 'pedestrian', curb: [x, 2] }],
+  const crossings = [96, 104].map((x, id) => ({
+    id, junction, strip: area(x - 1.3, -3, x + 1.3, 3.15), ends: [{ kind: 'pedestrian', curb: [x, 2], probe: [x, 3.15] }],
   }));
   const parkGate = area(220, 2.1, 222, 5);
   const bridgeDeck = area(237, 0, 239, 4);
@@ -322,7 +322,13 @@ test('street furniture is seeded, metric, and leaves room for approaches and thr
   const withoutSpace = placeStreetFurniture({ ...input, curbs: [] });
   assert.deepEqual(withoutSpace.items, []);
   assert.deepEqual(withoutSpace.trafficSignals, []);
-  assert(trafficSignals.some(signal => signal.poleIds.length > 0));
+  const signalPoles = furniture.filter(item => item.kind === 'trafficLight' && item.junction === junction);
+  assert.equal(signalPoles.length, 2);
+  for (const pole of signalPoles) {
+    const [curbX, curbY] = crossings[pole.crosswalk.id].ends[pole.crosswalk.endIndex].curb;
+    assert(Math.abs(pole.center[0] - junction[0]) < Math.abs(curbX - junction[0]));
+    assert(Math.hypot(pole.center[0] - curbX, pole.center[1] - curbY) <= 2.45);
+  }
   assert(furniture.some(item => item.placement === 'wide-sidewalk'));
   const tree = furniture.find(item => item.kind === 'tree');
   const bench = furniture.find(item => item.kind === 'bench');
@@ -333,7 +339,8 @@ test('street furniture is seeded, metric, and leaves room for approaches and thr
   for (const item of furniture) {
     assert(sidewalks.covers(item.shape));
     assert(sidewalks.covers(item.bypass));
-    assert(Math.abs(item.bypass.getArea() / (item.length + 2) - 1.5) < 1e-7);
+    const bypassLength = item.kind === 'trafficLight' ? 1.5 : item.length + 2;
+    assert(Math.abs(item.bypass.getArea() / bypassLength - 1.5) < 1e-7);
     assert(protectedAreas.every(shape => !shape.intersects(item.shape)));
     assert(furniture.every(other => other === item || !other.shape.intersects(item.bypass)));
     if (item.curbLane) {
