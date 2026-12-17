@@ -86,7 +86,10 @@ export function evaluateClearance(model, robot = robotDefaults) {
   const clearArea = clear.reduce((area, shape) => area + shape.getArea(), 0);
   return {
     robot: { ...robot, requiredClearanceMeters: 2 * radius },
-    crossings, pedestrianBridges, parkEntrances, parkPathComponents: pathEntries,
+    crossings, pedestrianBridges, parkEntrances,
+    drivewayCrossings: model.parking.map(({ lotId, probes, crossing }) => ({
+      lotId, requiresVehicleCheck: true, geometry: write(crossing), ...trace(probes),
+    })), parkPathComponents: pathEntries,
     buildings: describeBuildingEntrances(model.buildingPlans, model.curbs, radius, findClear),
     plazaCandidates: describePlazaCandidates(model.plazaCandidates, radius, findClear),
     connectivity: {

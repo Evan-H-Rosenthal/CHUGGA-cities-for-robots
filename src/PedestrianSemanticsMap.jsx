@@ -119,11 +119,15 @@ export function CityGroundFeatures({ semantics, showAllParkPaths }) {
     parkFences: geometryPath(semantics.parkFences),
     parkFenceSurface: geometryPath(semantics.surfaces.parkFence),
     sidewalks: geometryPath(semantics.surfaces.coastalSidewalk),
+    parking: geometryPath(semantics.surfaces.parkingLot),
+    stalls: semantics.parkingLots.flatMap(site => site.stalls).map(geometryPath).join(''),
   }), [semantics, showAllParkPaths]);
   return <g className="mg-ground-features">
     <path className="mg-parks" d={features.parks} fillRule="evenodd" />
     <Footprint className="mg-small-park-path" d={features.parkPaths} />
     <path className="mg-vacant-lot" d={features.vacant} fillRule="evenodd" />
+    <path className="mg-parking-lot" d={features.parking} fillRule="evenodd" />
+    <Footprint className="mg-parking-stalls" d={features.stalls} />
     <path className="mg-plaza" d={features.plazas} fillRule="evenodd" />
     <path className="mg-greenspace" d={features.greenspace} fillRule="evenodd" />
     <clipPath id={greenFenceClip}><path d={features.greenspace} clipRule="evenodd" /></clipPath>
@@ -185,6 +189,7 @@ export function PedestrianOverlays({ semantics, overlays }) {
       largest: polygons(connectivity.robotComponents.slice(0, 1)),
       isolated: polygons(connectivity.robotComponents.slice(1)),
       crossings: polygons(crossings.filter(item => item.robotAccessible)),
+      driveways: geometryPath(surfaces.drivewayCrossing),
       failed: polygons(crossings.filter(item => !item.robotAccessible)),
       bridges: polygons(pedestrianBridges),
     };
@@ -210,6 +215,7 @@ export function PedestrianOverlays({ semantics, overlays }) {
     {overlays.crossings && <>
       <Layer outlined name="crossing" d={paths.crossings} />
       <Layer outlined name="failed" d={paths.failed} />
+      <Layer name="driveway" d={paths.driveways} />
     </>}
     {overlays.plazas && semantics.plazaCandidates.map(({ id, area, geometry, streetSidewalk, use, waitingPoint }) =>
       <g key={id}>
@@ -244,6 +250,9 @@ export function PedestrianDiagnostics({ semantics, overlays }) {
     <div className="agent-metrics" aria-label="Overlay legend">
       {Object.entries(legend).flatMap(([id, items]) => overlays[id] ? items : []).map(([key, label]) =>
         <span key={key} className="mg-road-legend"><i className={'mg-key semantic-key semantic-' + key} />{label}</span>)}
+      {overlays.crossings && semantics.drivewayCrossings.length > 0 && <span className="mg-road-legend">
+        <i className="mg-key semantic-key semantic-driveway" />Driveway · check for vehicles
+      </span>}
       {overlays.pedestrian && pedestrianBridges.length > 0 && <span className="mg-road-legend">
         <i className="mg-key semantic-key semantic-bridge" />Pedestrian bridge paths
       </span>}
@@ -253,6 +262,8 @@ export function PedestrianDiagnostics({ semantics, overlays }) {
       {(overlays.robot || overlays.pedestrian) && pedestrianBridges.length > 0 &&
         <span>{accessible(pedestrianBridges)}/{pedestrianBridges.length} pedestrian bridges with clearance</span>}
       {overlays.crossings && <span>{accessible(crossings)}/{crossings.length} crossings with clearance</span>}
+      {overlays.crossings && semantics.drivewayCrossings.length > 0 &&
+        <span>{accessible(semantics.drivewayCrossings)}/{semantics.drivewayCrossings.length} driveways with clearance</span>}
       {overlays.plazas && <span>{semantics.plazaCandidates.filter(space => space.use === 'plaza').length} plazas · {semantics.plazaCandidates.filter(space => space.use === 'greenspace').length} fenced greenspaces · {semantics.removedBuildingCount} replaced buildings</span>}
       {overlays.buildingAccess && <>
         <span>{semantics.buildings.filter(building => building.entrances.length).length}/{semantics.buildings.length} buildings with public entrances</span>

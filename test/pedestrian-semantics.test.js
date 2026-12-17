@@ -267,7 +267,7 @@ test('up to two existing bridges connect both riverbanks with robot clearance', 
   assert.deepEqual(disconnected.pedestrianBridges, []);
 });
 
-test('the metric profile reserves sidewalk room and marks six, four and two lanes in meters', () => {
+test('the metric profile reserves sidewalk room and marks four and two lanes in meters', () => {
   const city = cityFixture();
   city.parks.large = [];
   city.blocks = [];
@@ -280,7 +280,7 @@ test('the metric profile reserves sidewalk room and marks six, four and two lane
   const before = structuredClone(city);
   const metric = derivePedestrianGeometry(city, { metricStreets: true }).geometry;
   assert.deepEqual(city, before);
-  assert.deepEqual([metric.roadWidths.minor, metric.roadWidths.major, metric.roadWidths.main], [6.1, 12.2, 18.3]);
+  assert.deepEqual([metric.roadWidths.minor, metric.roadWidths.major, metric.roadWidths.main], [6.1, 14, 14]);
   const across = y => reader.read({ type: 'LineString', coordinates: [[20, y - 12], [20, y + 12]] });
   for (const [kind, y] of [['minor', 80], ['major', 50], ['main', 20]]) {
     const road = reader.read(metric.metricRoads.byKind[kind]);
@@ -288,11 +288,11 @@ test('the metric profile reserves sidewalk room and marks six, four and two lane
   }
   const dividers = metric.metricRoads.markings.separators.coordinates;
   assert.deepEqual(dividers.map(coordinates => Math.round(coordinates[0][1] * 100) / 100).sort((a, b) => a - b),
-    [13.9, 16.95, 23.05, 26.1, 46.95, 53.05]);
-  assert.equal(metric.metricRoads.markings.center.coordinates.length, 6);
+    [16.05, 23.95, 46.05, 53.95]);
+  assert.equal(metric.metricRoads.markings.center.coordinates.length, 2);
   const building = reader.read(metric.surfaces.building);
   assert(building.getArea() > 0);
-  assert(building.getEnvelopeInternal().getMinY() >= 20 + 9.15 + 2.25);
+  assert(building.getEnvelopeInternal().getMinY() >= 20 + 7 + 2.25);
   const legacy = derivePedestrianGeometry(city).geometry;
   assert.equal(legacy.roadWidths.minor, 2);
   assert.equal(legacy.metricRoads, undefined);
@@ -328,14 +328,65 @@ test('roomier streets change road spacing without scaling the world', () => {
     { width: 500, height: 500, minorSpacing: 32, minorTest: 23, majorSpacing: 120, majorTest: 40 });
 });
 
-test('metric crossings accommodate a six-lane avenue', () => {
+test('a four-lane avenue gets one ordinary crossing at a junction', () => {
   const rectShape = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
   const roads = { main: [coords([0, 50], [100, 50])], minor: [coords([50, 0], [50, 100])] };
   const bounds = rectShape(0, 0, 100, 100);
-  const pavement = union([rectShape(0, 40.85, 100, 59.15), rectShape(46.95, 0, 53.05, 100)]);
-  const { crossings } = roadCrossings(roads, pavement, subtract(bounds, pavement), polygon([]), bounds, () => 18.3);
-  assert(crossings.some(({ ends }) => Math.abs(ends[0].curb[1] - ends[1].curb[1] - 18.3) < 1e-7 ||
-    Math.abs(ends[1].curb[1] - ends[0].curb[1] - 18.3) < 1e-7));
+  const pavement = union([rectShape(0, 43, 100, 57), rectShape(46.95, 0, 53.05, 100)]);
+  const { crossings } = roadCrossings(roads, pavement, subtract(bounds, pavement), polygon([]), bounds, () => 14, kind => kind === 'main');
+  const avenue = crossings.filter(crossing => crossing.kind === 'avenue');
+  assert.equal(avenue.length, 1);
+  assert.deepEqual(avenue[0].junction, [50, 50]);
+  assert.equal(Math.abs(avenue[0].ends[0].curb[1] - avenue[0].ends[1].curb[1]), 14);
+});
+
+test('two main avenues get a diagonal scramble and a planted median that clears the crossings', () => {
+  const city = cityFixture();
+  city.parks.large = [];
+  city.buildings = [];
+  city.roads = { main: [coords([0, 50], [100, 50]), coords([50, 0], [50, 100])] };
+  // Narrow blocks keep this fixture focused on the streets and sidewalks.
+  city.blocks = [rect(31, 31, 50, 50), rect(50, 31, 69, 50), rect(31, 50, 50, 69), rect(50, 50, 69, 69)];
+  const result = buildPedestrianSemantics(derivePedestrianGeometry(city, { metricStreets: true }));
+  assert.equal(result.crossings.length, 2);
+  assert(result.crossings.every(c => c.kind === 'scramble' && c.robotAccessible));
+  const poles = result.streetFurniture.filter(item => item.kind === 'trafficLight');
+  assert.equal(poles.length, 4);
+  assert(poles.every(pole => {
+    const crossing = result.crossings.find(c => c.id === pole.crosswalk?.id);
+    const curb = crossing?.ends[pole.crosswalk.endIndex].curb;
+    return curb && Math.hypot(pole.center[0] - curb[0], pole.center[1] - curb[1]) <= 2.45;
+  }));
+  assert(result.medianTrees.length > 0);
+  const median = reader.read(result.surfaces.median);
+  assert(median.getArea() > 0);
+  assert(median.intersection(reader.read(result.surfaces.crossing)).getArea() < 1e-6);
+});
+
+test('a regular vacant lot gets a two-lane driveway and a sidewalk conflict zone', () => {
+  const city = {
+    width: 100, height: 100, seed: 'parking', blockInset: 0,
+    roads: { minor: [coords([0, 30], [100, 30])] },
+    parks: { large: [], small: [] },
+    water: { sea: [], river: [] },
+    buildings: [],
+    blocks: [rect(6, 30, 28, 57), coords([45, 30], [66, 30], [56, 60])],
+  };
+  const model = derivePedestrianGeometry(city, { metricStreets: true });
+  const result = buildPedestrianSemantics(model);
+  assert.equal(result.parkingLots.length, 1);
+  assert.equal(result.vacantLots.length, 1);
+  const lot = result.parkingLots[0];
+  assert.equal(lot.driveway.width, 6.1);
+  assert.equal(lot.driveway.lanesPerDirection, 1);
+  assert(lot.stalls.length >= 2);
+  assert.equal(result.drivewayCrossings[0].requiresVehicleCheck, true);
+  assert.equal(result.drivewayCrossings[0].robotAccessible, true);
+  const driving = reader.read(result.surfaces.parkingLot);
+  const walking = reader.read(result.surfaces.drivewayCrossing);
+  assert(driving.intersection(model.traversable).getArea() < 1e-6);
+  assert(Math.abs(walking.getArea() - walking.intersection(model.traversable).getArea()) < 1e-6);
+  assert.deepEqual(result.validation.overlappingSurfaces, []);
 });
 
 test('signals require physical sidewalk poles and use distinct intersection corners', () => {

@@ -413,3 +413,12 @@ form > label:first-child select { width: 100%; }
 .mg-signal-amber { fill: #f9cc5b; stroke: #f9cc5b; }
 .mg-signal-green { fill: #66c284; stroke: #66c284; }
 .mg-furniture-icon circle:not(.mg-key-canopy) { stroke: none; }
+
+.mapgenerator .mg-median { fill: #b2cb90; stroke: #7b8758; stroke-width: 0.22; }
+.mapgenerator .mg-median-tree { fill: #695538; }
+.mapgenerator .mg-zebra { stroke: #fff; stroke-dasharray: 0.5 0.48; stroke-linecap: butt; }
+.mapgenerator .mg-parking-lot { fill: #7d8585; }
+.mapgenerator .mg-parking-stalls { stroke: #f1f0e6; stroke-width: 0.18; }
+.mapgenerator .mg-driveway { fill: #bfb8a6; }
+.mapgenerator .mg-parking-lane { stroke: #e4ba5d; stroke-width: 0.12; stroke-dasharray: 0.65 0.5; }
+.semantic-driveway { --semantic-color: #e18f49; --semantic-opacity: 0.65; }

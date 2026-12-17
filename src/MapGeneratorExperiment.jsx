@@ -35,14 +35,26 @@ function SettingField({ field, settings, onChange, label = field.label }) {
     </label>;
 }
 
-function MetricRoads({ layout }) {
+function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
   const clip = useId();
+  const crossingClip = useId();
   const paths = useMemo(() => ({
     pavement: geometryPath(layout.pavement), interior: geometryPath(layout.interior),
     colors: Object.entries(layout.byKind).map(([kind, shape]) => [kind, geometryPath(shape)]),
     center: geometryPath(layout.markings.center),
     separators: geometryPath(layout.markings.separators),
-  }), [layout]);
+    median: geometryPath(median),
+    canopies: trees.map(([x, y]) => `M${x-1.65} ${y}a1.65 1.65 0 1 0 3.3 0a1.65 1.65 0 1 0 -3.3 0Z`).join(''),
+    trunks: trees.map(([x, y]) => `M${x-0.2} ${y}a0.2 0.2 0 1 0 0.4 0a0.2 0.2 0 1 0 -0.4 0Z`).join(''),
+  }), [layout, median, trees]);
+  const zebra = useMemo(() => {
+    const stripes = new Map();
+    for (const { ends, width } of crossings) {
+      const centerline = line(ends.map(({ curb: [x, y] }) => ({ x, y })));
+      stripes.set(width, (stripes.get(width) ?? '') + centerline);
+    }
+    return { stripes: [...stripes], clip: geometryPath(crossingSurface) };
+  }, [crossings, crossingSurface]);
   return <>
     <path className="mg-metric-pavement" fillRule="evenodd" d={paths.pavement} />
     <clipPath id={clip}><path d={paths.interior} clipRule="evenodd" /></clipPath>
@@ -51,6 +63,13 @@ function MetricRoads({ layout }) {
       <path className="mg-centerline" d={paths.center} />
       <path className="mg-lane-divider mg-lane-divider-edge" d={paths.separators} />
       <path className="mg-lane-divider" d={paths.separators} />
+    </g>
+    <Footprint className="mg-median" d={paths.median} />
+    <path className="mg-tree-canopy" d={paths.canopies} />
+    <path className="mg-median-tree" d={paths.trunks} />
+    <clipPath id={crossingClip}><path d={zebra.clip} clipRule="evenodd" /></clipPath>
+    <g clipPath={`url(#${crossingClip})`}>
+      {zebra.stripes.map(([width, d]) => <path key={width} className="mg-zebra" d={d} strokeWidth={width} />)}
     </g>
   </>;
 }
@@ -93,12 +112,17 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
     <path className="mg-water" d={paths.river} />
     {semantics && <CityGroundFeatures semantics={semantics} showAllParkPaths={metricStreets} />}
     <Footprint className="mg-buildings" d={buildingFootprints} />
-    {metricStreets ? semantics?.metricRoads && <MetricRoads layout={semantics.metricRoads} /> : <>
+    {metricStreets ? semantics?.metricRoads && <MetricRoads layout={semantics.metricRoads} median={semantics.surfaces.median}
+      trees={semantics.medianTrees} crossings={semantics.crossings} crossingSurface={semantics.surfaces.crossing} /> : <>
       {roadStyles.map(([kind, width]) =>
         <path key={kind} className="mg-outline" d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width} />)}
       {roadStyles.map(([kind, width]) =>
         <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width - 0.65} />)}
     </>}
+    {metricStreets && semantics?.parkingLots.map(lot => <g key={lot.id}>
+      <path className="mg-driveway" fillRule="evenodd" d={geometryPath(lot.driveway.crossing)} />
+      <path className="mg-parking-lane" d={line(lot.driveway.centerline.map(([x, y]) => ({ x, y })))} />
+    </g>)}
     {overlays.blocks && <Footprint className="mg-blocks" d={paths.blocks} />}
     {semantics && showingDiagnostics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
     {semantics && <StreetFurniture items={semantics.streetFurniture} highlight={furnitureHighlight} />}

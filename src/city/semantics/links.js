@@ -77,13 +77,13 @@ export function parkNetwork(minor, reserve, pedestrian, bounds, width = parkPath
 function intersectionLegs(roads, paved) {
   const segments = [];
   let route = 0;
-  for (const points of Object.values(roads).flat()) {
+  for (const [kind, points] of Object.entries(roads).flatMap(([kind, routes]) => routes.map(points => [kind, points]))) {
     const coords = cleanPoints(points);
     for (let i = 1; i < coords.length; i++) {
       const a = coords[i - 1], b = coords[i];
       const length = distance(a, b);
       if (length < 0.01) continue;
-      segments.push({ index: segments.length, route, step: i, a, b, shape: line([a, b]),
+      segments.push({ index: segments.length, route, step: i, kind, a, b, shape: line([a, b]),
         direction: [(b[0] - a[0]) / length, (b[1] - a[1]) / length] });
     }
     route++;
@@ -112,7 +112,7 @@ function intersectionLegs(roads, paved) {
         }
       }
       if (!junction) {
-        junction = { at, directions: [], approaches: [] };
+        junction = { at, directions: [], approaches: [], axes: [] };
         const key = cell.join();
         if (!byCell.has(key)) byCell.set(key, []);
         byCell.get(key).push(junction);
@@ -121,6 +121,12 @@ function intersectionLegs(roads, paved) {
       for (const { direction } of [leg, other]) {
         if (junction.directions.every(d => Math.abs(d[0] * direction[0] + d[1] * direction[1]) < 0.985)) {
           junction.directions.push(direction);
+        }
+      }
+      for (const { kind, direction } of [leg, other]) {
+        if (!junction.axes.some(axis => axis.kind === kind &&
+            Math.abs(axis.direction[0] * direction[0] + axis.direction[1] * direction[1]) > 0.985)) {
+          junction.axes.push({ kind, direction });
         }
       }
       for (const endpoint of [leg.a, leg.b, other.a, other.b]) {
@@ -179,36 +185,67 @@ function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, 
   }
 }
 
-export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthAt) {
-  const maxSpan = widthAt ? 21 : 8;
+export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthAt, isAvenue, crossesBlockedGround) {
+  const maxSpan = widthAt ? 28 : 8;
   const findRoad = localPolygons(pavement, widthAt ? maxSpan + 3 : undefined);
   const findPedestrian = spatialIndex(polygons(pedestrian));
   const findPaths = spatialIndex(polygons(paths));
   const junctions = intersectionLegs(roads, pavement);
   const crossings = [];
   const placed = new Map();
+  const cellSize = 14;
+  const cellAt = center => center.map(value => Math.floor(value / cellSize));
+  function conflicts(crossing) {
+    const [x, y] = cellAt(crossing.center);
+    for (let i = x - 1; i <= x + 1; i++) {
+      for (let j = y - 1; j <= y + 1; j++) {
+        if ((placed.get([i, j].join()) ?? []).some(existing => distance(existing.center, crossing.center) < 3.2 ||
+            intersection(existing.shape, crossing.shape).getArea() > areaTolerance)) return true;
+      }
+    }
+    return false;
+  }
+  function registerCrossing(crossing, junction, kind) {
+    crossings.push({ ...crossing, junction, id: crossings.length + 1, ...(kind ? { kind } : {}) });
+    const cell = cellAt(crossing.center).join();
+    if (!placed.has(cell)) placed.set(cell, []);
+    placed.get(cell).push(crossing);
+  }
   let candidateLegs = 0;
-  for (const { at, directions } of junctions) {
+  for (const { at, directions, approaches, axes } of junctions) {
+    const mainAxes = axes.filter(axis => axis.kind === 'main');
+    if (isAvenue && approaches.length === 4 && mainAxes.length === 2) {
+      const bearings = approaches.map(([x, y]) => Math.atan2(y, x)).sort((a, b) => a - b);
+      const diagonals = bearings.slice(0, 2).map((bearing, index) => {
+        const angle = (bearing + bearings[index + 1]) / 2;
+        return linkedCrossing(at, [Math.sin(angle), -Math.cos(angle)], findRoad, findPedestrian, findPaths, bounds, maxSpan);
+      });
+      if (diagonals.every(crossing => crossing && crossing.ends.every(end => end.kind === 'pedestrian') &&
+          !crossesBlockedGround?.(crossing.strip) && !conflicts(crossing)) &&
+          distance(diagonals[0].ends[0].curb, diagonals[1].ends[0].curb) > 2) {
+        for (const crossing of diagonals) registerCrossing(crossing, at, 'scramble');
+        continue;
+      }
+    }
+    if (isAvenue && approaches.length < 3) continue;
     const start = widthAt ? widthAt(at) / 2 + 1.65 : 0;
     const offsets = widthAt ? [start, start + 1.5, start + 3] : [4, 6, 8, 2.8, 0];
     for (const direction of directions) {
+      const acrossAvenue = isAvenue && axes.some(axis => isAvenue(axis.kind) &&
+        Math.abs(axis.direction[0] * direction[0] + axis.direction[1] * direction[1]) > 0.985);
+      let avenueCrossing = false;
       for (const sign of [-1, 1]) {
+        if (avenueCrossing) break;
+        if (isAvenue && !approaches.some(approach => (approach[0] * direction[0] + approach[1] * direction[1]) * sign > 0.985)) continue;
         candidateLegs++;
         for (const offset of offsets) {
           const center = advance(at, direction, sign * offset);
-          const crossing = linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds, maxSpan);
-          if (!crossing || (offset === 0 && crossing.ends.every(end => end.kind === 'pedestrian'))) continue;
-          const [x, y] = center.map(n => Math.floor(n / 14));
-          const nearby = [];
-          for (let i = x - 1; i <= x + 1; i++) {
-            for (let j = y - 1; j <= y + 1; j++) nearby.push(...(placed.get([i, j].join()) ?? []));
-          }
-          if (nearby.some(existing => distance(existing.center, center) < 3.2 ||
-              intersection(existing.shape, crossing.shape).getArea() > areaTolerance)) break;
-          crossings.push({ ...crossing, junction: at, id: crossings.length + 1 });
-          const cell = [x, y].join();
-          if (!placed.has(cell)) placed.set(cell, []);
-          placed.get(cell).push(crossing);
+          const crossing = linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds, widthAt ? 21 : maxSpan);
+          if (!crossing || crossesBlockedGround?.(crossing.strip) ||
+              (offset === 0 && crossing.ends.every(end => end.kind === 'pedestrian'))) continue;
+          if (conflicts(crossing)) break;
+          registerCrossing(crossing, at, acrossAvenue ? 'avenue' : undefined);
+          avenueCrossing = acrossAvenue;
           break;
         }
       }
