@@ -77,7 +77,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
       <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width - 0.65} />)}
     {overlays.blocks && <Footprint className="mg-blocks" d={paths.blocks} />}
     {semantics && showingDiagnostics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
-    {semantics && <StreetFurniture items={semantics.streetFurniture} signals={semantics.trafficSignals} highlight={furnitureHighlight} />}
+    {semantics && <StreetFurniture items={semantics.streetFurniture} highlight={furnitureHighlight} />}
     {overlays.tensor && <>
       <path className="mg-field-major" d={paths.field.major} strokeWidth="0.9" />
       <path className="mg-field-minor" d={paths.field.minor} strokeWidth="0.85" />
@@ -269,7 +269,7 @@ export default function MapGeneratorExperiment({ seed }) {
             </li>)}
           </ul> : <div>No public entrance found</div>}
         </section>}
-        {semantics && <StreetFurnitureLegend items={semantics.streetFurniture} signals={semantics.trafficSignals}
+        {semantics && <StreetFurnitureLegend items={semantics.streetFurniture}
           highlight={furnitureHighlight} onHighlight={setFurnitureHighlight} />}
         {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
         <div className="agent-metrics">

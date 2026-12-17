@@ -25,11 +25,10 @@ function rectangle(center, tangent, normal, length, width) {
   ]);
 }
 
-export function placeStreetFurniture({ seed, sidewalks, pavement, curbs, junctions, crossings, buildings, entrances, bridges }) {
+export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, crossings, buildings, entrances, bridges }) {
   const sidewalkParts = polygons(sidewalks);
   const findSidewalk = spatialIndex(sidewalkParts.map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape);
   const findCurbs = spatialIndex(curbs);
-  const onPavement = containsPoint(pavement);
   const findJunctions = spatialIndex(junctions.map(({ at }) => point(at)));
   const shops = buildings.filter(({ use }) => use === 'mixed-use' || use === 'office')
     .flatMap(({ doors }) => doors.map(({ threshold }) => point(threshold)));
@@ -57,7 +56,7 @@ export function placeStreetFurniture({ seed, sidewalks, pavement, curbs, junctio
     return neighbors;
   };
 
-  function place(kind, curb, at, { junction, infill = false } = {}) {
+  function place(kind, curb, at, { junction, corner, inCorner, infill = false } = {}) {
     const { length, width, spacing, round } = styles[kind];
     const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
     const nearby = neighboring(at, Math.max(spacing + (infill ? 4 : 1), 7));
@@ -67,6 +66,7 @@ export function placeStreetFurniture({ seed, sidewalks, pavement, curbs, junctio
       const normal = [-tangent[1] * sign, tangent[0] * sign];
       for (const setback of setbacks) {
         const center = offset(at, normal, setback);
+        if (inCorner && !inCorner(center)) continue;
         if (nearby.some(item => distance(center, item.center) < (item.kind === kind ? spacing : infill ? 5 : 2.4))) continue;
         const centerPoint = point(center);
         const ground = findSidewalk(centerPoint).find(part => part.has(centerPoint));
@@ -85,7 +85,7 @@ export function placeStreetFurniture({ seed, sidewalks, pavement, curbs, junctio
         const item = {
           id: placed.length + 1, kind, center, bearingRadians: Math.atan2(tangent[1], tangent[0]),
           length, width, shape, bypass, curbLane,
-          ...(junction ? { junction } : {}),
+          ...(junction ? { junction, corner } : {}),
           ...(infill ? { placement: 'wide-sidewalk' } : {}),
           ...(kind === 'tree' ? { canopyDiameter: 3.4 + random() * 1.2 } : {}),
         };
@@ -105,38 +105,40 @@ export function placeStreetFurniture({ seed, sidewalks, pavement, curbs, junctio
     if (!crossingsByJunction.has(key)) crossingsByJunction.set(key, []);
     crossingsByJunction.get(key).push(crossing);
   }
-  // Every modeled junction gets roadway heads. Ground poles are optional when curb clearance is limited.
-  const trafficSignals = junctions.map(({ at: junction, approaches }, index) => {
+  const trafficSignals = junctions.flatMap(({ at: junction, approaches }, index) => {
     const center = point(junction);
     const group = crossingsByJunction.get(junction.join(',')) ?? [];
     const landings = group.flatMap(({ ends }) =>
       ends.filter(({ kind }) => kind === 'pedestrian').map(({ curb }) => point(curb)));
-    const nearby = findCurbs(center, 9).filter(edge => edge.getLength() >= 0.5 && edge.isWithinDistance(center, 9));
+    const nearby = findCurbs(center, 8).filter(edge => edge.getLength() >= 0.5 && edge.isWithinDistance(center, 8));
     nearby.sort((a, b) => a.distance(center) - b.distance(center));
+    const bearings = approaches.map(([x, y]) => Math.atan2(y, x)).sort((a, b) => a - b);
+    const turn = 2 * Math.PI;
     const poleIds = [];
-    for (const edge of nearby) {
-      const tangent = direction(xy(edge.getStartPoint().getCoordinate()), xy(edge.getEndPoint().getCoordinate()));
-      const anchors = [...landings.filter(landing => edge.isWithinDistance(landing, 0.15)), center];
-      const installed = anchors.some(origin => {
-        const [, anchor] = nearPoint(origin, edge);
-        return [0, -1.5, 1.5, -3.1, 3.1].some(step => {
-          const at = offset(anchor, tangent, step);
-          return distance(at, junction) <= 9 && edge.isWithinDistance(point(at), 0.02) &&
-            place('trafficLight', edge, at, { junction });
+    for (const [corner, start] of bearings.entries()) {
+      const end = bearings[corner + 1] ?? bearings[0] + turn;
+      const opening = end - start;
+      // A straight curb across the stem of a T-junction has no corner.
+      if (opening >= Math.PI - 0.1) continue;
+      const inCorner = ([x, y]) => {
+        const bearing = Math.atan2(y - junction[1], x - junction[0]);
+        return (bearing - start + turn) % turn < opening;
+      };
+      const installed = nearby.some(edge => {
+        const tangent = direction(xy(edge.getStartPoint().getCoordinate()), xy(edge.getEndPoint().getCoordinate()));
+        const anchors = [center, ...landings.filter(landing => edge.isWithinDistance(landing, 0.15))];
+        return anchors.some(origin => {
+          const [, anchor] = nearPoint(origin, edge);
+          return [0, -1.5, 1.5, -3.1, 3.1].some(step => {
+            const at = offset(anchor, tangent, step);
+            return inCorner(at) && distance(at, junction) <= 8 &&
+              edge.isWithinDistance(point(at), 0.02) && place('trafficLight', edge, at, { junction, corner, inCorner });
+          });
         });
       });
       if (installed) poleIds.push(placed.at(-1).id);
-      if (poleIds.length === 2) break;
     }
-    const heads = approaches.map(outward => {
-      const side = [outward[1], -outward[0]];
-      const centers = [2.6, 1.8, 0.95].map(step => offset(offset(junction, outward, step), side, 0.45));
-      return {
-        center: centers.find(at => onPavement(point(at))) ?? junction,
-        bearingRadians: Math.atan2(outward[1], outward[0]),
-      };
-    });
-    return { id: index + 1, junction, poleIds, heads };
+    return poleIds.length ? [{ id: index + 1, junction, poleIds }] : [];
   });
 
   const frontageSamples = new Set();

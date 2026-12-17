@@ -405,5 +405,3 @@ form > label:first-child select { width: 100%; }
 .mg-signal-amber { fill: #f9cc5b; stroke: #f9cc5b; }
 .mg-signal-green { fill: #66c284; stroke: #66c284; }
 .mg-furniture-icon circle:not(.mg-key-canopy) { stroke: none; }
-.mapgenerator .mg-signal-heads path { fill: none; stroke-width: 0.14; }
-.mapgenerator .mg-signal-heads .mg-signal-housing { stroke: #282c2a; stroke-width: 0.29; }

@@ -40,11 +40,11 @@ export function geometryPath(geometry) {
 }
 
 const furnitureLabels = {
-  bench: 'Bench', tree: 'Tree and planting well', streetlight: 'Streetlight', trafficLight: 'Traffic light',
+  bench: 'Bench', tree: 'Tree and planting well', streetlight: 'Streetlight', trafficLight: 'Traffic signal pole',
   trashBin: 'Trash bin', bikeRack: 'Bike rack', hydrant: 'Fire hydrant',
 };
 
-export function StreetFurniture({ items, signals, highlight }) {
+export function StreetFurniture({ items, highlight }) {
   const paths = useMemo(() => {
     const footprints = {};
     let canopies = '';
@@ -55,19 +55,8 @@ export function StreetFurniture({ items, signals, highlight }) {
         canopies += `M${x - radius} ${y}a${radius} ${radius} 0 1 0 ${canopyDiameter} 0a${radius} ${radius} 0 1 0 ${-canopyDiameter} 0Z`;
       }
     }
-    const heads = { housing: '', red: '', amber: '', green: '' };
-    for (const { heads: signalHeads } of signals) {
-      for (const { center: [x, y], bearingRadians } of signalHeads) {
-        const transverse = [-Math.sin(bearingRadians), Math.cos(bearingRadians)];
-        const along = offset => [x + transverse[0] * offset, y + transverse[1] * offset];
-        heads.housing += linePath([along(-0.28), along(0.28)]);
-        heads.red += linePath([along(-0.22)]) + 'h0.001';
-        heads.amber += linePath([[x, y]]) + 'h0.001';
-        heads.green += linePath([along(0.22)]) + 'h0.001';
-      }
-    }
-    return { footprints, canopies, heads };
-  }, [items, signals]);
+    return { footprints, canopies };
+  }, [items]);
   const opacity = kind => highlight && highlight !== kind ? 0.22 : undefined;
   return <g className="mg-street-furniture">
     <g opacity={opacity('tree')}><path className="mg-tree-canopy" d={paths.canopies} /></g>
@@ -75,9 +64,7 @@ export function StreetFurniture({ items, signals, highlight }) {
       <g key={kind} opacity={opacity(kind)}>
         <Footprint className={'mg-furniture-' + kind} d={d}><title>{furnitureLabels[kind]}</title></Footprint>
       </g>)}
-    <g className="mg-signal-heads" opacity={opacity('trafficLight')}>
-      {Object.entries(paths.heads).map(([part, d]) => <path key={part} className={'mg-signal-' + part} d={d} />)}
-    </g>
+
   </g>;
 }
 
@@ -88,23 +75,24 @@ const furnitureIcons = {
   trashBin: <path d="M7 7h10l-1 12H8zM6 4h12v2H6zM10 2h4v2h-4z" />,
   bikeRack: <path d="M5 18V8a3 3 0 0 1 6 0v10m2 0V8a3 3 0 0 1 6 0v10" fill="none" strokeWidth="2" />,
   hydrant: <path d="M9 19v-5H6v-3h3V7h6v4h3v3h-3v5zM8 6a4 4 0 0 1 8 0z" />,
-  trafficLight: <><rect className="mg-key-signal" x="2" y="5" width="20" height="10" rx="3" />
-    <circle className="mg-signal-red" cx="6" cy="10" r="2" /><circle className="mg-signal-amber" cx="12" cy="10" r="2" />
-    <circle className="mg-signal-green" cx="18" cy="10" r="2" /></>,
+  trafficLight: <><path d="M12 10v9m-4 0h8" fill="none" strokeWidth="2" />
+    <rect className="mg-key-signal" x="8" y="1" width="8" height="12" rx="2" />
+    <circle className="mg-signal-red" cx="12" cy="4" r="1.2" /><circle className="mg-signal-amber" cx="12" cy="7" r="1.2" />
+    <circle className="mg-signal-green" cx="12" cy="10" r="1.2" /></>,
 };
 
-export function StreetFurnitureLegend({ items, signals, highlight, onHighlight }) {
-  if (!items.length && !signals.length) return null;
-  const counts = { trafficLight: signals.length };
-  for (const { kind } of items) if (kind !== 'trafficLight') counts[kind] = (counts[kind] ?? 0) + 1;
+export function StreetFurnitureLegend({ items, highlight, onHighlight }) {
+  if (!items.length) return null;
+  const counts = {};
+  for (const { kind } of items) counts[kind] = (counts[kind] ?? 0) + 1;
   return <section className="mg-furniture-key" aria-label="Street furniture key">
     {Object.entries(furnitureLabels).map(([kind, label]) =>
       <button type="button" key={kind} disabled={!counts[kind]} aria-pressed={highlight === kind}
-        title={kind === 'trafficLight' ? 'Highlight signalized junctions' : 'Highlight ' + label.toLowerCase()}
+        title={'Highlight ' + label.toLowerCase()}
         onClick={() => onHighlight(highlight === kind ? null : kind)}>
         <svg className={'mg-furniture-icon mg-furniture-' + kind} viewBox="0 0 24 21" aria-hidden="true">{furnitureIcons[kind]}</svg>
         <span>{label}</span><span className="mg-furniture-count">
-          {counts[kind]?.toLocaleString() ?? '0'}{kind === 'trafficLight' && ' junctions'}
+          {counts[kind]?.toLocaleString() ?? '0'}
         </span>
       </button>)}
   </section>;

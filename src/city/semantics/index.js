@@ -221,7 +221,7 @@ export function derivePedestrianGeometry(city) {
   const bridges = pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings,
     grass: union([surfaces.parkGrass, fenced, parkFence, shoreBand, greenspace]), pavement, walking });
   const { items: furniture, trafficSignals } = placeStreetFurniture({
-    seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), pavement: road, curbs,
+    seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
     junctions: roadJunctions,
     crossings, buildings: buildingPlans, entrances: entrancesOnLand, bridges,
   });
