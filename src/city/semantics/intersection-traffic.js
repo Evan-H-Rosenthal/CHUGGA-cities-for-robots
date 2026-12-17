@@ -1,0 +1,195 @@
+import { hasMedian, laneWidth, lanesPerDirection, medianWidth, metricRoadWidths } from '../mapgenerator-profiles.js';
+import { cleanPoints, line, localPolygons, spatialIndex, polygons } from './geometry.js';
+
+const add = (a, b, scale = 1) => [a[0] + b[0] * scale, a[1] + b[1] * scale];
+const delta = (a, b) => add(a, b, -1);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+const distance = (a, b) => Math.hypot(...delta(a, b));
+const right = ([x, y]) => [-y, x];
+const bearing = ([x, y]) => Math.atan2(y, x);
+const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+
+function measureRoute(points) {
+  const coordinates = cleanPoints(points);
+  const stations = [0];
+  for (let i = 1; i < coordinates.length; i++) {
+    stations.push(stations[i - 1] + distance(coordinates[i], coordinates[i - 1]));
+  }
+  return { coordinates, stations, junctionStations: [] };
+}
+
+function frameAt(leg, offset) {
+  const { sign, station, route: { coordinates, stations } } = leg;
+  const along = clamp(station + sign * offset, 0, stations.at(-1));
+  let i = leg.step;
+  while (i < stations.length - 1 && along > stations[i]) i++;
+  while (i > 1 && along < stations[i - 1]) i--;
+  const length = stations[i] - stations[i - 1];
+  const unit = delta(coordinates[i], coordinates[i - 1]).map(value => value / length);
+  return { at: add(coordinates[i - 1], unit, along - stations[i - 1]), outward: unit.map(value => value * sign) };
+}
+
+function groupByJunction(items) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = item.junction.join();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  return groups;
+}
+
+function planApproach(leg, id, junction, crossings) {
+  const { kind, limit } = leg;
+  const lanes = lanesPerDirection[kind];
+  const halfMedian = hasMedian(kind) ? medianWidth / 2 : 0;
+  const paint = crossings.flatMap(crossing => {
+    if (crossing.kind === 'scramble') {
+      return [Math.max(...crossing.ends.map(({ curb }) => dot(delta(curb, junction), leg.direction))) + 0.65];
+    }
+    const [a, b] = crossing.centerline;
+    const projection = dot(delta(crossing.center, junction), leg.direction);
+    return projection > 0 && Math.abs(dot(delta(a, b), leg.direction)) < distance(a, b) * 0.4 &&
+      Math.abs(cross(leg.direction, delta(crossing.center, junction))) < 2
+      ? [projection + crossing.width / 2 + 0.65] : [];
+  });
+  const desiredStop = paint.length ? Math.max(...paint) : metricRoadWidths[kind] / 2 + 2;
+  const short = limit < desiredStop + 2;
+  const stop = frameAt(leg, Math.min(desiredStop, limit));
+  const arrow = frameAt(leg, Math.min(desiredStop + 4.2, limit));
+  const atOffset = (frame, offset) => add(frame.at, right(frame.outward), offset);
+  const laneData = (i, direction) => {
+    const offset = (halfMedian + laneWidth * (i + 0.5)) * (direction === 'in' ? -1 : 1);
+    return {
+      id: id + '-' + direction + (i + 1), index: i + 1, width: laneWidth,
+      at: atOffset(stop, offset), arrowAt: atOffset(arrow, offset),
+    };
+  };
+  return {
+    id, kind, bearing: bearing(leg.direction), outward: stop.outward, arrowOutward: arrow.outward, short,
+    stopLine: short ? null : [atOffset(stop, -metricRoadWidths[kind] / 2 + 0.2), atOffset(stop, -halfMedian - 0.13)],
+    incoming: Array.from({ length: lanes }, (_, i) => laneData(i, 'in')),
+    outgoing: Array.from({ length: lanes }, (_, i) => laneData(i, 'out')),
+  };
+}
+
+function proposeMovements(approaches, pavement, findMedian) {
+  return approaches.flatMap(source => {
+    const travel = source.outward.map(value => -value);
+    const exits = approaches.filter(target => target !== source).map(target => ({
+      target, angle: Math.atan2(cross(travel, target.outward), dot(travel, target.outward)),
+    }));
+    const straight = exits.reduce((best, exit) => Math.abs(exit.angle) < Math.abs(best.angle) ? exit : best, { angle: Infinity });
+    return exits.flatMap(exit => {
+      const { target, angle } = exit;
+      const turn = exit === straight && Math.abs(angle) <= Math.PI / 5 ? 'through' : angle < 0 ? 'left' : 'right';
+      const from = turn === 'through' ? source.incoming : [turn === 'left' ? source.incoming[0] : source.incoming.at(-1)];
+      return from.map(lane => {
+        const to = turn === 'left' ? target.outgoing[0] : turn === 'right' ? target.outgoing.at(-1)
+          : target.outgoing[Math.min(lane.index, target.outgoing.length) - 1];
+        const span = distance(lane.at, to.at) * 0.45;
+        const a = add(lane.at, travel, span), b = add(to.at, target.outward, -span);
+        const path = Array.from({ length: 15 }, (_, i) => {
+          const t = i / 14, s = 1 - t;
+          return lane.at.map((value, axis) => s ** 3 * value + 3 * s ** 2 * t * a[axis] +
+            3 * s * t ** 2 * b[axis] + t ** 3 * to.at[axis]);
+        });
+        const curve = line(path);
+        const reason = source.short || target.short ? 'short-approach'
+          : Math.abs(angle) > 5 * Math.PI / 6 ? 'sharp-turn'
+          : !pavement.some(shape => shape.covers(curve)) || findMedian(curve).some(shape => shape.intersects(curve))
+            ? 'outside-carriageway' : null;
+        return { fromLaneId: lane.id, toLaneId: to.id, turn, path, status: reason ? 'review' : 'candidate', reason };
+      });
+    });
+  });
+}
+
+function placeMasts(poles, junction, legs, approaches) {
+  const options = poles.flatMap(pole => legs.flatMap((leg, i) => {
+    const mount = approaches[i];
+    const radius = metricRoadWidths[leg.kind] / 2;
+    const distanceAlong = dot(delta(pole.center, junction), leg.direction);
+    if (distanceAlong < -0.5 || distanceAlong > Math.min(leg.limit + 1.5, radius + 9)) return [];
+    const frame = frameAt(leg, Math.max(0, distanceAlong));
+    const normal = right(frame.outward);
+    const lateral = dot(delta(pole.center, frame.at), normal);
+    const curbGap = Math.abs(lateral) - radius;
+    if (curbGap < -0.7 || curbGap > 2.6) return [];
+    const farSide = lateral > 0;
+    const aims = farSide ? approaches.filter(target => target !== mount && dot(leg.direction, target.outward) < -0.8) : [mount];
+    return aims.map(target => ({
+      pole, target, mount, farSide, normal, lateral, mountDirection: frame.outward,
+      score: Math.abs(curbGap - 0.25) + (farSide ? (1 + dot(leg.direction, target.outward)) * 3 : 1),
+    }));
+  })).sort((a, b) => a.score - b.score);
+
+  const byPole = new Map(poles.map(pole => [pole.id, options.filter(option => option.pole === pole)]));
+  const served = new Map();
+  // Reserve one mast per feasible approach before assigning duplicate signal heads.
+  function cover(pole, visited) {
+    for (const option of byPole.get(pole.id)) {
+      const id = option.target.id;
+      if (visited.has(id)) continue;
+      visited.add(id);
+      const previous = served.get(id);
+      if (!previous || cover(previous.pole, visited)) {
+        served.set(id, option);
+        return true;
+      }
+    }
+    return false;
+  }
+  for (const pole of poles) cover(pole, new Set());
+  const assigned = new Map([...served.values()].map(option => [option.pole.id, option]));
+  return poles.map(pole => {
+    const option = assigned.get(pole.id) ?? byPole.get(pole.id)[0];
+    if (!option) return { poleId: pole.id, pole: pole.center, status: 'review', reason: 'no-perpendicular-mount' };
+    const { mount, target, normal, lateral, farSide, mountDirection } = option;
+    const heads = [];
+    for (const lane of target.incoming) {
+      const index = Math.min(lane.index, mount.incoming.length);
+      const offset = ((hasMedian(mount.kind) ? medianWidth / 2 : 0) + laneWidth * (index - 0.5)) * Math.sign(lateral);
+      const head = heads.find(head => head.index === index);
+      if (head) head.laneIds.push(lane.id);
+      else heads.push({ index, at: add(pole.center, normal, offset - lateral), facing: target.outward, laneIds: [lane.id] });
+    }
+    return {
+      poleId: pole.id, pole: pole.center, status: 'candidate', mountApproachId: mount.id, approachId: target.id,
+      placement: farSide ? 'far-side' : 'near-side', mountDirection, arm: [pole.center, heads[0].at], heads,
+    };
+  });
+}
+
+export function planIntersectionTraffic(junctions, roads, crossings, furniture, pavement, median) {
+  const routes = Object.values(roads).flat().map(measureRoute);
+  const prepared = junctions.map(junction => junction.legs.map(leg => {
+    const route = routes[leg.route];
+    const start = route.coordinates[leg.step - 1];
+    const span = route.stations[leg.step] - route.stations[leg.step - 1];
+    const unit = delta(route.coordinates[leg.step], start).map(value => value / span);
+    const station = route.stations[leg.step - 1] + clamp(dot(delta(leg.at, start), unit), 0, span);
+    route.junctionStations.push({ junction, station });
+    return { ...leg, route, station };
+  }).sort((a, b) => bearing(a.direction) - bearing(b.direction)));
+  const crossingsAt = groupByJunction(crossings);
+  const polesAt = groupByJunction(furniture.filter(item => item.kind === 'trafficLight'));
+  const findRoad = localPolygons(pavement, 30);
+  const findMedian = spatialIndex(polygons(median));
+  return junctions.map((junction, i) => {
+    const id = i + 1;
+    const key = junction.at.join();
+    const legs = prepared[i].map(leg => {
+      const remaining = leg.sign > 0 ? leg.route.stations.at(-1) - leg.station : leg.station;
+      const next = leg.route.junctionStations.reduce((nearest, other) => {
+        const gap = leg.sign * (other.station - leg.station);
+        return other.junction !== junction && gap > 0.1 ? Math.min(nearest, gap) : nearest;
+      }, Infinity);
+      return { ...leg, limit: Math.min(remaining, next * 0.5, 26) };
+    });
+    const approaches = legs.map((leg, n) => planApproach(leg, id + '.' + (n + 1), junction.at, crossingsAt.get(key) ?? []));
+    const signals = placeMasts(polesAt.get(key) ?? [], junction.at, legs, approaches);
+    return { id, at: junction.at, approaches, signals, movements: proposeMovements(approaches, findRoad(junction.at), findMedian) };
+  });
+}

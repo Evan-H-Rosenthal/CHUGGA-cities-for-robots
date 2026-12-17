@@ -387,6 +387,40 @@ test('a road end inside the receiving pavement gets corner poles at its T-juncti
   assert(poles.every(({ center: [x, y] }) => Math.hypot(Math.abs(x - 50) - 3.05, y - 46.95) <= 2.75));
 });
 
+test('metric signal arms span incoming lane groups and multi-leg junctions propose lane-specific turns', () => {
+  const city = cityFixture();
+  city.parks.large = [];
+  city.buildings = [];
+  city.roads = { main: [coords([0, 50], [100, 50])], major: [coords([50, 0], [50, 100])] };
+  city.blocks = [rect(31, 31, 50, 50), rect(50, 31, 69, 50), rect(31, 50, 50, 69), rect(50, 50, 69, 69)];
+  const semantics = () => buildPedestrianSemantics(derivePedestrianGeometry(city, { metricStreets: true }));
+  const ordinary = semantics();
+  const [junction] = ordinary.intersectionTraffic;
+  const poleIds = ordinary.streetFurniture.filter(item => item.kind === 'trafficLight').map(item => item.id);
+  assert.equal(junction.approaches.length, 4);
+  assert.deepEqual(junction.signals.map(signal => signal.poleId), poleIds);
+  assert.equal(new Set(junction.signals.map(signal => signal.approachId)).size, 4);
+  for (const { arm: [[x, y], [endX, endY]], mountDirection: [dx, dy], approachId, heads } of junction.signals) {
+    assert(Math.abs((endX - x) * dx + (endY - y) * dy) < 1e-8);
+    const approach = junction.approaches.find(item => item.id === approachId);
+    assert.deepEqual(heads.flatMap(head => head.laneIds), approach.incoming.map(lane => lane.id));
+    assert(heads.every(head => head.facing[0] * approach.outward[0] + head.facing[1] * approach.outward[1] > 0.99));
+  }
+
+  city.roads.minor = [coords([50, 50], [90, 88])];
+  const [complex] = semantics().intersectionTraffic;
+  assert.equal(complex.approaches.length, 5);
+  assert.deepEqual(new Set(complex.movements.map(move => move.turn)), new Set(['left', 'through', 'right']));
+  for (const move of complex.movements) {
+    const from = complex.approaches.find(item => item.incoming.some(lane => lane.id === move.fromLaneId));
+    const to = complex.approaches.find(item => item.outgoing.some(lane => lane.id === move.toLaneId));
+    assert(from && to && from !== to);
+    if (move.turn === 'left') assert.equal(move.fromLaneId, from.incoming[0].id);
+    if (move.turn === 'right') assert.equal(move.fromLaneId, from.incoming.at(-1).id);
+  }
+  assert.deepEqual(complex, semantics().intersectionTraffic[0]);
+});
+
 test('a regular vacant lot gets a two-lane driveway and a sidewalk conflict zone', () => {
   const city = {
     width: 100, height: 100, seed: 'parking', blockInset: 0,

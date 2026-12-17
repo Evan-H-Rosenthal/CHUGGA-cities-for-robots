@@ -14,6 +14,7 @@ import {
 } from './land-use.js';
 import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
 import { placeStreetFurniture, writeFurniture } from './furniture.js';
+import { planIntersectionTraffic } from './intersection-traffic.js';
 import { planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
@@ -298,6 +299,7 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
         roadJunctionCount: roadJunctions.length,
         metricRoads: metricRoadDisplay(streetLines, Object.fromEntries(roadShapes.map(([kind, shapes]) => [kind, union(shapes)])),
           pavement, roadJunctions, crossings, widthAt, bounds, water),
+        intersectionTraffic: planIntersectionTraffic(roadJunctions, crossingRoads, crossings, furniture, pavement, median),
         medianTrees: planting,
       }),
       areas: { ...areas, unclassified: bounds.getArea() - classified },

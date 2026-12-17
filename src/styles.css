@@ -431,3 +431,23 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-driveway { fill: #bfb8a6; }
 .mapgenerator .mg-parking-lane { stroke: #e4ba5d; stroke-width: 0.12; stroke-dasharray: 0.65 0.5; }
 .semantic-driveway { --semantic-color: #e18f49; --semantic-opacity: 0.65; }
+
+.mg-traffic-overlay { pointer-events: none; }
+.mg-traffic-overlay path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.mg-traffic-mark { stroke: #fff3c3; stroke-width: 0.22; }
+.mg-traffic-arm { stroke: #176e82; stroke-width: 0.29; }
+.mg-traffic-head { stroke: #62ecfc; stroke-width: 0.52; }
+.mg-traffic-unresolved { fill: none; stroke: #ff93cb; stroke-width: 0.26; }
+.mg-traffic-focus { fill: none; stroke: #fff; stroke-width: 0.34; }
+.mg-traffic-move { stroke: #73edc9; stroke-width: 0.24; stroke-dasharray: 0.56 0.4; }
+.mg-traffic-review { stroke: #ff91c8; }
+.mg-traffic-selected-arm,
+.mg-traffic-lane,
+.mg-traffic-selected-head { stroke: var(--approach-color); stroke-width: 0.42; }
+.mg-traffic-selected-head { stroke-width: 0.65; }
+.mg-traffic-key-arm::before,
+.mg-traffic-key-turn::before,
+.mg-traffic-key-review::before { content: ''; display: inline-block; width: 0.8em; height: 0.28em; margin-right: 0.35em; border: 1px solid #535d61; }
+.mg-traffic-key-arm::before { background: #62ecfc; }
+.mg-traffic-key-turn::before { background: #fff3c3; }
+.mg-traffic-key-review::before { background: #ff91c8; }

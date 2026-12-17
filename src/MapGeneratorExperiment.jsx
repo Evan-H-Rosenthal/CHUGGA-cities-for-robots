@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Footprint } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
 import { CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend } from './PedestrianSemanticsMap.jsx';
+import { IntersectionTrafficOverlay, TrafficInspector } from './IntersectionTrafficOverlay.jsx';
 import { lanesPerDirection, metricRoadWidths, originalRoadWidths, streetGenerationSettings } from './city/mapgenerator-profiles.js';
 import { contains } from './city/urban/geometry.js';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
@@ -80,7 +81,7 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
   </>;
 }
 
-function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSelect, furnitureHighlight, metricStreets }) {
+function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSelect, furnitureHighlight, metricStreets, trafficSelection }) {
   const minorMask = useId();
   const minorExclusion = useMemo(() =>
     semantics ? geometryPath(semantics.minorRoadExclusion) : '', [semantics]);
@@ -132,6 +133,8 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
     {overlays.blocks && <Footprint className="mg-blocks" d={paths.blocks} />}
     {semantics && showingDiagnostics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
     {semantics && <StreetFurniture items={semantics.streetFurniture} highlight={furnitureHighlight} />}
+    {overlays.traffic && semantics?.intersectionTraffic &&
+      <IntersectionTrafficOverlay junctions={semantics.intersectionTraffic} selection={trafficSelection} />}
     {overlays.tensor && <>
       <path className="mg-field-major" d={paths.field.major} strokeWidth="0.9" />
       <path className="mg-field-minor" d={paths.field.minor} strokeWidth="0.85" />
@@ -161,6 +164,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
   const [overlays, setOverlays] = useState({});
   const [furnitureHighlight, setFurnitureHighlight] = useState(null);
   const [buildingId, setBuildingId] = useState(null);
+  const [trafficSelection, setTrafficSelection] = useState(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const worker = useRef(null);
@@ -211,6 +215,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
     const id = request.current.id + 1;
     request.current = { id, generation };
     setBuildingId(null);
+    setTrafficSelection(null);
     setFurnitureHighlight(null);
     setBusy(true);
     setError('');
@@ -222,6 +227,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
   useEffect(() => {
     if (!city) return;
     setBuildingId(null);
+    setTrafficSelection(null);
     setSemanticBusy(true);
     setSemanticError('');
     const analysis = new Worker(new URL('./city/semantics/semantics.worker.js', import.meta.url), { type: 'module' });
@@ -262,8 +268,36 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
 
   const inspectBuildings = semantics && (overlays.buildingUse || overlays.buildingAccess);
   const selectedBuilding = inspectBuildings && semantics.buildings.find(building => building.id === buildingId);
+  const traffic = overlays.traffic && semantics?.intersectionTraffic;
 
-  function selectBuilding(at) {
+  function selectOnMap(at) {
+    if (traffic) {
+      const distanceTo = ([x, y]) => Math.hypot(x - at.x, y - at.y);
+      let poleSelection, junctionSelection;
+      let poleDistance = 1.6, junctionDistance = 16;
+      for (const junction of traffic) {
+        const distance = distanceTo(junction.at);
+        if (distance < junctionDistance) {
+          junctionSelection = { junctionId: junction.id };
+          junctionDistance = distance;
+        }
+        if (distance > 28) continue;
+        for (const signal of junction.signals) {
+          const distance = distanceTo(signal.pole);
+          if (distance < poleDistance) {
+            poleSelection = { junctionId: junction.id, poleId: signal.poleId };
+            poleDistance = distance;
+          }
+        }
+      }
+      const selection = poleSelection ?? junctionSelection;
+      setTrafficSelection(selection ?? null);
+      if (selection) {
+        setBuildingId(null);
+        return;
+      }
+    }
+    if (!inspectBuildings) return;
     const inRing = ring => contains(ring.map(([x, y]) => ({ x, y })), at);
     const found = semantics.buildings.find(({ geometry }) => {
       const [shell, ...holes] = geometry.coordinates;
@@ -317,6 +351,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
         <fieldset className="agent-fields mg-overlays">
           <legend>Map overlays</legend>
           {semanticOverlays.map(overlayControl)}
+          {metricStreets && overlayControl(['traffic', 'Traffic layout'])}
         </fieldset>
         <div className="mg-secondary">
           <details className="agent-settings">
@@ -339,7 +374,8 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
       <div className="agent-map-shell">
         {error && <p role="alert">{error}</p>}
         {city && <MapGeneratorMap city={city} overlays={overlays} semantics={semantics} showingDiagnostics={showingDiagnostics}
-          onSelect={inspectBuildings ? selectBuilding : undefined} furnitureHighlight={furnitureHighlight} metricStreets={metricStreets} />}
+          onSelect={inspectBuildings || traffic ? selectOnMap : undefined} furnitureHighlight={furnitureHighlight}
+          metricStreets={metricStreets} trafficSelection={trafficSelection} />}
       </div>
       <footer className="agent-status">
         {busy && <div role="status">Generating MapGenerator geometry…</div>}
@@ -356,6 +392,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
         </section>}
         {semantics && <StreetFurnitureLegend items={semantics.streetFurniture}
           highlight={furnitureHighlight} onHighlight={setFurnitureHighlight} />}
+        {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
         {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
         <div className="agent-metrics">
           {city && <>

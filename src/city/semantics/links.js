@@ -101,7 +101,7 @@ function intersectionLegs(roads, paved, joinTolerance) {
       const [vx, vy] = other.direction;
       if (Math.abs(ux * vy - uy * vx) < 0.4) continue;
       let at = segmentIntersection(leg, other);
-      let endpoints = [leg.a, leg.b, other.a, other.b];
+      let ends = [[leg, leg.a], [leg, leg.b], [other, other.a], [other, other.b]];
       if (!at && joinTolerance && leg.route !== other.route) {
         // Treat a terminal already in the receiving road's pavement as a T-junction.
         for (const [stem, through] of [[leg, other], [other, leg]]) {
@@ -109,7 +109,7 @@ function intersectionLegs(roads, paved, joinTolerance) {
             const terminal = point(end);
             if (!through.shape.isWithinDistance(terminal, joinTolerance) || !onRoad(terminal)) continue;
             [, at] = nearPoint(terminal, through.shape);
-            endpoints = [through.a, through.b, stem.a === end ? stem.b : stem.a];
+            ends = [[through, through.a], [through, through.b], [stem, stem.a === end ? stem.b : stem.a]];
             break;
           }
           if (at) break;
@@ -127,7 +127,7 @@ function intersectionLegs(roads, paved, joinTolerance) {
         }
       }
       if (!junction) {
-        junction = { at, directions: [], approaches: [], axes: [] };
+        junction = { at, directions: [], approaches: [], axes: [], legs: [] };
         const key = cell.join();
         if (!byCell.has(key)) byCell.set(key, []);
         byCell.get(key).push(junction);
@@ -144,12 +144,19 @@ function intersectionLegs(roads, paved, joinTolerance) {
           junction.axes.push({ kind, direction });
         }
       }
-      for (const endpoint of endpoints) {
+      for (const [segment, endpoint] of ends) {
         const length = distance(at, endpoint);
         if (length <= 0.04) continue;
         const direction = [(endpoint[0] - at[0]) / length, (endpoint[1] - at[1]) / length];
-        if (junction.approaches.every(d => d[0] * direction[0] + d[1] * direction[1] < 0.985)) {
+        const index = junction.approaches.findIndex(d => d[0] * direction[0] + d[1] * direction[1] >= 0.985);
+        if (index < 0) {
           junction.approaches.push(direction);
+        }
+        if (joinTolerance && (index < 0 || metricRoadWidths[segment.kind] > metricRoadWidths[junction.legs[index].kind])) {
+          junction.legs[index < 0 ? junction.approaches.length - 1 : index] = {
+            direction, kind: segment.kind, route: segment.route, step: segment.step,
+            sign: endpoint === segment.b ? 1 : -1, at,
+          };
         }
       }
     }
