@@ -1,10 +1,12 @@
 
 import {
-  cleanArea, containsPoint, edges, intersection, line, lines, point, polygons, spatialIndex, subtract, union, xy,
+  cleanArea, containsPoint, edges, intersection, line, lines, localPolygons, nearPoint, offsetLine, point, polygons,
+  spatialIndex, streetBuffer, subtract, union, xy,
 } from './geometry.js';
 
 const pathWidth = 2.6;
 const maxApproach = 48;
+const landingClearance = 0.8;
 const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 function measureRoute(coords) {
@@ -37,104 +39,146 @@ function measureRoute(coords) {
   function slice(start, end) {
     return [at(start), ...coords.filter((_, i) => stations[i] > start && stations[i] < end), at(end)];
   }
-  return { at, project, slice, length };
+  return { at, project, slice, length, stations };
 }
 
-function offsetPath(points, offset) {
-  return points.map(([x, y], i) => {
-    const before = points[Math.max(0, i - 1)], after = points[Math.min(points.length - 1, i + 1)];
-    const length = distance(before, after);
-    return length > 0
-      ? [x - offset * (after[1] - before[1]) / length, y + offset * (after[0] - before[0]) / length]
-      : [x, y];
-  }).filter((p, i, offsetPoints) => i === 0 || distance(p, offsetPoints[i - 1]) > 1e-6);
+function spanStations(route, span) {
+  return [span.getStartPoint(), span.getEndPoint()].map(end => route.project(xy(end.getCoordinate())))
+    .sort((a, b) => a - b);
 }
 
-function areaLookup(geometry) {
-  const values = polygons(geometry).map(shape => ({ shape, contains: containsPoint(shape), area: shape.getArea() }));
-  const find = spatialIndex(values, entry => entry.shape);
-  return coords => {
-    const at = point(coords);
-    return find(at).find(entry => entry.contains(at));
-  };
-}
+export function pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings, grass, pavement, roadGround, walking }) {
+  if (river.isEmpty()) return [];
+  const onBank = containsPoint(subtract(subtract(bounds, sea), river));
+  const findBlocked = spatialIndex(polygons(union([buildings, grass])));
+  const findRoad = spatialIndex(polygons(roadGround));
+  const findWalking = spatialIndex(polygons(walking).map(shape => ({
+    contains: containsPoint(shape), shape, findEdges: spatialIndex(edges(shape.getBoundary())),
+  })), part => part.shape);
+  const localWalking = localPolygons(walking, 20);
+  const insetWalking = new WeakMap();
+  const bridges = [];
 
-export function pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings, grass, pavement, walking }) {
-  if (river.isEmpty() || walking.isEmpty()) return [];
-  const banks = subtract(subtract(bounds, sea), river);
-  const bankAt = areaLookup(banks);
-  const walkAt = areaLookup(walking);
-  const obstacles = [sea, buildings, grass].map(shape => spatialIndex(polygons(shape)));
-  const candidates = [];
-
-  function landing(route, station, direction) {
-    for (let delta = 0.5; delta <= maxApproach; delta += 0.5) {
-      const next = station + direction * delta;
-      if (next < 0 || next > route.length) return;
-      const coords = route.at(next);
-      const bank = bankAt(coords), walk = bank && walkAt(coords);
-      if (!walk) continue;
-      walk.findEdges ??= spatialIndex(edges(walk.shape.getBoundary()));
-      const at = point(coords);
-      if (walk.findEdges(at, 0.8).every(edge => edge.distance(at) >= 0.8)) {
-        return { station: next, coords, walk, bank };
-      }
-    }
+  function surface(coords, exclusions) {
+    const trace = line(coords);
+    const envelope = intersection(trace.buffer(pathWidth / 2), bounds);
+    const shape = cleanArea(subtract(envelope, union([...findBlocked(envelope), ...exclusions])));
+    return { trace, shape };
   }
 
-  for (const kind of ['main', 'major', 'minor', 'coastal']) {
-    for (const [index, road] of (roadLines[kind] ?? []).entries()) {
-      const spans = lines(intersection(road, river));
-      if (spans.every(span => span.getLength() < 8)) continue;
-      const trace = measureRoute(road.getCoordinates().map(xy));
-      for (const span of spans) {
-        if (span.getLength() < 8) continue;
-        // A minor trace reused as a park path does not establish a vehicle bridge.
-        if (kind === 'minor' && intersection(span, pavement).getLength() < span.getLength() * 0.9) continue;
-        const ends = [span.getStartPoint(), span.getEndPoint()].map(end => trace.project(xy(end.getCoordinate())))
-          .sort((a, b) => a - b);
-        if (ends[0] < 2 || ends[1] > trace.length - 2) continue;
+  function connectBank(route, base, direction, ownRoad, offshore) {
+    const at = route.at(base);
+    const segment = end => direction < 0 ? route.slice(end, base).reverse() : route.slice(base, end);
+    function connect(coords) {
+      const { trace, shape } = surface(coords, offshore ? [river] : [river, sea, ownRoad]);
+      // Continue across short transverse bank-road segments, but never route along traffic lanes.
+      if (lines(intersection(trace, union(findRoad(trace)))).some(part => part.getLength() > 20)) return null;
+      return shape.buffer(-0.62).covers(trace) ? { coords, shape } : null;
+    }
+    const limit = Math.min(maxApproach, direction < 0 ? base : route.length - base);
+    for (let delta = 0.5; delta <= limit; delta += 0.5) {
+      const end = base + delta * direction;
+      const site = point(route.at(end));
+      if (!onBank(site) || !findWalking(site).some(walk => walk.contains(site) &&
+          walk.findEdges(site, landingClearance).every(edge => edge.distance(site) >= landingClearance))) continue;
+      const connection = connect(segment(end));
+      if (connection) return connection;
+    }
 
+    // Reach a nearby sidewalk or marked crossing when the parallel deck and the landing are offset.
+    const targets = [];
+    for (const walk of localWalking(at)) {
+      if (!insetWalking.has(walk)) insetWalking.set(walk, walk.buffer(-landingClearance));
+      for (const part of polygons(insetWalking.get(walk))) targets.push(part);
+    }
+    const options = [0, 3, 7, 12, 20].filter(delta => delta <= limit).flatMap(delta => {
+      const end = base + delta * direction;
+      const from = point(route.at(end));
+      return targets.filter(target => target.isWithinDistance(from, 12)).map(target => {
+        const [, to] = nearPoint(from, target);
+        const gap = distance(xy(from.getCoordinate()), to);
+        return { end, to, gap, cost: delta + gap };
+      }).filter(option => option.gap > 0.05 && onBank(point(option.to)));
+    }).sort((a, b) => a.cost - b.cost);
+    for (const { end, to } of options) {
+      const coords = end === base ? [at, to] : [...segment(end), to];
+      const connection = connect(coords);
+      if (connection) return connection;
+    }
+    return null;
+  }
+
+  function bankCrossings(centerline, shape) {
+    const path = line(centerline);
+    const roads = union(findRoad(path, pathWidth / 2));
+    const route = measureRoute(centerline);
+    return lines(intersection(path, roads)).flatMap(span => {
+      const [start, end] = spanStations(route, span);
+      if (start < 0.25 || end > route.length - 0.25 || span.getLength() < 1 ||
+          intersection(span, walking).getLength() >= span.getLength() * 0.92) return [];
+      const crossingShape = cleanArea(intersection(intersection(span.buffer(pathWidth / 2), roads), shape));
+      if (crossingShape.isEmpty()) return [];
+      const center = route.at((start + end) / 2);
+      const ends = [start, end].map((station, i) => {
+        const curb = route.at(station);
+        const probe = route.at(station + (i ? 1 : -1) * 0.8);
+        const length = distance(curb, probe);
+        return { kind: 'bridge-approach', curb, probe,
+          ramp: { point: curb, towardCrossing: curb.map((coordinate, axis) => (coordinate - probe[axis]) / length) } };
+      });
+      if (ends.some(end => distance(end.curb, end.probe) < 0.25)) return [];
+      return [{ kind: 'bridge-approach', junction: center, center,
+        shape: crossingShape, strip: intersection(shape, line(route.slice(start - 0.8, end + 0.8)).buffer(pathWidth / 2)),
+        centerline: ends.map(end => end.curb), ends, width: pathWidth, requiresVehicleCheck: true }];
+    });
+  }
+
+  for (const [kind, roads] of Object.entries(roadLines)) {
+    for (const [index, road] of roads.entries()) {
+      const spans = lines(intersection(road, river)).filter(span => span.getLength() > 0.5);
+      if (!spans.length) continue;
+      const trace = measureRoute(road.getCoordinates().map(xy));
+      const ownRoad = streetBuffer(road, roadWidths[kind] / 2);
+      for (const [spanIndex, span] of spans.entries()) {
+        if (intersection(span, pavement).getLength() < span.getLength() * 0.98) continue;
+        const [a, b] = spanStations(trace, span);
+        if (a < 0.2 || b > trace.length - 0.2 ||
+            ![a - 0.2, b + 0.2].every(station => onBank(point(trace.at(station))))) continue;
+        const upstream = trace.slice(Math.max(0, a - maxApproach), a);
+        const channel = trace.slice(a, b);
+        const downstream = trace.slice(b, Math.min(trace.length, b + maxApproach));
+        const source = line([...upstream.slice(0, -1), ...channel.slice(0, -1), ...downstream]);
         for (const side of [-1, 1]) {
           const offset = side * (roadWidths[kind] / 2 + pathWidth / 2 + 0.25);
-          const points = offsetPath(trace.slice(Math.max(0, ends[0] - maxApproach),
-            Math.min(trace.length, ends[1] + maxApproach)), offset);
-          const route = measureRoute(points);
-          const wet = lines(intersection(line(points), river)).sort((a, b) => b.getLength() - a.getLength())[0];
-          if (!wet || wet.getLength() < span.getLength() * 0.6) continue;
-          const stations = [wet.getStartPoint(), wet.getEndPoint()].map(end => route.project(xy(end.getCoordinate())))
-            .sort((a, b) => a - b);
-          const landings = [landing(route, stations[0], -1), landing(route, stations[1], 1)];
-          if (landings.some(end => !end)) continue;
-          const [start, end] = landings;
-          const centerline = route.slice(start.station, end.station);
-          const center = route.at((stations[0] + stations[1]) / 2);
-          const strip = line(centerline);
-          const envelope = intersection(strip.buffer(pathWidth / 2), bounds);
-          const avoided = obstacles.flatMap(find => find(envelope));
-          const shape = cleanArea(subtract(envelope, union(avoided)));
-          if (shape.isEmpty() || !shape.buffer(-0.7).covers(strip)) continue;
-          // The deck stays beside the vehicle lanes. An approach can cross a bank street.
-          if (intersection(intersection(shape, river), pavement).getArea() > 0.5) continue;
-          if (lines(intersection(strip, pavement)).some(part => part.getLength() > 8)) continue;
-
-          const smallerSide = Math.min(start.walk.area, end.walk.area);
-          candidates.push({ center, centerline, shape, road: kind, roadIndex: index, side,
-            width: pathWidth, spanMeters: wet.getLength(), differentBanks: start.bank !== end.bank,
-            smallerSide, approachMeters: end.station - start.station - wet.getLength() });
+          const parallel = offsetLine(source, offset);
+          const route = measureRoute(parallel.getCoordinates().map(xy));
+          const aligned = [route.stations[upstream.length - 1], route.stations[upstream.length + channel.length - 2]];
+          const offshore = kind === 'coastal' && !sea.isEmpty() &&
+            intersection(line(route.slice(...aligned)), sea).getLength() > 0.5;
+          const wet = lines(intersection(parallel, river)).filter(part => part.getLength() > 0.5)
+            .map(part => {
+              const range = spanStations(route, part);
+              return { range, offset: Math.abs(range[0] - aligned[0]) + Math.abs(range[1] - aligned[1]) };
+            }).sort((a, b) => a.offset - b.offset)[0];
+          if (!wet && !offshore) continue;
+          const [near, far] = offshore ? aligned : wet.range;
+          if (near <= 0 || far >= route.length) continue;
+          const start = Math.max(0, near - 1.05), end = Math.min(route.length, far + 1.05);
+          const deckLine = route.slice(start, end);
+          const deck = surface(deckLine, offshore ? [ownRoad] : [ownRoad, sea]).shape;
+          if (!deck.buffer(-0.62).covers(line(route.slice(near, far)))) continue;
+          const landings = [connectBank(route, start, -1, ownRoad, offshore), connectBank(route, end, 1, ownRoad, offshore)];
+          const centerline = [
+            ...(landings[0]?.coords.slice(1).reverse() ?? []), ...deckLine, ...(landings[1]?.coords.slice(1) ?? []),
+          ];
+          const shape = cleanArea(union([deck, ...landings.flatMap(landing => landing ? [landing.shape] : [])]));
+          const aboveWater = offshore ? subtract(intersection(shape, union([river, sea])), ownRoad) : intersection(deck, river);
+          bridges.push({ deck: aboveWater, centerline, shape, bankCrossings: bankCrossings(centerline, shape),
+            landings: landings.map(landing => landing?.coords.at(-1) ?? null),
+            road: kind, roadIndex: index, spanIndex, side, width: pathWidth, spanMeters: far - near });
         }
       }
     }
   }
-
-  candidates.sort((a, b) => Number(b.differentBanks) - Number(a.differentBanks) ||
-    b.smallerSide - a.smallerSide || a.approachMeters - b.approachMeters);
-  const selected = [];
-  for (const candidate of candidates) {
-    if (selected.some(other => distance(other.center, candidate.center) < 30 ||
-        (other.road === candidate.road && other.roadIndex === candidate.roadIndex))) continue;
-    selected.push(candidate);
-    if (selected.length === 2) break;
-  }
-  return selected;
+  return bridges;
 }

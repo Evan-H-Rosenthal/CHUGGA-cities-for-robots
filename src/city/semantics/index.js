@@ -233,7 +233,22 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
   const { crossings: proposedCrossings, junctions, roadJunctions, candidateLegs } =
     roadCrossings(crossingRoads, road, pedestrian, paths, bounds, widthAt, metricStreets ? isAvenue : undefined,
       metricStreets ? crossesBlockedGround : undefined);
-  const crossings = metricStreets ? proposedCrossings : proposedCrossings.filter(({ strip }) => !crossesBlockedGround(strip));
+  const streetCrossings = metricStreets ? proposedCrossings : proposedCrossings.filter(({ strip }) => !crossesBlockedGround(strip));
+  const parkGrass = masked(reserve, union([paths, parkFence]));
+  // Carry walkable links through their existing curb and park landings before routing bridge approaches.
+  const entrancesOnLand = entrances.map(entrance => ({
+    ...entrance,
+    transition: crossesBlockedGround(entrance.transition)
+      ? polygonal(subtract(entrance.transition, union(findBlocked(entrance.transition))))
+      : entrance.transition,
+  }));
+  const walking = cleanArea(union([pedestrian, paths, ...streetCrossings.map(({ strip }) => strip),
+    ...entrancesOnLand.map(({ transition }) => transition)]));
+  const bridges = pedestrianBridges({ roadLines: streetLines, roadWidths, river, sea, bounds, buildings,
+    grass: union([parkGrass, fenced, parkingLots, parkFence, shoreline, greenspace]), pavement, roadGround: road, walking });
+  const firstBridgeCrossing = Math.max(0, ...streetCrossings.map(({ id }) => id)) + 1;
+  const crossings = [...streetCrossings, ...bridges.flatMap(bridge => bridge.bankCrossings)
+    .map((crossing, i) => ({ ...crossing, id: firstBridgeCrossing + i }))];
   const crossing = cleanArea(union(crossings.map(({ shape }) => shape)));
   const { median, planting } = metricStreets
     ? avenueMedians(streetLines, roadJunctions, crossings, widthAt, road, water) : { median: empty, planting: [] };
@@ -242,22 +257,10 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
     coastalSidewalk: metricStreets ? masked(sidewalks, union([drivewayCrossing, greenMask]), 0) : sidewalks,
     parkSidewalk,
     plaza: masked(plaza, drivewayCrossing, 0), greenspace, parkingLot: parkingLots, drivewayCrossing, median,
-    road: masked(road, union([crossing, median])), crossing, parkPath: paths, parkGrass: masked(reserve, union([paths, parkFence])),
+    road: masked(road, union([crossing, median])), crossing, parkPath: paths, parkGrass,
     parkFence,
     fencedLot: fenced, waterfront, shoreline, building: remainingBuildings, water,
   };
-  // Use the checked transition strips in the clearance graph to carry each
-  // crossing through the curbs into both of its existing landing surfaces.
-  const entrancesOnLand = entrances.map(entrance => ({
-    ...entrance,
-    transition: crossesBlockedGround(entrance.transition)
-      ? polygonal(subtract(entrance.transition, union(findBlocked(entrance.transition))))
-      : entrance.transition,
-  }));
-  const walking = cleanArea(union([pedestrian, paths, ...crossings.map(({ strip }) => strip),
-    ...entrancesOnLand.map(({ transition }) => transition)]));
-  const bridges = pedestrianBridges({ roadLines: streetLines, roadWidths, river, sea, bounds, buildings,
-    grass: union([surfaces.parkGrass, fenced, parkingLots, parkFence, shoreBand, greenspace, median]), pavement, walking });
   const { items: furniture, trafficSignals } = placeStreetFurniture({
     seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
     signalSidewalks: metricStreets ? masked(pedestrian, drivewayCrossing, 0) : undefined,
@@ -284,6 +287,7 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
     geometry: {
       schema: 1, units: 'meters', width: city.width, height: city.height, seed: city.seed,
       surfaces: Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, write(shape)])),
+      bridgeDecks: write(cleanArea(union(bridges.map(({ deck }) => deck)))),
       removedBuildingCount: replacements.length, streetFurniture: writeFurniture(furniture), trafficSignals,
       vacantLots: lotFeatures(lots.filter(lot => !parkingIds.has(lot.id))), parkingLots: parkingFeatures(parking), vacantParkArea, coastalSidewalkWidth, shorelineSetback,
       parkSidewalkWidth, parkFences,

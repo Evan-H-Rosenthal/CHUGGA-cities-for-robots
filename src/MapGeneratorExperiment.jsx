@@ -105,6 +105,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
   }, [city]);
   const buildingFootprints = useMemo(() => semantics ? semantics.buildings.map(building => geometryPath(building.geometry)).join('') : metricStreets ? '' : paths.buildings,
     [semantics, paths.buildings, metricStreets]);
+  const bridgeDecks = useMemo(() => semantics ? geometryPath(semantics.bridgeDecks) : '', [semantics]);
   const roadStyles = Object.entries(metricStreets ? metricRoadWidths : originalRoadWidths);
   const mask = minorExclusion ? 'url(#' + minorMask + ')' : undefined;
   return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline onSelect={onSelect} maxZoom={48}>
@@ -126,6 +127,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
       {roadStyles.map(([kind, width]) =>
         <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width - 0.65} />)}
     </>}
+    {bridgeDecks && <Footprint className="mg-bridge-deck" d={bridgeDecks} />}
     {metricStreets && semantics?.parkingLots.map(lot => <g key={lot.id}>
       <path className="mg-driveway" fillRule="evenodd" d={geometryPath(lot.driveway.crossing)} />
       <path className="mg-parking-lane" d={line(lot.driveway.centerline.map(([x, y]) => ({ x, y })))} />

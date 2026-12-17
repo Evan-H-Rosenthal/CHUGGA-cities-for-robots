@@ -66,9 +66,11 @@ export function evaluateClearance(model, robot = robotDefaults) {
       component: connected ? routes[0].component : null, robotComponent: robotAccessible ? routes[0].robotComponent : null,
     };
   });
-  const pedestrianBridges = bridges.map(({ shape, centerline, road, roadIndex, side, width, spanMeters }, i) => ({
-    id: i + 1, road, roadIndex, side, width, spanMeters, level: 'above-water',
-    centerline, geometry: write(shape), ...trace(centerline),
+  const pedestrianBridges = bridges.map(({ deck, shape, centerline, road, roadIndex, spanIndex, side, width, spanMeters, landings }, i) => ({
+    id: i + 1, road, roadIndex, spanIndex, side, width, spanMeters, level: 'above-water',
+    centerline, landings, geometry: write(shape), deck: write(deck),
+    ...(landings.every(Boolean) ? trace(centerline)
+      : { connected: false, robotAccessible: false, minimumClearanceMeters: 0, component: null, robotComponent: null }),
   }));
   const parkEntrances = entrances.concat(crossings.flatMap(crossing => {
     const park = crossing.ends.find(end => end.kind === 'park-path');

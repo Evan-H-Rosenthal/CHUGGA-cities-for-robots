@@ -233,12 +233,12 @@ test('a public courtyard door needs a robot-clear connection back to the sidewal
   assert(compact.entrances.some(entrance => entrance.robotAccessible));
 });
 
-test('up to two existing bridges connect both riverbanks with robot clearance', () => {
+test('every road bridge gets paths on both sides with robot clearance on both banks', () => {
   const city = {
     width: 120, height: 120, seed: 'river',
     settings: { shrinkSpacing: 0 },
     roads: {
-      main: [20, 60, 100].map(y => coords([0, y], [120, y])),
+      main: [30, 54, 78].map(y => coords([0, y], [120, y])),
       riverbank: [49, 71].map(x => coords([x, 0], [x, 120])),
     },
     parks: { large: [], small: [] },
@@ -246,25 +246,54 @@ test('up to two existing bridges connect both riverbanks with robot clearance', 
     buildings: [],
     water: { sea: [], river: rect(55, 0, 65, 120) },
   };
-  const result = buildPedestrianSemantics(derivePedestrianGeometry(city));
-  assert.deepEqual(result.validation.overlappingSurfaces, []);
-  assert.equal(result.pedestrianBridges.length, 2);
-  assert.equal(new Set(result.pedestrianBridges.map(bridge => bridge.roadIndex)).size, 2);
-  for (const bridge of result.pedestrianBridges) {
-    assert(bridge.robotAccessible);
-    assert(bridge.centerline[0][0] < 55);
-    assert(bridge.centerline.at(-1)[0] > 65);
-    const component = result.connectivity.robotComponents.find(({ id }) => id === bridge.robotComponent);
-    assert(reader.read(component.geometry).covers(reader.read({ type: 'LineString', coordinates: bridge.centerline })));
+  for (const metricStreets of [false, true]) {
+    const model = derivePedestrianGeometry(city, { metricStreets });
+    const result = buildPedestrianSemantics(model);
+    assert.deepEqual(result.validation.overlappingSurfaces, []);
+    assert.equal(result.pedestrianBridges.length, 6);
+    for (const road of [0, 1, 2]) {
+      assert.deepEqual(result.pedestrianBridges.filter(bridge => bridge.roadIndex === road).map(bridge => bridge.side), [-1, 1]);
+    }
+    assert.equal(new Set(result.pedestrianBridges.map(bridge => bridge.robotComponent)).size, 1);
+    for (const bridge of result.pedestrianBridges) {
+      assert(bridge.robotAccessible);
+      assert(bridge.centerline[0][0] < 55);
+      assert(bridge.centerline.at(-1)[0] > 65);
+      const component = result.connectivity.robotComponents.find(({ id }) => id === bridge.robotComponent);
+      assert(reader.read(component.geometry).covers(reader.read({ type: 'LineString', coordinates: bridge.centerline })));
+    }
+    const bankCrossings = result.crossings.filter(crossing => crossing.kind === 'bridge-approach');
+    assert.equal(bankCrossings.length, 12);
+    assert(bankCrossings.every(crossing => crossing.requiresVehicleCheck && crossing.robotAccessible));
+    assert(reader.read(result.bridgeDecks).getArea() > 0);
+    assert.equal(result.areas.water, 1200);
+    const wide = buildPedestrianSemantics(model, { width: 3, length: 1, margin: 0.15 });
+    assert(wide.pedestrianBridges.every(bridge => bridge.connected && !bridge.robotAccessible));
   }
-  assert.equal(result.areas.water, 1200);
-  const wide = buildPedestrianSemantics(derivePedestrianGeometry(city), { width: 3, length: 1, margin: 0.15 });
-  assert(wide.pedestrianBridges.every(bridge => bridge.connected && !bridge.robotAccessible));
 
   // A road that stops in the river does not support a bridge.
   city.roads = { main: [coords([0, 20], [60, 20])] };
   const disconnected = buildPedestrianSemantics(derivePedestrianGeometry(city));
   assert.deepEqual(disconnected.pedestrianBridges, []);
+});
+
+test('a road bridge at a river mouth receives a deck on its seaward side', () => {
+  const city = {
+    width: 120, height: 100, seed: 'mouth', blockInset: 0,
+    roads: { coastal: [coords([0, 63], [120, 63])], riverbank: [49, 71].map(x => coords([x, 0], [x, 63])) },
+    parks: { large: [], small: [] }, buildings: [],
+    blocks: [rect(0, 0, 55, 65), rect(65, 0, 120, 65)],
+    water: { sea: rect(0, 65, 120, 100), river: rect(55, 0, 65, 65), coastline: coords([0, 65], [120, 65]) },
+  };
+  const result = buildPedestrianSemantics(derivePedestrianGeometry(city, { metricStreets: true }));
+  const [inland, seaward] = result.pedestrianBridges;
+  assert.equal(result.pedestrianBridges.length, 2);
+  assert(inland.robotAccessible);
+  const at = (x, y) => reader.read({ type: 'Point', coordinates: [x, y] });
+  assert(reader.read(seaward.deck).covers(at(60, 67.6)));
+  const allClear = result.connectivity.robotComponents.map(component => reader.read(component.geometry));
+  assert(allClear.every(component => !component.covers(at(60, 85))));
+  assert.deepEqual(result.validation.overlappingSurfaces, []);
 });
 
 test('the metric profile reserves sidewalk room and marks four and two lanes in meters', () => {

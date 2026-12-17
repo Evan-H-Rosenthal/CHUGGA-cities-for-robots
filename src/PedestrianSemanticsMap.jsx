@@ -260,7 +260,7 @@ export function PedestrianDiagnostics({ semantics, overlays }) {
     <div className="agent-metrics">
       {overlays.robot && <span>{Math.round(connectivity.robotCenterArea).toLocaleString()} m² clear · {robot.requiredClearanceMeters.toFixed(2)} m turning width</span>}
       {(overlays.robot || overlays.pedestrian) && pedestrianBridges.length > 0 &&
-        <span>{accessible(pedestrianBridges)}/{pedestrianBridges.length} pedestrian bridges with clearance</span>}
+        <span>{accessible(pedestrianBridges)}/{pedestrianBridges.length} bridge paths with clearance</span>}
       {overlays.crossings && <span>{accessible(crossings)}/{crossings.length} crossings with clearance</span>}
       {overlays.crossings && semantics.drivewayCrossings.length > 0 &&
         <span>{accessible(semantics.drivewayCrossings)}/{semantics.drivewayCrossings.length} driveways with clearance</span>}
