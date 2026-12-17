@@ -2,7 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Footprint } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
 import { CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend } from './PedestrianSemanticsMap.jsx';
-import { lanesPerDirection, metricRoadWidths, originalRoadWidths } from './city/mapgenerator-profiles.js';
+import { lanesPerDirection, metricRoadWidths, originalRoadWidths, streetGenerationSettings } from './city/mapgenerator-profiles.js';
 import { contains } from './city/urban/geometry.js';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
 
@@ -91,9 +91,9 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
     <path className="mg-water" d={paths.sea} />
     {!semantics && <path className="mg-parks" d={paths.parks} />}
     <path className="mg-water" d={paths.river} />
-    {semantics && <CityGroundFeatures semantics={semantics} />}
+    {semantics && <CityGroundFeatures semantics={semantics} showAllParkPaths={metricStreets} />}
     <Footprint className="mg-buildings" d={buildingFootprints} />
-    {semantics?.metricRoads ? <MetricRoads layout={semantics.metricRoads} /> : <>
+    {metricStreets ? semantics?.metricRoads && <MetricRoads layout={semantics.metricRoads} /> : <>
       {roadStyles.map(([kind, width]) =>
         <path key={kind} className="mg-outline" d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width} />)}
       {roadStyles.map(([kind, width]) =>
@@ -115,7 +115,14 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
 export default function MapGeneratorExperiment({ seed, metricStreets }) {
   const [groups, setGroups] = useState([]);
   const [draft, setDraft] = useState(null);
-  const [city, setCity] = useState(null);
+  const [applied, setApplied] = useState(null);
+  const [roomierBlocks, setRoomierBlocks] = useState(true);
+  const [cityResult, setCity] = useState(null);
+  const useRoomierBlocks = metricStreets && roomierBlocks;
+  const generation = useMemo(() => applied && ({
+    seed: applied.seed, settings: streetGenerationSettings(applied.settings, useRoomierBlocks),
+  }), [applied, useRoomierBlocks]);
+  const city = cityResult?.generation === generation ? cityResult.city : null;
   const [analysisResult, setSemantics] = useState(null);
   const semantics = analysisResult?.city === city && analysisResult?.metricStreets === metricStreets ? analysisResult?.value : null;
   const [robot, setRobot] = useState(robotDefaults);
@@ -127,6 +134,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const worker = useRef(null);
+  const request = useRef({ id: 0 });
   const defaults = useRef(null);
   const semanticWorker = useRef(null);
   const appliedRobot = useRef(robotDefaults);
@@ -134,16 +142,8 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
 
   function generate(settings) {
     const appliedSeed = seed.trim() ? seed : String(crypto.getRandomValues(new Uint32Array(1))[0]);
-    setBuildingId(null);
-    setFurnitureHighlight(null);
-    setBusy(true);
-    setError('');
-    semanticWorker.current?.terminate();
-    semanticWorker.current = null;
-    setSemanticBusy(true);
-    setSemanticError('');
     appliedRobot.current = validRobot(robot) ? robot : appliedRobot.current;
-    worker.current.postMessage({ type: 'generate', seed: appliedSeed, settings });
+    setApplied({ seed: appliedSeed, settings });
   }
 
   useEffect(() => {
@@ -155,8 +155,10 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
         defaults.current = data.defaults;
         setDraft(data.defaults);
         generate(data.defaults);
+      } else if (data.requestId !== request.current.id && data.requestId !== undefined) {
+        return;
       } else if (data.type === 'city') {
-        setCity(data.city);
+        setCity({ city: data.city, generation: request.current.generation });
         setSemantics(null);
         setBusy(false);
       } else {
@@ -173,6 +175,19 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
       semanticWorker.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!generation) return;
+    const id = request.current.id + 1;
+    request.current = { id, generation };
+    setBuildingId(null);
+    setFurnitureHighlight(null);
+    setBusy(true);
+    setError('');
+    setSemanticBusy(true);
+    setSemanticError('');
+    worker.current.postMessage({ type: 'generate', requestId: id, ...generation });
+  }, [generation]);
 
   useEffect(() => {
     if (!city) return;
@@ -251,6 +266,10 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
           </div>
           <div className="agent-toolbar">
             <button type="submit" disabled={busy || !valid}>Regenerate</button>
+            {metricStreets && <label className="activity-control">
+              <input type="checkbox" checked={roomierBlocks} onChange={event => setRoomierBlocks(event.target.checked)} />
+              Roomier blocks
+            </label>}
             <button type="button" disabled={!city || busy || semanticBusy} onClick={download}>
               Download geometry JSON
             </button>
@@ -311,6 +330,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
         <div className="agent-metrics">
           {city && <>
             <span>{city.width} × {city.height} m</span><span>Seed {city.seed}</span>
+            {metricStreets && <span>{city.settings.minorSpacing} m local street spacing</span>}
             <span>{city.blocks.length} blocks · {semantics?.buildings.length ?? city.buildings.length} footprints</span>
             {city.development && <span>{city.development.singleBuilding} single-building lots · {city.development.vacant} intentional vacancies</span>}
             {(overlays.roads || metricStreets) && ['main', 'major', 'minor'].map(kind =>

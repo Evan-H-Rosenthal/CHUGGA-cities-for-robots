@@ -1,4 +1,23 @@
 let engine;
+let pending;
+let generating = false;
+
+async function generate(data) {
+  pending = data;
+  if (generating) return;
+  generating = true;
+  while (pending) {
+    const { seed, settings, requestId } = pending;
+    pending = null;
+    try {
+      const city = await engine.generateMap(seed, settings);
+      postMessage({ type: 'city', city, requestId });
+    } catch (error) {
+      postMessage({ type: 'error', message: error.message, requestId });
+    }
+  }
+  generating = false;
+}
 
 self.onmessage = async ({ data }) => {
   try {
@@ -7,8 +26,7 @@ self.onmessage = async ({ data }) => {
       engine = await import(/* @vite-ignore */ data.url);
       postMessage({ type: 'ready', groups: engine.parameterGroups, defaults: engine.defaults });
     } else if (data.type === 'generate') {
-      const city = await engine.generateMap(data.seed, data.settings);
-      postMessage({ type: 'city', city });
+      await generate(data);
     }
   } catch (error) {
     postMessage({ type: 'error', message: error.message });

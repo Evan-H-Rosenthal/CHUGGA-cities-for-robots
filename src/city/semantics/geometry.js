@@ -10,6 +10,8 @@ const factory = new jsts.geom.GeometryFactory();
 const { UnaryUnionOp } = jsts.operation.union;
 const millimeter = new jsts.geom.PrecisionModel(1000);
 const reduce = geometry => jsts.precision.GeometryPrecisionReducer.reduce(geometry, millimeter);
+const isCollection = shape => shape.getGeometryType() === 'GeometryCollection';
+const members = shape => Array.from({ length: shape.getNumGeometries() }, (_, i) => shape.getGeometryN(i));
 const areaShape = shape => ['Polygon', 'MultiPolygon'].includes(shape.getGeometryType());
 const coordinates = new WeakMap();
 export const empty = factory.createPolygon();
@@ -137,12 +139,16 @@ export function cleanArea(geometry) {
 
 export function intersection(a, b) {
   if (!a.getEnvelopeInternal().intersects(b.getEnvelopeInternal())) return empty;
+  if (isCollection(a)) return union(members(a).map(member => intersection(member, b)));
+  if (isCollection(b)) return union(members(b).map(member => intersection(a, member)));
   return areaShape(a) && areaShape(b)
     ? clip('intersection', [a, b]) : withPrecision((a, b) => a.intersection(b), [a, b]);
 }
 
 export function subtract(a, b) {
   if (!a.getEnvelopeInternal().intersects(b.getEnvelopeInternal())) return a;
+  if (isCollection(a)) return union(members(a).map(member => subtract(member, b)));
+  if (isCollection(b)) return members(b).reduce((remaining, member) => subtract(remaining, member), a);
   return areaShape(a) && areaShape(b)
     ? clip('difference', [a, b]) : withPrecision((a, b) => a.difference(b), [a, b]);
 }

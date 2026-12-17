@@ -1,5 +1,5 @@
 import { laneWidth, lanesPerDirection, metricRoadWidths, sidewalkWidth } from '../mapgenerator-profiles.js';
-import { cleanArea, intersection, line, lines, offsetLine, point, polygons, spatialIndex, streetBuffer, subtract, union, write } from './geometry.js';
+import { cleanArea, intersection, lines, offsetLine, point, polygons, spatialIndex, streetBuffer, subtract, union, write } from './geometry.js';
 
 export function reserveStreetCorridors(buildings, streets, widths) {
   const corridors = Object.entries(streets).flatMap(([kind, routes]) =>
@@ -30,12 +30,12 @@ export function metricRoadDisplay(streets, byKind, pavement, junctions, crossing
       for (const offset of offsets) {
         const curve = offsetLine(route, offset);
         if (curve.isEmpty()) continue;
-        const clipped = intersection(intersection(curve, bounds), laneSurface);
-        const plain = junctionMask.isEmpty() ? clipped : subtract(clipped, junctionMask);
+        const clipped = lines(intersection(curve, bounds))
+          .flatMap(part => lines(intersection(part, laneSurface)));
+        const plain = junctionMask.isEmpty() ? clipped : clipped.flatMap(part => lines(subtract(part, junctionMask)));
         const group = Math.abs(offset) < laneWidth ? center : separators;
-        group.push(...lines(plain).filter(part => part.getLength() > 0.5).map(part => write(line(
-          part.getCoordinates().map(({ x, y }) => [x, y]),
-        )).coordinates));
+        group.push(...plain.filter(part => part.getLength() > 0.5)
+          .map(part => part.getCoordinates().map(({ x, y }) => [x, y])));
       }
     }
   }

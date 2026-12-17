@@ -103,13 +103,13 @@ function Layer({ name, d, outlined }) {
   return <Shape className={'semantic-layer semantic-' + name} fillRule="evenodd" d={d} />;
 }
 
-export function CityGroundFeatures({ semantics }) {
+export function CityGroundFeatures({ semantics, showAllParkPaths }) {
   const fenceClip = useId();
   const vacantFenceClip = fenceClip + '-vacant';
   const greenFenceClip = fenceClip + '-greenspace';
   const features = useMemo(() => ({
     parks: semantics.parkRegions.map(park => geometryPath(park.geometry)).join(''),
-    smallParkPaths: geometryPath(semantics.smallParkSurface),
+    parkPaths: geometryPath(showAllParkPaths ? semantics.surfaces.parkPath : semantics.smallParkSurface),
     vacant: geometryPath(semantics.surfaces.fencedLot),
     plazas: geometryPath(semantics.surfaces.plaza),
     greenspace: geometryPath(semantics.surfaces.greenspace),
@@ -119,10 +119,10 @@ export function CityGroundFeatures({ semantics }) {
     parkFences: geometryPath(semantics.parkFences),
     parkFenceSurface: geometryPath(semantics.surfaces.parkFence),
     sidewalks: geometryPath(semantics.surfaces.coastalSidewalk),
-  }), [semantics]);
+  }), [semantics, showAllParkPaths]);
   return <g className="mg-ground-features">
     <path className="mg-parks" d={features.parks} fillRule="evenodd" />
-    <Footprint className="mg-small-park-path" d={features.smallParkPaths} />
+    <Footprint className="mg-small-park-path" d={features.parkPaths} />
     <path className="mg-vacant-lot" d={features.vacant} fillRule="evenodd" />
     <path className="mg-plaza" d={features.plazas} fillRule="evenodd" />
     <path className="mg-greenspace" d={features.greenspace} fillRule="evenodd" />

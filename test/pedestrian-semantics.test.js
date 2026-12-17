@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import jsts from 'jsts';
-import { angularBuffer, line, polygon, subtract, union } from '../src/city/semantics/geometry.js';
+import { angularBuffer, intersection, line, lines, polygon, subtract, union } from '../src/city/semantics/geometry.js';
+import { streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
 import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
 import { buildPedestrianSemantics, derivePedestrianGeometry } from '../src/city/semantics/index.js';
@@ -295,6 +296,36 @@ test('the metric profile reserves sidewalk room and marks six, four and two lane
   const legacy = derivePedestrianGeometry(city).geometry;
   assert.equal(legacy.roadWidths.minor, 2);
   assert.equal(legacy.metricRoads, undefined);
+});
+
+test('metric parks render vehicle traces inside reserves as three-meter walkways', () => {
+  const city = cityFixture();
+  city.roads.major.push(coords([60, 82], [97, 82]));
+  const result = derivePedestrianGeometry(city, { metricStreets: true }).geometry;
+  const at = (x, y) => reader.read({ type: 'Point', coordinates: [x, y] });
+  const road = reader.read(result.metricRoads.pavement);
+  const paths = reader.read(result.surfaces.parkPath);
+  assert(!road.covers(at(86, 82)));
+  assert(paths.covers(at(86, 83.4)));
+  assert(!paths.covers(at(86, 83.6)));
+  assert(road.covers(at(50, 75)), 'a road running along the park boundary remains a street');
+});
+
+test('clipping can keep the lines in a mixed point and line intersection', () => {
+  const bounds = polygon([[0, 0], [2, 0], [2, 2], [0, 2]]);
+  const route = line([[-1, 0], [0, 0], [-1, 1], [2, 1]]);
+  const mixed = intersection(route, bounds);
+  assert.equal(mixed.getGeometryType(), 'GeometryCollection');
+  const clip = polygon([[1, 0], [2, 0], [2, 2], [1, 2]]);
+  assert.equal(lines(intersection(mixed, clip))[0].getLength(), 1);
+  assert.equal(lines(subtract(mixed, clip))[0].getLength(), 1);
+});
+
+test('roomier streets change road spacing without scaling the world', () => {
+  const settings = { width: 500, height: 500, minorSpacing: 20, minorTest: 15, majorSpacing: 100, majorTest: 30 };
+  assert.deepEqual(streetGenerationSettings(settings, false), settings);
+  assert.deepEqual(streetGenerationSettings(settings, true),
+    { width: 500, height: 500, minorSpacing: 32, minorTest: 23, majorSpacing: 120, majorTest: 40 });
 });
 
 test('metric crossings accommodate a six-lane avenue', () => {
