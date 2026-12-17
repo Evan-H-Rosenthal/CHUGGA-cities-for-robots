@@ -328,6 +328,14 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-minor { stroke: var(--mg-road); }
 .mapgenerator .mg-major, .mapgenerator .mg-riverbank { stroke: var(--mg-major); }
 .mapgenerator .mg-main, .mapgenerator .mg-coastal { stroke: var(--mg-main); }
+.mapgenerator .mg-metric-pavement { fill: var(--mg-ink); }
+.mapgenerator :is(.mg-metric-minor, .mg-metric-coastal) { fill: var(--mg-road); }
+.mapgenerator :is(.mg-metric-major, .mg-metric-riverbank) { fill: var(--mg-major); }
+.mapgenerator .mg-metric-main { fill: var(--mg-main); }
+.mapgenerator :is(.mg-centerline, .mg-lane-divider) { stroke-width: 0.12; stroke-linecap: butt; }
+.mapgenerator .mg-centerline { stroke: #9a6808; }
+.mapgenerator .mg-lane-divider { stroke: #fff; stroke-dasharray: 3 6; }
+.mapgenerator .mg-lane-divider-edge { stroke: #637070; stroke-width: 0.23; }
 .mapgenerator .mg-field-major { stroke: var(--mg-field-major); }
 .mapgenerator .mg-field-minor { stroke: var(--mg-field-minor); }
 .mapgenerator .mg-grid-center { fill: var(--mg-field-major); }

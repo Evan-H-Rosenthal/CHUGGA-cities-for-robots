@@ -41,6 +41,22 @@ export function line(points) {
   return reader.read({ type: 'LineString', coordinates: points });
 }
 
+export function offsetLine(shape, distance) {
+  const points = cleanPoints(shape.getCoordinates());
+  const normals = points.slice(1).map(([x, y], i) => {
+    const dx = x - points[i][0], dy = y - points[i][1];
+    const length = Math.hypot(dx, dy);
+    return [-dy / length, dx / length];
+  });
+  return points.length < 2 ? factory.createLineString() : line(points.map(([x, y], i) => {
+    const before = normals[Math.max(0, i - 1)];
+    const after = normals[Math.min(normals.length - 1, i)];
+    const divisor = 1 + before[0] * after[0] + before[1] * after[1];
+    const miter = divisor >= 0.5 ? [(before[0] + after[0]) / divisor, (before[1] + after[1]) / divisor] : after;
+    return [x + miter[0] * distance, y + miter[1] * distance];
+  }));
+}
+
 export function point([x, y]) {
   return factory.createPoint(new jsts.geom.Coordinate(x, y));
 }
@@ -152,13 +168,12 @@ export function containsPoint(shape) {
 }
 
 // Overlapping tiles retain a complete 12 m neighborhood around each query point.
-export function localPolygons(geometry) {
+export function localPolygons(geometry, halo = 12) {
   const findWorld = spatialIndex(polygons(geometry));
   const tiles = new Map();
   const districts = new Map();
   const tileSize = 36;
   const tilesPerDistrict = 5;
-  const halo = 12;
   function clipTile(i, j, size, find) {
     const left = i * size - halo, top = j * size - halo;
     const right = left + size + 2 * halo, bottom = top + size + 2 * halo;

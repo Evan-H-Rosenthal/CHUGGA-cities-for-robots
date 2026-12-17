@@ -2,6 +2,12 @@
 
 Choose **ProbableTrain MapGenerator** under **Imported generator**. Set the world dimensions, local street spacing, radial districts, park count and building preferences, then select **Regenerate**. Low-level tuning is under **Advanced layout settings**. Use the **Map overlays** checkboxes together on the city map, or clear them for the base layout. **Download geometry JSON** exports the current snapshot. [Upstream algorithm overview](https://github.com/ProbableTrain/MapGenerator/blob/f487e4cee321d105d5b0e14258363fa8b4d004ef/docs/algorithmoverview.md)
 
+## Metric street comparison
+
+Choose **ProbableTrain MapGenerator · Metric streets** to use the current seed and generated centerlines with a different road profile. The new profile uses 3.05 m lanes. White locals and the coastal route have one lane per direction. Light-yellow major and riverbank roads have two per direction. Dark-yellow main roads have three per direction. The carriageway widths are 6.10 m, 12.20 m and 18.30 m. Double centerlines and dashed lane dividers are exported as meter-based line geometry and stop at junctions and marked crossings.
+
+The application reserves 2.25 m beyond each curb before fitting the upstream footprints to the remaining space. It trims overlapping footprints and discards fragments smaller than 12 m². The street comparison uses the same tensor layout, building subdivision input, world scale and dimensions for the robot and fixtures. It derives sidewalks, ramps, entrances, furniture and robot clearance from the new widths. The export preserves the upstream layout and records the resulting roads, lane markings and final building geometry under `semantics`. Over-water pavement is exported separately as a plan-view footprint for bridge and waterfront geometry.
+
 ## Integration
 
 - The import is pinned to upstream commit `f487e4cee321d105d5b0e14258363fa8b4d004ef`. Its implementation still handles eigenvector blending, RK4, stream tracing, road separation, dangling-end joining, water masks and riverbank roads. The final geometry pass clips short terminal overshoots to the actual through-road intersection and inserts the shared node in both polylines. Road strokes and pavement buffers use flat caps.

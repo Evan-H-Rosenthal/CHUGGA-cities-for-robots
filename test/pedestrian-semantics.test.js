@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import jsts from 'jsts';
-import { angularBuffer, line, polygon, union } from '../src/city/semantics/geometry.js';
+import { angularBuffer, line, polygon, subtract, union } from '../src/city/semantics/geometry.js';
 import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
 import { buildPedestrianSemantics, derivePedestrianGeometry } from '../src/city/semantics/index.js';
@@ -264,6 +264,47 @@ test('up to two existing bridges connect both riverbanks with robot clearance', 
   city.roads = { main: [coords([0, 20], [60, 20])] };
   const disconnected = buildPedestrianSemantics(derivePedestrianGeometry(city));
   assert.deepEqual(disconnected.pedestrianBridges, []);
+});
+
+test('the metric profile reserves sidewalk room and marks six, four and two lanes in meters', () => {
+  const city = cityFixture();
+  city.parks.large = [];
+  city.blocks = [];
+  city.roads = {
+    main: [coords([0, 20], [100, 20])],
+    major: [coords([0, 50], [100, 50])],
+    minor: [coords([0, 80], [100, 80])],
+  };
+  city.buildings = [rect(30, 27, 53, 37)];
+  const before = structuredClone(city);
+  const metric = derivePedestrianGeometry(city, { metricStreets: true }).geometry;
+  assert.deepEqual(city, before);
+  assert.deepEqual([metric.roadWidths.minor, metric.roadWidths.major, metric.roadWidths.main], [6.1, 12.2, 18.3]);
+  const across = y => reader.read({ type: 'LineString', coordinates: [[20, y - 12], [20, y + 12]] });
+  for (const [kind, y] of [['minor', 80], ['major', 50], ['main', 20]]) {
+    const road = reader.read(metric.metricRoads.byKind[kind]);
+    assert(Math.abs(road.intersection(across(y)).getLength() - metric.roadWidths[kind]) < 1e-7);
+  }
+  const dividers = metric.metricRoads.markings.separators.coordinates;
+  assert.deepEqual(dividers.map(coordinates => Math.round(coordinates[0][1] * 100) / 100).sort((a, b) => a - b),
+    [13.9, 16.95, 23.05, 26.1, 46.95, 53.05]);
+  assert.equal(metric.metricRoads.markings.center.coordinates.length, 6);
+  const building = reader.read(metric.surfaces.building);
+  assert(building.getArea() > 0);
+  assert(building.getEnvelopeInternal().getMinY() >= 20 + 9.15 + 2.25);
+  const legacy = derivePedestrianGeometry(city).geometry;
+  assert.equal(legacy.roadWidths.minor, 2);
+  assert.equal(legacy.metricRoads, undefined);
+});
+
+test('metric crossings accommodate a six-lane avenue', () => {
+  const rectShape = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const roads = { main: [coords([0, 50], [100, 50])], minor: [coords([50, 0], [50, 100])] };
+  const bounds = rectShape(0, 0, 100, 100);
+  const pavement = union([rectShape(0, 40.85, 100, 59.15), rectShape(46.95, 0, 53.05, 100)]);
+  const { crossings } = roadCrossings(roads, pavement, subtract(bounds, pavement), polygon([]), bounds, () => 18.3);
+  assert(crossings.some(({ ends }) => Math.abs(ends[0].curb[1] - ends[1].curb[1] - 18.3) < 1e-7 ||
+    Math.abs(ends[1].curb[1] - ends[0].curb[1] - 18.3) < 1e-7));
 });
 
 test('signals require physical sidewalk poles and use distinct intersection corners', () => {

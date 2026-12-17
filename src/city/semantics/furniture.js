@@ -26,7 +26,7 @@ function rectangle(center, tangent, normal, length, width) {
   ]);
 }
 
-export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, crossings, buildings, entrances, bridges }) {
+export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, widthAt, crossings, buildings, entrances, bridges }) {
   const sidewalkParts = polygons(sidewalks);
   const findSidewalk = spatialIndex(sidewalkParts.map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape);
   const findCurbs = spatialIndex(curbs);
@@ -113,10 +113,11 @@ export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, crossi
   }
   const trafficSignals = junctions.flatMap(({ at: junction, approaches }, index) => {
     const center = point(junction);
+    const search = widthAt ? Math.max(8, widthAt(junction) * Math.SQRT1_2 + 4) : 8;
     const group = crossingsByJunction.get(junction.join(',')) ?? [];
     const landings = group.flatMap(({ id, ends }) => ends.flatMap(({ kind, curb, probe }, endIndex) =>
-      kind === 'pedestrian' && distance(curb, junction) <= 9.5 ? [{ id, endIndex, curb, probe }] : []));
-    const nearby = findCurbs(center, 8).filter(edge => edge.getLength() >= 0.5 && edge.isWithinDistance(center, 8))
+      kind === 'pedestrian' && distance(curb, junction) <= search + 1.5 ? [{ id, endIndex, curb, probe }] : []));
+    const nearby = findCurbs(center, search).filter(edge => edge.getLength() >= 0.5 && edge.isWithinDistance(center, search))
       .map(edge => ({ edge, anchor: nearPoint(center, edge)[1] }))
       .sort((a, b) => distance(a.anchor, junction) - distance(b.anchor, junction));
     const bearings = approaches.map(([x, y]) => Math.atan2(y, x)).sort((a, b) => a - b);
@@ -142,7 +143,7 @@ export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, crossi
           if (Math.abs(tangent[0] * outward[0] + tangent[1] * outward[1]) > 0.5) return false;
           const side = along(junction, curb, tangent) < 0 ? -1 : 1;
           const acceptsCenter = at => inCorner(at) && along(at, curb, tangent) * side > 0 &&
-            distance(at, curb) <= 2.45 && distance(at, junction) <= 8;
+            distance(at, curb) <= 2.45 && distance(at, junction) <= search;
           return [0, 1.4, 1.65, 1.85, 2.1, 2.3].some(step => {
             const at = offset(curb, tangent, step * side);
             const [, anchor] = nearPoint(point(at), edge);

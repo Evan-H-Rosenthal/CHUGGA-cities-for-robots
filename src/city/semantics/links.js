@@ -136,15 +136,16 @@ function intersectionLegs(roads, paved) {
   return junctions;
 }
 
-function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds) {
+function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds, maxSpan) {
   const normal = [-direction[1], direction[0]];
-  const ray = line([advance(center, normal, -10), advance(center, normal, 10)]);
+  const reach = maxSpan === 8 ? 10 : maxSpan + 2;
+  const ray = line([advance(center, normal, -reach), advance(center, normal, reach)]);
   const road = findRoad(center).find(shape => shape.covers(point(center)));
   if (!road) return;
   const slice = lines(intersection(ray, road)).map(shape =>
     shape.getCoordinates().map(p => along(xy(p), center, normal)).sort((a, b) => a - b))
     .find(samples => samples[0] <= 0 && samples.at(-1) >= 0);
-  if (!slice || slice[0] > -0.35 || slice.at(-1) < 0.35 || slice.at(-1) - slice[0] > 8) return;
+  if (!slice || slice[0] > -0.35 || slice.at(-1) < 0.35 || slice.at(-1) - slice[0] > maxSpan) return;
 
   const sides = [slice[0], slice.at(-1)];
   const curbs = sides.map(offset => advance(center, normal, offset));
@@ -178,8 +179,9 @@ function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, 
   }
 }
 
-export function roadCrossings(roads, pavement, pedestrian, paths, bounds) {
-  const findRoad = localPolygons(pavement);
+export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthAt) {
+  const maxSpan = widthAt ? 21 : 8;
+  const findRoad = localPolygons(pavement, widthAt ? maxSpan + 3 : undefined);
   const findPedestrian = spatialIndex(polygons(pedestrian));
   const findPaths = spatialIndex(polygons(paths));
   const junctions = intersectionLegs(roads, pavement);
@@ -187,12 +189,14 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds) {
   const placed = new Map();
   let candidateLegs = 0;
   for (const { at, directions } of junctions) {
+    const start = widthAt ? widthAt(at) / 2 + 1.65 : 0;
+    const offsets = widthAt ? [start, start + 1.5, start + 3] : [4, 6, 8, 2.8, 0];
     for (const direction of directions) {
       for (const sign of [-1, 1]) {
         candidateLegs++;
-        for (const offset of [4, 6, 8, 2.8, 0]) {
+        for (const offset of offsets) {
           const center = advance(at, direction, sign * offset);
-          const crossing = linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds);
+          const crossing = linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds, maxSpan);
           if (!crossing || (offset === 0 && crossing.ends.every(end => end.kind === 'pedestrian'))) continue;
           const [x, y] = center.map(n => Math.floor(n / 14));
           const nearby = [];

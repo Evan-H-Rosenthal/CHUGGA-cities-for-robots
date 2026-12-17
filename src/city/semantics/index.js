@@ -1,6 +1,8 @@
+import { laneWidth, lanesPerDirection, metricRoadWidths, originalRoadWidths, sidewalkWidth } from '../mapgenerator-profiles.js';
+import { metricRoadDisplay, reserveStreetCorridors } from './metric-roads.js';
 
 import {
-  areaTolerance, cleanArea, empty, cleanPoints, edges, intersection, line, lines, overlayGuard, polygon, polygonal, polygons,
+  areaTolerance, cleanArea, empty, cleanPoints, point, edges, intersection, line, lines, overlayGuard, polygon, polygonal, polygons,
   seam, spatialIndex, streetBuffer, subtract, union, write,
 } from './geometry.js';
 import { parkNetwork, parkPathWidth, roadCrossings } from './links.js';
@@ -16,7 +18,7 @@ import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
 
 // The map's original visible carriageway widths, without display outlines.
-export const roadWidths = { minor: 2, major: 4, riverbank: 4, main: 5, coastal: 5 };
+export const roadWidths = originalRoadWidths;
 
 function areaRegions(input, source, bounds, problems, inset = 0, holes = []) {
   return input.flatMap((raw, index) => {
@@ -93,7 +95,8 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function derivePedestrianGeometry(city) {
+export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
+  const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
   const bounds = polygon([[0, 0], [city.width, 0], [city.width, city.height], [0, city.height]]);
   const inputPolygonIssues = [];
   const readAreas = (input, source, inset = 0, holes) =>
@@ -107,8 +110,7 @@ export function derivePedestrianGeometry(city) {
   const smallParks = readAreas(city.parks.small, 'small parks');
   const originalParks = [...largeParks, ...smallParks];
   const originalOutline = cleanArea(union(originalParks.map(({ shape }) => shape)));
-  const buildingRecords = readAreas(city.buildings, 'buildings', 0, city.buildingHoles);
-  const buildings = masked(cleanArea(union(buildingRecords.map(({ shape }) => shape))), water);
+  const upstreamBuildings = readAreas(city.buildings, 'buildings', 0, city.buildingHoles);
   const shorePoints = cleanPoints(city.water.coastline ?? []);
   // The detailed shoreline is rendered with more noise than the roadway and sea edge.
   // Preserve its setback on the shore side without allowing that noise to mark inland lots.
@@ -119,11 +121,22 @@ export function derivePedestrianGeometry(city) {
   const roadLines = Object.fromEntries(Object.keys(roadWidths).map(kind => [kind,
     (city.roads[kind] ?? []).map(cleanPoints).filter(points => points.length >= 2).map(line)]));
   const findPark = spatialIndex(polygons(originalOutline));
-  const pavement = union(Object.entries(roadLines).flatMap(([kind, lines]) =>
-    lines.map(shape => {
-      const street = kind === 'minor' ? subtract(shape, union(findPark(shape))) : shape;
-      return polygonal(intersection(streetBuffer(street, roadWidths[kind] / 2), bounds));
-    })));
+  const streetLines = metricStreets ? { ...roadLines, minor: roadLines.minor.flatMap(shape =>
+    lines(subtract(shape, union(findPark(shape))))) } : roadLines;
+  const roadShapes = Object.entries(streetLines).map(([kind, routes]) => [kind, routes.map(shape => {
+    const street = kind === 'minor' && !metricStreets ? subtract(shape, union(findPark(shape))) : shape;
+    return polygonal(intersection(streetBuffer(street, roadWidths[kind] / 2), bounds));
+  })]);
+  const pavement = union(roadShapes.flatMap(([, shapes]) => shapes));
+  const buildingRecords = metricStreets ? reserveStreetCorridors(upstreamBuildings, streetLines, roadWidths) : upstreamBuildings;
+  const buildings = masked(cleanArea(union(buildingRecords.map(({ shape }) => shape))), water);
+  const findRoadWidth = metricStreets && spatialIndex(Object.entries(streetLines).flatMap(([kind, routes]) =>
+    routes.map(shape => ({ shape, width: roadWidths[kind] }))), item => item.shape);
+  const widthAt = metricStreets ? at => {
+    const site = point(at);
+    return Math.max(roadWidths.minor, ...findRoadWidth(site, 0.8)
+      .filter(({ shape }) => shape.isWithinDistance(site, 0.8)).map(({ width }) => width));
+  } : undefined;
   const road = masked(pavement, union([water, buildings]));
   const blockRecords = readAreas(city.blocks, 'blocks', 0, city.blockHoles);
   const shoreParcels = waterfrontParcels(water, shoreBand, pavement, union([]));
@@ -195,7 +208,7 @@ export function derivePedestrianGeometry(city) {
   const pedestrian = cleanArea(union([masked(resolved.pedestrian, greenMask, 0), plaza]));
   const blocked = union([obstacles, parkFence, greenspace]);
   const { crossings: proposedCrossings, junctions, roadJunctions, candidateLegs } =
-    roadCrossings(city.roads, road, pedestrian, paths, bounds);
+    roadCrossings(city.roads, road, pedestrian, paths, bounds, widthAt);
   const findBlocked = spatialIndex(polygons(blocked));
   const crossesBlockedGround = shape =>
     findBlocked(shape).some(obstacle => intersection(shape, obstacle).getArea() > areaTolerance);
@@ -222,7 +235,7 @@ export function derivePedestrianGeometry(city) {
     grass: union([surfaces.parkGrass, fenced, parkFence, shoreBand, greenspace]), pavement, walking });
   const { items: furniture, trafficSignals } = placeStreetFurniture({
     seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
-    junctions: roadJunctions,
+    junctions: roadJunctions, widthAt,
     crossings, buildings: buildingPlans, entrances: entrancesOnLand, bridges,
   });
   const furnitureGround = cleanArea(union(furniture.map(({ shape }) => shape)));
@@ -250,6 +263,11 @@ export function derivePedestrianGeometry(city) {
       parkRegions: parkRegions.map((shape, i) => ({ id: i + 1, area: shape.getArea(), geometry: write(shape),
         hasPaths: intersection(shape, paths).getArea() > areaTolerance })),
       roadWidths, parkPathWidth,
+      ...(metricStreets && {
+        streetProfile: { laneWidth, lanesPerDirection, sidewalkWidth },
+        metricRoads: metricRoadDisplay(streetLines, Object.fromEntries(roadShapes.map(([kind, shapes]) => [kind, union(shapes)])),
+          pavement, roadJunctions, crossings, widthAt, bounds, water),
+      }),
       areas: { ...areas, unclassified: bounds.getArea() - classified },
       junctions, candidateLegs,
     },
