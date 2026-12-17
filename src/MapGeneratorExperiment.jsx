@@ -34,7 +34,7 @@ function SettingField({ field, settings, onChange, label = field.label }) {
     </label>;
 }
 
-function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSelect }) {
+function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSelect, furnitureHighlight }) {
   const minorMask = useId();
   const minorExclusion = useMemo(() =>
     semantics ? geometryPath(semantics.minorRoadExclusion) : '', [semantics]);
@@ -77,7 +77,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
       <path key={kind} className={'mg-road mg-' + kind} d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width - 0.65} />)}
     {overlays.blocks && <Footprint className="mg-blocks" d={paths.blocks} />}
     {semantics && showingDiagnostics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
-    {semantics && <StreetFurniture items={semantics.streetFurniture} />}
+    {semantics && <StreetFurniture items={semantics.streetFurniture} signals={semantics.trafficSignals} highlight={furnitureHighlight} />}
     {overlays.tensor && <>
       <path className="mg-field-major" d={paths.field.major} strokeWidth="0.9" />
       <path className="mg-field-minor" d={paths.field.minor} strokeWidth="0.85" />
@@ -97,6 +97,7 @@ export default function MapGeneratorExperiment({ seed }) {
   const [semanticBusy, setSemanticBusy] = useState(true);
   const [semanticError, setSemanticError] = useState('');
   const [overlays, setOverlays] = useState({});
+  const [furnitureHighlight, setFurnitureHighlight] = useState(null);
   const [buildingId, setBuildingId] = useState(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
@@ -109,6 +110,7 @@ export default function MapGeneratorExperiment({ seed }) {
   function generate(settings) {
     const appliedSeed = seed.trim() ? seed : String(crypto.getRandomValues(new Uint32Array(1))[0]);
     setBuildingId(null);
+    setFurnitureHighlight(null);
     setBusy(true);
     setError('');
     semanticWorker.current?.terminate();
@@ -252,7 +254,7 @@ export default function MapGeneratorExperiment({ seed }) {
       <div className="agent-map-shell">
         {error && <p role="alert">{error}</p>}
         {city && <MapGeneratorMap city={city} overlays={overlays} semantics={semantics} showingDiagnostics={showingDiagnostics}
-          onSelect={inspectBuildings ? selectBuilding : undefined} />}
+          onSelect={inspectBuildings ? selectBuilding : undefined} furnitureHighlight={furnitureHighlight} />}
       </div>
       <footer className="agent-status">
         {busy && <div role="status">Generating MapGenerator geometry…</div>}
@@ -267,7 +269,8 @@ export default function MapGeneratorExperiment({ seed }) {
             </li>)}
           </ul> : <div>No public entrance found</div>}
         </section>}
-        {semantics && <StreetFurnitureLegend items={semantics.streetFurniture} />}
+        {semantics && <StreetFurnitureLegend items={semantics.streetFurniture} signals={semantics.trafficSignals}
+          highlight={furnitureHighlight} onHighlight={setFurnitureHighlight} />}
         {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
         <div className="agent-metrics">
           {city && <>

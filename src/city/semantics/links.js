@@ -83,7 +83,7 @@ function intersectionLegs(roads, paved) {
       const a = coords[i - 1], b = coords[i];
       const length = distance(a, b);
       if (length < 0.01) continue;
-      segments.push({ index: segments.length, route, step: i, shape: line([a, b]),
+      segments.push({ index: segments.length, route, step: i, a, b, shape: line([a, b]),
         direction: [(b[0] - a[0]) / length, (b[1] - a[1]) / length] });
     }
     route++;
@@ -112,7 +112,7 @@ function intersectionLegs(roads, paved) {
         }
       }
       if (!junction) {
-        junction = { at, directions: [] };
+        junction = { at, directions: [], approaches: [] };
         const key = cell.join();
         if (!byCell.has(key)) byCell.set(key, []);
         byCell.get(key).push(junction);
@@ -121,6 +121,14 @@ function intersectionLegs(roads, paved) {
       for (const { direction } of [leg, other]) {
         if (junction.directions.every(d => Math.abs(d[0] * direction[0] + d[1] * direction[1]) < 0.985)) {
           junction.directions.push(direction);
+        }
+      }
+      for (const endpoint of [leg.a, leg.b, other.a, other.b]) {
+        const length = distance(at, endpoint);
+        if (length <= 0.04) continue;
+        const direction = [(endpoint[0] - at[0]) / length, (endpoint[1] - at[1]) / length];
+        if (junction.approaches.every(d => d[0] * direction[0] + d[1] * direction[1] < 0.985)) {
+          junction.approaches.push(direction);
         }
       }
     }
@@ -202,5 +210,5 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds) {
       }
     }
   }
-  return { crossings, junctions: junctions.length, junctionPoints: junctions.map(({ at }) => at), candidateLegs };
+  return { crossings, junctions: junctions.length, roadJunctions: junctions.filter(({ approaches }) => approaches.length >= 3), candidateLegs };
 }

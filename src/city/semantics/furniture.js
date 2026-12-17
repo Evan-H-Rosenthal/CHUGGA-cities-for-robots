@@ -25,13 +25,12 @@ function rectangle(center, tangent, normal, length, width) {
   ]);
 }
 
-export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, majorRoads, crossings, buildings, entrances, bridges }) {
+export function placeStreetFurniture({ seed, sidewalks, pavement, curbs, junctions, crossings, buildings, entrances, bridges }) {
   const sidewalkParts = polygons(sidewalks);
-  if (!sidewalkParts.length) return [];
   const findSidewalk = spatialIndex(sidewalkParts.map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape);
   const findCurbs = spatialIndex(curbs);
-  const findJunctions = spatialIndex(junctions.map(point));
-  const findMajorRoads = spatialIndex(majorRoads);
+  const onPavement = containsPoint(pavement);
+  const findJunctions = spatialIndex(junctions.map(({ at }) => point(at)));
   const shops = buildings.filter(({ use }) => use === 'mixed-use' || use === 'office')
     .flatMap(({ doors }) => doors.map(({ threshold }) => point(threshold)));
   const findActivity = spatialIndex(shops);
@@ -58,16 +57,17 @@ export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, majorR
     return neighbors;
   };
 
-  function place(kind, curb, at, junction) {
+  function place(kind, curb, at, { junction, infill = false } = {}) {
     const { length, width, spacing, round } = styles[kind];
     const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
-    const nearby = neighboring(at, Math.max(spacing + 1, 6));
-    const setbacks = kind === 'trafficLight' ? [0.23, 0.45] : [width / 2 + 0.18, width / 2 + 0.35];
+    const nearby = neighboring(at, Math.max(spacing + (infill ? 4 : 1), 7));
+    const setbacks = infill ? [2.1, 2.7, 3.3]
+      : kind === 'trafficLight' ? [0.23, 0.45] : [width / 2 + 0.18, width / 2 + 0.35];
     for (const sign of [1, -1]) {
       const normal = [-tangent[1] * sign, tangent[0] * sign];
       for (const setback of setbacks) {
         const center = offset(at, normal, setback);
-        if (nearby.some(item => distance(center, item.center) < (item.kind === kind ? spacing : 2.4))) continue;
+        if (nearby.some(item => distance(center, item.center) < (item.kind === kind ? spacing : infill ? 5 : 2.4))) continue;
         const centerPoint = point(center);
         const ground = findSidewalk(centerPoint).find(part => part.has(centerPoint));
         if (!ground) continue;
@@ -77,11 +77,16 @@ export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, majorR
         const bypassAt = offset(center, normal, width / 2 + 0.08 + passageWidth / 2);
         const bypass = rectangle(bypassAt, tangent, normal, length + 2, passageWidth);
         if (!ground.has(point(bypassAt)) || !ground.shape.covers(shape) || !ground.shape.covers(bypass)) continue;
-        if (nearby.some(item => item.shape.intersects(shape) || item.shape.intersects(bypass) || item.bypass.intersects(shape))) continue;
+        const curbLane = infill && rectangle(offset(center, normal, -width / 2 - 0.08 - passageWidth / 2),
+          tangent, normal, length + 2, passageWidth);
+        if (curbLane && !ground.shape.covers(curbLane)) continue;
+        if (nearby.some(item => item.shape.intersects(shape) || item.shape.intersects(bypass) || item.bypass.intersects(shape) ||
+            (curbLane && item.shape.intersects(curbLane)) || (item.curbLane && item.curbLane.intersects(shape)))) continue;
         const item = {
           id: placed.length + 1, kind, center, bearingRadians: Math.atan2(tangent[1], tangent[0]),
-          length, width, shape, bypass,
+          length, width, shape, bypass, curbLane,
           ...(junction ? { junction } : {}),
+          ...(infill ? { placement: 'wide-sidewalk' } : {}),
           ...(kind === 'tree' ? { canopyDiameter: 3.4 + random() * 1.2 } : {}),
         };
         placed.push(item);
@@ -100,29 +105,42 @@ export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, majorR
     if (!crossingsByJunction.has(key)) crossingsByJunction.set(key, []);
     crossingsByJunction.get(key).push(crossing);
   }
-  for (const group of crossingsByJunction.values()) {
-    const { junction } = group[0];
+  // Every modeled junction gets roadway heads. Ground poles are optional when curb clearance is limited.
+  const trafficSignals = junctions.map(({ at: junction, approaches }, index) => {
     const center = point(junction);
-    if (group.length < 2 || !findMajorRoads(center, 6).some(road => road.isWithinDistance(center, 6))) continue;
-    const corners = group.flatMap(({ ends }) => ends.filter(({ kind }) => kind === 'pedestrian').map(({ curb }) => point(curb)));
-    let signals = 0;
-    for (const corner of corners) {
-      const nearby = findCurbs(corner, 3).filter(edge => edge.getLength() >= 0.5);
-      for (const edge of nearby) {
-        const [, anchor] = nearPoint(corner, edge);
-        if (!edge.isWithinDistance(corner, 3)) continue;
-        const tangent = direction(xy(edge.getStartPoint().getCoordinate()), xy(edge.getEndPoint().getCoordinate()));
-        const probes = [-2.5, 2.5, -3.1, 3.1, -1.8, 1.8].map(step => offset(anchor, tangent, step));
-        if (probes.some(at => distance(at, junction) <= 12 && edge.isWithinDistance(point(at), 0.02) && place('trafficLight', edge, at, junction))) {
-          signals++;
-          break;
-        }
-      }
-      if (signals === 2) break;
+    const group = crossingsByJunction.get(junction.join(',')) ?? [];
+    const landings = group.flatMap(({ ends }) =>
+      ends.filter(({ kind }) => kind === 'pedestrian').map(({ curb }) => point(curb)));
+    const nearby = findCurbs(center, 9).filter(edge => edge.getLength() >= 0.5 && edge.isWithinDistance(center, 9));
+    nearby.sort((a, b) => a.distance(center) - b.distance(center));
+    const poleIds = [];
+    for (const edge of nearby) {
+      const tangent = direction(xy(edge.getStartPoint().getCoordinate()), xy(edge.getEndPoint().getCoordinate()));
+      const anchors = [...landings.filter(landing => edge.isWithinDistance(landing, 0.15)), center];
+      const installed = anchors.some(origin => {
+        const [, anchor] = nearPoint(origin, edge);
+        return [0, -1.5, 1.5, -3.1, 3.1].some(step => {
+          const at = offset(anchor, tangent, step);
+          return distance(at, junction) <= 9 && edge.isWithinDistance(point(at), 0.02) &&
+            place('trafficLight', edge, at, { junction });
+        });
+      });
+      if (installed) poleIds.push(placed.at(-1).id);
+      if (poleIds.length === 2) break;
     }
-  }
+    const heads = approaches.map(outward => {
+      const side = [outward[1], -outward[0]];
+      const centers = [2.6, 1.8, 0.95].map(step => offset(offset(junction, outward, step), side, 0.45));
+      return {
+        center: centers.find(at => onPavement(point(at))) ?? junction,
+        bearingRadians: Math.atan2(outward[1], outward[0]),
+      };
+    });
+    return { id: index + 1, junction, poleIds, heads };
+  });
 
   const frontageSamples = new Set();
+  const infillSamples = [];
   for (const curb of curbs) {
     const length = curb.getLength();
     if (length < 1) continue;
@@ -134,10 +152,11 @@ export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, majorR
       const key = at.map(value => Math.floor(value / 5)).join(',');
       if (frontageSamples.has(key)) continue;
       frontageSamples.add(key);
-      if (random() < 0.36) continue;
       const probe = point(at);
       const nearCorner = findJunctions(probe, 5).some(junction => junction.isWithinDistance(probe, 5));
       const nearActivity = findActivity(probe, 18).some(entrance => entrance.isWithinDistance(probe, 18));
+      if (!nearCorner) infillSamples.push({ at, curb, nearActivity });
+      if (random() < 0.36) continue;
       const choices = nearCorner ? ['streetlight', 'trashBin', 'hydrant']
         : nearActivity ? ['tree', 'streetlight', 'bench', 'trashBin', 'bikeRack', 'hydrant']
           : ['tree', 'tree', 'streetlight', 'bench', 'trashBin', 'hydrant'];
@@ -147,9 +166,22 @@ export function placeStreetFurniture({ seed, sidewalks, curbs, junctions, majorR
       }
     }
   }
-  return placed;
+  for (const { at, curb, nearActivity } of infillSamples) {
+    const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
+    const hasDepth = [-1, 1].some(sign => {
+      const probe = point(offset(at, [-tangent[1], tangent[0]], (2.7 + passageWidth) * sign));
+      return findSidewalk(probe).some(part => part.has(probe));
+    });
+    if (!hasDepth) continue;
+    const types = nearActivity ? ['bench', 'bikeRack', 'tree', 'trashBin'] : ['tree', 'bench', 'trashBin'];
+    const first = Math.floor(random() * types.length);
+    for (let i = 0; i < types.length; i++) {
+      if (place(types[(first + i) % types.length], curb, at, { infill: true })) break;
+    }
+  }
+  return { items: placed, trafficSignals };
 }
 
 export function writeFurniture(items) {
-  return items.map(({ shape, bypass, ...item }) => ({ ...item, geometry: write(shape) }));
+  return items.map(({ shape, bypass, curbLane, ...item }) => ({ ...item, geometry: write(shape) }));
 }

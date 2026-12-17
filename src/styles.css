@@ -386,7 +386,6 @@ form > label:first-child select { width: 100%; }
 
 .mapgenerator .mg-tree-canopy { fill: #4e9b48; fill-opacity: 0.25; }
 .mg-street-furniture .footprint { fill: var(--fixture); stroke: #272c25; stroke-width: 0.09; }
-.mg-furniture-swatch { background: var(--fixture); }
 .mg-furniture-bench { --fixture: #875b3d; }
 .mg-furniture-tree { --fixture: #62492f; }
 .mg-furniture-streetlight { --fixture: #344b59; }
@@ -394,3 +393,17 @@ form > label:first-child select { width: 100%; }
 .mg-furniture-trashBin { --fixture: #475b48; }
 .mg-furniture-bikeRack { --fixture: #6e869e; }
 .mg-furniture-hydrant { --fixture: #bd4233; }
+
+.mg-furniture-key { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 6px; }
+.mg-furniture-key button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; }
+.mg-furniture-key button[aria-pressed="true"] { border-color: var(--focus); background: #e4eee6; }
+.mg-furniture-icon { width: 24px; height: 21px; flex: none; fill: var(--fixture); stroke: var(--fixture); }
+.mg-furniture-count { font-variant-numeric: tabular-nums; opacity: 0.75; }
+.mg-key-canopy { fill: #7cad69; stroke: #4e8a43; }
+.mg-key-signal { fill: #282c2a; stroke: none; }
+.mg-signal-red { fill: #e6584d; stroke: #e6584d; }
+.mg-signal-amber { fill: #f9cc5b; stroke: #f9cc5b; }
+.mg-signal-green { fill: #66c284; stroke: #66c284; }
+.mg-furniture-icon circle:not(.mg-key-canopy) { stroke: none; }
+.mapgenerator .mg-signal-heads path { fill: none; stroke-width: 0.14; }
+.mapgenerator .mg-signal-heads .mg-signal-housing { stroke: #282c2a; stroke-width: 0.29; }

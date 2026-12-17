@@ -194,7 +194,7 @@ export function derivePedestrianGeometry(city) {
   const plaza = cleanArea(union(plazaCandidates.filter(space => space.use === 'plaza').map(space => space.shape)));
   const pedestrian = cleanArea(union([masked(resolved.pedestrian, greenMask, 0), plaza]));
   const blocked = union([obstacles, parkFence, greenspace]);
-  const { crossings: proposedCrossings, junctions, junctionPoints, candidateLegs } =
+  const { crossings: proposedCrossings, junctions, roadJunctions, candidateLegs } =
     roadCrossings(city.roads, road, pedestrian, paths, bounds);
   const findBlocked = spatialIndex(polygons(blocked));
   const crossesBlockedGround = shape =>
@@ -220,9 +220,9 @@ export function derivePedestrianGeometry(city) {
     ...entrancesOnLand.map(({ transition }) => transition)]));
   const bridges = pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings,
     grass: union([surfaces.parkGrass, fenced, parkFence, shoreBand, greenspace]), pavement, walking });
-  const furniture = placeStreetFurniture({
-    seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
-    junctions: junctionPoints, majorRoads: [...roadLines.main, ...roadLines.major],
+  const { items: furniture, trafficSignals } = placeStreetFurniture({
+    seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), pavement: road, curbs,
+    junctions: roadJunctions,
     crossings, buildings: buildingPlans, entrances: entrancesOnLand, bridges,
   });
   const furnitureGround = cleanArea(union(furniture.map(({ shape }) => shape)));
@@ -240,7 +240,7 @@ export function derivePedestrianGeometry(city) {
     geometry: {
       schema: 1, units: 'meters', width: city.width, height: city.height, seed: city.seed,
       surfaces: Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, write(shape)])),
-      removedBuildingCount: replacements.length, streetFurniture: writeFurniture(furniture),
+      removedBuildingCount: replacements.length, streetFurniture: writeFurniture(furniture), trafficSignals,
       vacantLots: lotFeatures(lots), vacantParkArea, coastalSidewalkWidth, shorelineSetback,
       parkSidewalkWidth, parkFences,
       minorRoadExclusion: write(cleanArea(union([smallReserve, ring, waterfront]))),

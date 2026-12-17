@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import jsts from 'jsts';
 import { angularBuffer, line, polygon } from '../src/city/semantics/geometry.js';
+import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
 import { buildPedestrianSemantics, derivePedestrianGeometry } from '../src/city/semantics/index.js';
 
@@ -265,6 +266,21 @@ test('up to two existing bridges connect both riverbanks with robot clearance', 
   assert.deepEqual(disconnected.pedestrianBridges, []);
 });
 
+test('junctions get a head per actual approach even without crosswalks or room for poles', () => {
+  const bounds = polygon([[0, 0], [80, 0], [80, 80], [0, 80]]);
+  const roads = { minor: [coords([0, 40], [80, 40]), coords([25, 0], [25, 40]), coords([55, 0], [55, 80])] };
+  const empty = polygon([]);
+  const { crossings, roadJunctions } = roadCrossings(roads, bounds, empty, empty, bounds);
+  const { items, trafficSignals } = placeStreetFurniture({
+    seed: 'signals', pavement: bounds, sidewalks: empty, curbs: [], junctions: roadJunctions,
+    crossings, buildings: [], entrances: [], bridges: [],
+  });
+  assert.deepEqual(crossings, []);
+  assert.deepEqual(items, []);
+  assert.deepEqual(trafficSignals.map(signal => [signal.junction, signal.heads.length]),
+    [[[25, 40], 3], [[55, 40], 4]]);
+});
+
 test('street furniture is seeded, metric, and leaves room for approaches and through travel', () => {
   const area = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
   const junction = [100, 0];
@@ -275,16 +291,22 @@ test('street furniture is seeded, metric, and leaves room for approaches and thr
   const bridgeDeck = area(237, 0, 239, 4);
   const sidewalks = area(0, 2, 260, 9);
   const input = {
-    seed: 'fixtures', sidewalks, crossings, junctions: [junction],
-    curbs: [line([[0, 2], [260, 2]])], majorRoads: [line([[0, 0], [260, 0]])],
+    seed: 'fixtures', sidewalks, crossings, pavement: area(0, -12, 260, 2),
+    junctions: [junction, [180, 0]].map(at => ({ at, approaches: [[1, 0], [-1, 0], [0, -1]] })),
+    curbs: [line([[0, 2], [260, 2]])],
     buildings: [{ use: 'mixed-use', doors: [{ threshold: [30, 9], outward: [0, -1] }] }],
     entrances: [{ transition: parkGate }], bridges: [{ shape: bridgeDeck }],
   };
-  const furniture = placeStreetFurniture(input);
-  assert.deepEqual(writeFurniture(furniture), writeFurniture(placeStreetFurniture(input)));
-  assert.notDeepEqual(writeFurniture(furniture), writeFurniture(placeStreetFurniture({ ...input, seed: 'different' })));
-  const signals = furniture.filter(item => item.kind === 'trafficLight');
-  assert(signals.length >= 1 && signals.every(item => item.junction === junction));
+  const { items: furniture, trafficSignals } = placeStreetFurniture(input);
+  assert.deepEqual(writeFurniture(furniture), writeFurniture(placeStreetFurniture(input).items));
+  assert.notDeepEqual(writeFurniture(furniture), writeFurniture(placeStreetFurniture({ ...input, seed: 'different' }).items));
+  assert.deepEqual(trafficSignals.map(signal => signal.heads.length), [3, 3]);
+  assert.deepEqual(trafficSignals.map(signal => signal.junction), [junction, [180, 0]]);
+  const withoutSpace = placeStreetFurniture({ ...input, curbs: [] });
+  assert.deepEqual(withoutSpace.items, []);
+  assert(withoutSpace.trafficSignals.every(signal => signal.heads.length === 3 && signal.poleIds.length === 0));
+  assert(trafficSignals.some(signal => signal.poleIds.length > 0));
+  assert(furniture.some(item => item.placement === 'wide-sidewalk'));
   const tree = furniture.find(item => item.kind === 'tree');
   const bench = furniture.find(item => item.kind === 'bench');
   assert(tree.canopyDiameter >= 3.4 && tree.shape.getArea() > 0.99 && tree.shape.getArea() < 1.01);
@@ -297,6 +319,11 @@ test('street furniture is seeded, metric, and leaves room for approaches and thr
     assert(Math.abs(item.bypass.getArea() / (item.length + 2) - 1.5) < 1e-7);
     assert(protectedAreas.every(shape => !shape.intersects(item.shape)));
     assert(furniture.every(other => other === item || !other.shape.intersects(item.bypass)));
+    if (item.curbLane) {
+      assert(sidewalks.covers(item.curbLane));
+      assert(Math.abs(item.curbLane.getArea() / (item.length + 2) - 1.5) < 1e-7);
+      assert(furniture.every(other => other === item || !other.shape.intersects(item.curbLane)));
+    }
   }
 });
 
