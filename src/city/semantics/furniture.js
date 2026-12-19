@@ -26,7 +26,7 @@ function rectangle(center, tangent, normal, length, width) {
   ]);
 }
 
-export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges }) {
+export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges, progress }) {
   const sidewalkParts = polygons(sidewalks);
   const findSidewalk = spatialIndex(sidewalkParts.map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape);
   const findSignalGround = signalSidewalks
@@ -110,6 +110,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
           ...(kind === 'tree' ? { canopyDiameter: 3.4 + random() * 1.2 } : {}),
         };
         placed.push(item);
+        if (progress && placed.length % 100 === 0) progress(placed.slice(-100));
         const key = cell(center).join(',');
         if (!grid.has(key)) grid.set(key, []);
         grid.get(key).push(item);

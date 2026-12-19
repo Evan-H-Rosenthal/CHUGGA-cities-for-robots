@@ -6,8 +6,9 @@ import { angularBuffer, intersection, line, lines, polygon, subtract, union } fr
 import { streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
 import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
-import { buildPedestrianSemantics, derivePedestrianGeometry } from '../src/city/semantics/index.js';
+import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/city/semantics/index.js';
 import { planExpandedStreets, laneDimensions } from '../src/city/semantics/expanded-streets.js';
+import { defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
 
 const coords = (...points) => points.map(([x, y]) => ({ x, y }));
 const rect = (l, t, r, b) => coords([l, t], [r, t], [r, b], [l, b]);
@@ -567,6 +568,40 @@ test('expanded parking spaces avoid crosswalks and turn lanes with actual carria
   assert.deepEqual(result.validation.overlappingSurfaces, []);
   assert.deepEqual(layout, derivePedestrianGeometry(city, options).geometry.metricRoads);
   assert.equal(derivePedestrianGeometry(city, { metricStreets: true }).geometry.metricRoads.configurations, undefined);
+});
+
+test('semantic checkpoints reuse streets and replay furniture and clearance exactly', () => {
+  const city = cityFixture();
+  const options = { expandedSettings: { localParking: 0.4, avenueParking: 0.25, turningFrequency: 0.7 } };
+  const streets = createPedestrianStages({ ...city, buildings: [] }, options);
+  const preview = streets.preview();
+  assert(preview.layout.configurations.length > 0);
+  const buildings = streets.buildings(city);
+  assert(buildings.preview().buildings.length > 0);
+  const ground = buildings.ground();
+  const groundPreview = ground.preview();
+  assert.equal(groundPreview.connectivity, undefined);
+  assert.deepEqual(groundPreview.streetFurniture, []);
+  const furniture = ground.furniture();
+  assert(furniture.geometry.streetFurniture.length > 0);
+  assert.deepEqual(furniture.geometry.metricRoads.pavement, preview.layout.pavement);
+  const semantics = buildPedestrianSemantics(furniture);
+  assert.deepEqual(semantics, buildPedestrianSemantics(derivePedestrianGeometry(city, options)));
+  assert.deepEqual(buildPedestrianSemantics(ground.furniture()), semantics);
+  assert.deepEqual(buildPedestrianSemantics(buildings.ground().furniture()), semantics);
+  const wider = buildPedestrianSemantics(furniture, { width: 0.85, length: 0.85, margin: 0.15 });
+  assert.deepEqual(wider.streetFurniture, semantics.streetFurniture);
+  assert(wider.connectivity.robotCenterArea <= semantics.connectivity.robotCenterArea);
+});
+
+test('street checkpoints can switch off parking at a real generated road junction', async () => {
+  const city = await generateMap('99', streetGenerationSettings({ ...defaults, width: 500, height: 500 }, true));
+  const street = createPedestrianStages(city, {
+    expandedSettings: { localParking: 0, avenueParking: 0 },
+  }).preview();
+  assert(street.layout.configurations.length > 0);
+  assert.equal(street.layout.stalls.length, 0);
+  assert(street.layout.configurations.every(config => config.lanes.every(lane => lane.type !== 'parking')));
 });
 
 test('a regular vacant lot gets a two-lane driveway and a sidewalk conflict zone', () => {

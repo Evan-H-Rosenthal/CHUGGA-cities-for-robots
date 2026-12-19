@@ -146,7 +146,7 @@ const zoneStyles = {
 };
 const doorStyles = { residential: 'doorResidential', office: 'doorOffice', commercial: 'doorCommercial' };
 
-function BuildingOverlays({ buildings, overlays }) {
+export function BuildingOverlays({ buildings, overlays }) {
   const paths = useMemo(() => {
     const zones = { zoneResidential: '', zoneOffice: '', zoneCommercial: '', zoneMixed: '' };
     const doors = { doorResidential: '', doorOffice: '', doorCommercial: '', doorShared: '' };

@@ -6,6 +6,8 @@ The headless integration and the modified engine sources in this directory are d
 
 The 2026-12-07 robotics layout revision clips short terminal overshoots to the receiving streamline and polygonizes the final noded road network for overlay block outlines. Building footprints use MapGenerator's original graph, inset and subdivision. The headless adapter records which footprints came from the same lot so a seeded vacancy setting can omit an entire lot after subdivision. MapGenerator's existing skip-subdivision parameter controls single-building preference.
 
+The linear checkpoint integration exposes terrain, street and building steps in the headless adapter. Checkpoints retain the generated tensor field and primary road grids and restore the seeded random state before regenerating dependent stages. The original subdivision order is retained, with optional batch progress reports in the polygon finder.
+
 ## Rebuild or replace
 
 Unpack [source.tar.gz](source.tar.gz). In the extracted `mapgenerator-source` directory, run `npm install` and `npm run build`. Copy the resulting `engine.mjs` into the hosted `vendor/mapgenerator/` directory. The application worker imports that module by URL at runtime. Rebuilding the rest of the application is unnecessary. A replacement exposes `parameterGroups`, `defaults`, and asynchronous `generateMap(seed, settings)` with the same structured geometry contract. The application applies no integrity check or other technical restriction on replacement. Keep an unmodified copy if desired.

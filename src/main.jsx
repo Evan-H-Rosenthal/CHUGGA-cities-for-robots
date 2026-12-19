@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import AgentExperiment from './AgentExperiment.jsx';
 import UrbanExperiment from './UrbanExperiment.jsx';
 import MapGeneratorExperiment from './MapGeneratorExperiment.jsx';
+import LinearGenerationExperiment from './LinearGenerationExperiment.jsx';
 import { urbanExperiments } from './city/urban/index.js';
 import { agentExperiment } from './city/agents/index.js';
 import { tractExperiment } from './city/agents/tracts.js';
@@ -29,8 +30,9 @@ function App() {
   const [tractMode, setTractMode] = useState('combined');
   const [randomSeed, requestRandomSeed] = useState(null);
   const expandedStreets = selection === 'mapgenerator-expanded';
+  const linearGeneration = selection === 'mapgenerator-linear';
   const metricStreets = selection === 'mapgenerator-metric' || expandedStreets;
-  const isMapGenerator = selection === 'mapgenerator' || metricStreets;
+  const isMapGenerator = selection === 'mapgenerator' || metricStreets || linearGeneration;
   const urban = urbanExperiments.find(experiment => experiment.id === selection);
   const isTract = selection === tractExperiment.id;
   const isAgent = isTract || selection === agentExperiment.id;
@@ -60,6 +62,7 @@ function App() {
               <option value="mapgenerator">ProbableTrain MapGenerator</option>
               <option value="mapgenerator-metric">ProbableTrain MapGenerator · Metric streets</option>
               <option value="mapgenerator-expanded">ProbableTrain MapGenerator · Expanded Street Configuration</option>
+              <option value="mapgenerator-linear">ProbableTrain MapGenerator · Linear Generation Steps</option>
             </optgroup>
             <optgroup label="City experiments">
               {[...cityExperiments, agentExperiment, tractExperiment].map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
@@ -113,7 +116,8 @@ function App() {
         )}
       </form>
       {isMapGenerator ? (
-        <MapGeneratorExperiment seed={seed} metricStreets={metricStreets} expandedStreets={expandedStreets} />
+        linearGeneration ? <LinearGenerationExperiment seed={seed} /> :
+          <MapGeneratorExperiment seed={seed} metricStreets={metricStreets} expandedStreets={expandedStreets} />
       ) : urban ? (
         <UrbanExperiment key={selection} experiment={urban} seed={seed} />
       ) : isAgent ? (

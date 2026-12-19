@@ -1,0 +1,265 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { expandedDefaults, streetGenerationSettings } from './city/mapgenerator-profiles.js';
+import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
+import { MapGeneratorMap, SettingField } from './MapGeneratorExperiment.jsx';
+import { PedestrianDiagnostics, semanticOverlays, StreetFurnitureLegend } from './PedestrianSemanticsMap.jsx';
+import { TrafficInspector } from './IntersectionTrafficOverlay.jsx';
+import { contains } from './city/urban/geometry.js';
+
+const stages = [
+  'Terrain, tensor fields, water, and parks',
+  'Streets / Big Park Paths',
+  'Buildings / Entrances / Uses',
+  'Parks / Plazas / Greenspaces',
+  'Street Furniture',
+  'Clearance Calculation',
+];
+const minorFields = new Set(['minorSpacing', 'minorTest', 'minorLookahead', 'collideEarly', 'smallParks']);
+const buildingFields = new Set(['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']);
+function settingStage(key) {
+  return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
+}
+
+export default function LinearGenerationExperiment({ seed }) {
+  const [fields, setFields] = useState([]);
+  const [draft, setDraft] = useState(null);
+  const [streetSettings, setStreetSettings] = useState(expandedDefaults);
+  const [roomier, setRoomier] = useState(true);
+  const [robot, setRobot] = useState(robotDefaults);
+  const [checkpoints, setCheckpoints] = useState([]);
+  const [running, setRunning] = useState(null);
+  const [progress, setProgress] = useState({});
+  const [error, setError] = useState('');
+  const [overlays, setOverlays] = useState({ tensor: true, buildingUse: true });
+  const [highlight, setHighlight] = useState(null);
+  const [trafficSelection, setTrafficSelection] = useState(null);
+  const [buildingId, setBuildingId] = useState(null);
+  const worker = useRef(null);
+  const defaults = useRef(null);
+  const request = useRef({ id: 0 });
+  const root = new URL(import.meta.env.BASE_URL + 'vendor/mapgenerator/', window.location.href).href;
+
+  useEffect(() => {
+    const instance = new Worker(new URL('./city/linear-generation.worker.js', import.meta.url), { type: 'module' });
+    worker.current = instance;
+    instance.onmessage = ({ data }) => {
+      if (data.type === 'ready') {
+        setFields(data.groups.flatMap(group => group.fields));
+        defaults.current = data.defaults;
+        setDraft(data.defaults);
+        return;
+      }
+      if (data.requestId !== undefined && data.requestId !== request.current.id) return;
+      if (data.type === 'progress') {
+        setProgress(previous => ({
+          ...previous, message: data.message,
+          ...(data.roads && { roads: data.roads }),
+          ...(data.terrain && { terrain: data.terrain }),
+          ...(data.buildings && { buildings: [...(previous.buildings ?? []), ...data.buildings] }),
+          ...(data.furniture && { furniture: [...(previous.furniture ?? []), ...data.furniture] }),
+          ...(data.ground && { ground: data.ground, resolvedBuildings: data.resolvedBuildings }),
+        }));
+      } else if (data.type === 'checkpoint') {
+        const { stage, requestId, type, elapsed, ...result } = data;
+        const signature = request.current.signature;
+        setCheckpoints(previous => [...previous.slice(0, stage - 1), { ...previous[stage - 2], ...result, stage, elapsed, signature }]);
+        if (stage === 6) setOverlays(current => ({ ...current, robot: true }));
+        setProgress({});
+        setRunning(null);
+      } else if (data.type === 'error') {
+        setError(data.message);
+        setProgress({});
+        setRunning(null);
+      }
+    };
+    instance.onerror = event => { setError(event.message || 'Generation worker failed.'); setRunning(null); };
+    instance.postMessage({ type: 'initialize', url: new URL('engine.mjs', root).href });
+    return () => instance.terminate();
+  }, []);
+
+  const settings = draft && streetGenerationSettings(draft, roomier);
+  const signature = stage => JSON.stringify([
+    ...(stage === 1 ? [seed.trim()] : []),
+    ...fields.filter(field => settingStage(field.key) === stage).map(field => settings?.[field.key]),
+    ...(stage === 2 ? Object.values(streetSettings) : []),
+    ...(stage === 6 ? Object.values(robot) : []),
+  ]);
+  const validStage = stage => draft && fields.filter(field => settingStage(field.key) === stage).every(field =>
+    typeof field.initial === 'boolean' || Number.isFinite(draft[field.key]) && draft[field.key] >= field.min && draft[field.key] <= field.max)
+    && (stage !== 6 || validRobot(robot));
+  const matches = index => checkpoints[index]?.signature === signature(index + 1);
+  const current = checkpoints.at(-1);
+  const completed = checkpoints.length;
+  const stale = checkpoints.findIndex((_, index) => !matches(index));
+  function canRun(stage) {
+    return !running && validStage(stage) && stage <= completed + 1 &&
+      stages.slice(0, stage - 1).every((_, index) => matches(index));
+  }
+  function run(stage) {
+    if (!canRun(stage)) return;
+    const requestId = request.current.id + 1;
+    request.current = { id: requestId, signature: signature(stage) };
+    setCheckpoints(previous => previous.slice(0, stage - 1));
+    setRunning(stage);
+    setProgress({ message: 'Starting ' + stages[stage - 1].toLowerCase() });
+    setError('');
+    setHighlight(null);
+    setTrafficSelection(null);
+    setBuildingId(null);
+    if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
+    if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot,
+      seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
+  }
+
+  const city = current?.city ? (running === 2 && progress.roads ? { ...current.city, roads: progress.roads } :
+    running === 3 && progress.buildings ? { ...current.city, buildings: progress.buildings, buildingHoles: [] } : current.city) : progress.terrain;
+  const semantics = current?.semantics;
+  const checkpoint = { streets: current?.streets, buildings: progress.resolvedBuildings ?? current?.buildings,
+    roadProgress: running === 2 && !!progress.roads, buildingProgress: running === 3 && !!progress.buildings,
+    groundProgress: progress.ground, furnitureProgress: running === 5 ? progress.furniture : undefined };
+  const traffic = overlays.traffic && semantics?.intersectionTraffic;
+  const inspectedBuildings = semantics?.buildings ?? checkpoint.buildings;
+  const selectedBuilding = inspectedBuildings?.find(building => building.id === buildingId);
+  const hasClearance = completed === 6;
+  const hasBuildingOverlay = overlays.buildingUse || overlays.buildingAccess;
+  const showingDiagnostics = overlays.ramps || semanticOverlays.some(([key]) => overlays[key]);
+
+  function selectOnMap(at) {
+    if (traffic) {
+      const distanceTo = ([x, y]) => Math.hypot(x - at.x, y - at.y);
+      let pole, junction, poleDistance = 1.6, junctionDistance = 16;
+      for (const item of traffic) {
+        const distance = distanceTo(item.at);
+        if (distance < junctionDistance) { junction = { junctionId: item.id }; junctionDistance = distance; }
+        if (distance > 28) continue;
+        for (const signal of item.signals) {
+          const distance = distanceTo(signal.pole);
+          if (distance < poleDistance) { pole = { junctionId: item.id, poleId: signal.poleId }; poleDistance = distance; }
+        }
+      }
+      setTrafficSelection(pole ?? junction ?? null);
+      if (pole || junction) { setBuildingId(null); return; }
+    }
+    if (!hasBuildingOverlay) return;
+    const inside = ring => contains(ring.map(([x, y]) => ({ x, y })), at);
+    const found = inspectedBuildings?.find(({ geometry }) => {
+      const [shell, ...holes] = geometry.coordinates;
+      return inside(shell) && !holes.some(inside);
+    });
+    setBuildingId(found?.id ?? null);
+  }
+
+  function download() {
+    const { city, semantics, streets, buildings } = current;
+    const payload = { ...city, checkpointStage: completed,
+      ...(semantics ? { semantics } : { checkpoint: { streets, buildings } }) };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'mapgenerator-checkpoint-' + completed + '.json';
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const overlayControl = ([key, label], enabled) => <label key={key} className="activity-control">
+    <input type="checkbox" disabled={!enabled} checked={Boolean(overlays[key])}
+      onChange={event => setOverlays(current => ({ ...current, [key]: event.target.checked }))} />{label}
+  </label>;
+  const update = (key, value) => setDraft(current => ({ ...current, [key]: value }));
+  const parkingFields = [['localParking', 'Local parking per side (%)'], ['avenueParking', 'Avenue parking per side (%)'],
+    ['turningFrequency', 'Turning lane frequency (%)']];
+  return <section className="agent-experiment mg-experiment mg-metric-profile mg-linear-experiment">
+    <div className="agent-panel">
+      <div className="mg-stage-buttons" aria-label="Generation checkpoints">
+        {stages.map((label, index) => {
+          const stage = index + 1;
+          const status = running === stage ? 'Running' : completed >= stage ? stale >= 0 && index >= stale ? 'Out of date' : 'Complete' : 'Pending';
+          return <button type="button" key={label} disabled={!canRun(stage)} onClick={() => run(stage)}
+            className={status === 'Complete' ? 'mg-stage-complete' : running === stage ? 'mg-stage-active' : ''}>
+            <span>{stage}. {label}</span>
+            <small>{status}{status === 'Complete' && ` · ${(checkpoints[index].elapsed / 1000).toFixed(1)} s`}</small>
+          </button>;
+        })}
+      </div>
+      <div className="agent-toolbar">
+        <button type="button" onClick={download} disabled={!current || !!running}>Download geometry JSON</button>
+        <button type="button" disabled={!draft || !!running} onClick={() => {
+          setDraft(defaults.current);
+          setStreetSettings(expandedDefaults);
+        }}>Reset layout settings</button>
+        {running ? <span role="status">{progress.message}</span> : stale >= 0 ?
+          <span role="status">Settings changed. Rerun step {stale + 1} before continuing.</span> :
+          <span>{completed}/6 checkpoints complete</span>}
+      </div>
+      {draft && <fieldset className="agent-fields mg-primary mg-linear-world" disabled={!!running}>
+        {fields.filter(field => ['width', 'height'].includes(field.key)).map(field =>
+          <SettingField key={field.key} field={field} settings={draft} onChange={update} />)}
+        <label className="activity-control"><input type="checkbox" checked={roomier}
+          onChange={event => setRoomier(event.target.checked)} />Roomier blocks</label>
+      </fieldset>}
+      {draft && <div className="mg-linear-settings">
+        {[1, 2, 3].map(stage => <details key={stage} className="agent-settings">
+          <summary>{stage === 1 ? 'Terrain and primary road settings' : stage === 2 ? 'Neighborhood street settings' : 'Building settings'}</summary>
+          <fieldset disabled={!!running} className="agent-fields mg-settings">
+            {fields.filter(field => settingStage(field.key) === stage && !['width', 'height'].includes(field.key)).map(field =>
+              <SettingField key={field.key} field={field} settings={draft} onChange={update} />)}
+            {stage === 2 && parkingFields.map(([key, label]) => <label key={key}>{label}
+              <input type="number" min="0" max="100" step="1" value={Math.round(streetSettings[key] * 100)}
+                onChange={event => setStreetSettings(current => ({ ...current, [key]: Math.max(0, Math.min(1, Number(event.target.value) / 100)) }))} />
+            </label>)}
+          </fieldset>
+        </details>)}
+        <details className="agent-settings">
+          <summary>Robot dimensions and buffer</summary>
+          <fieldset disabled={!!running} className="agent-fields mg-settings">
+            {robotFields.map(({ key, label, min, max }) => <label key={key}>{label}
+              <input type="number" min={min} max={max} step="0.001" value={robot[key]}
+                onChange={event => setRobot(current => ({ ...current, [key]: event.target.value === '' ? '' : Number(event.target.value) }))} />
+            </label>)}
+          </fieldset>
+        </details>
+      </div>}
+      <fieldset className="agent-fields mg-overlays">
+        <legend>Map overlays</legend>
+        {overlayControl(['tensor', 'Tensor fields'], completed >= 1)}
+        {overlayControl(['blocks', 'Blocks'], completed >= 2)}
+        {semanticOverlays.map(([key, label]) => overlayControl([key, label],
+          key === 'buildingUse' || key === 'buildingAccess' ? completed >= 3 : hasClearance))}
+        {overlayControl(['ramps', 'Ramp locations'], hasClearance)}
+        {overlayControl(['traffic', 'Traffic layout'], completed >= 5)}
+        {overlayControl(['scaleReferences', 'Scale references'], hasClearance)}
+      </fieldset>
+    </div>
+    <div className="agent-map-shell">
+      {error && <p role="alert">{error}</p>}
+      {city && <MapGeneratorMap city={city} overlays={overlays} semantics={semantics} showingDiagnostics={hasClearance && showingDiagnostics}
+        metricStreets expandedStreets checkpoint={checkpoint} onSelect={traffic || hasBuildingOverlay ? selectOnMap : undefined}
+        trafficSelection={trafficSelection} furnitureHighlight={highlight} />}
+      {!city && !error && <p className="mg-empty-stage">{running ? progress.message : 'Generate step 1 to begin.'}</p>}
+    </div>
+    <footer className="agent-status">
+      {city && <div className="agent-metrics">
+        <span>{city.width} × {city.height} m</span><span>Seed {city.seed}</span>
+        <span>{completed >= 2 ? city.blocks.length + ' blocks' : 'Terrain'}</span>
+        {completed >= 3 && <span>{inspectedBuildings?.length ?? 0} building footprints</span>}
+        {completed >= 4 && <span>{semantics?.metricRoads.stalls?.length ?? 0} street parking spaces</span>}
+        {completed >= 5 && <span>{semantics?.streetFurniture.length ?? 0} furniture items</span>}
+      </div>}
+      {selectedBuilding && <div className="agent-metrics">
+        <strong>Building {selectedBuilding.id} · {selectedBuilding.use} · {Math.round(selectedBuilding.area)} m²</strong>
+        <span>{selectedBuilding.entrances.length} entrances</span>
+        {hasClearance && <span>{selectedBuilding.entrances.filter(entrance => entrance.robotAccessible).length} robot delivery points</span>}
+      </div>}
+      {semantics && completed >= 5 && <StreetFurnitureLegend items={semantics.streetFurniture} highlight={highlight} onHighlight={setHighlight} />}
+      {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
+      {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
+      <div className="agent-metrics">
+        <span><a href="https://github.com/ProbableTrain/MapGenerator">MapGenerator by ProbableTrain and contributors</a></span>
+        <span><a href={new URL('COPYING.LESSER', root).href}>LGPL-3.0-only</a></span>
+        <span><a href={new URL('NOTICE.md', root).href}>Notices and rebuild</a></span>
+        <span><a href={new URL('source.tar.gz', root).href} download>Engine source</a></span>
+      </div>
+    </footer>
+  </section>;
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
+import { createMapCheckpoints, defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
 
 test('the upstream engine returns all generation layers and replays a metric seed exactly', async () => {
   const settings = { width: 500, height: 500, smallParks: 1, smooth: true };
@@ -65,4 +65,25 @@ test('world dimensions, field controls and seed changes affect structured output
   assert.equal(map.tensor.bases.filter(basis => basis.type === 'grid').length, 6);
   assert.notDeepEqual(map.roads.minor, another.roads.minor);
   assert.equal(defaults.minorSpacing, 20);
+});
+
+test('MapGenerator checkpoints preserve and replay the street graph without rebuilding terrain', async () => {
+  const options = { width: 500, height: 500, water: false, bigParks: 1 };
+  const session = await createMapCheckpoints('99', options);
+  const terrain = structuredClone(session.terrain);
+  assert.equal(terrain.buildings.length, 0);
+  assert.equal(terrain.roads.minor.length, 0);
+  await assert.rejects(session.buildings(), /Generate streets before buildings/);
+  const streets = await session.streets({ minorSpacing: 28 });
+  assert(streets.roads.minor.length > 0);
+  assert.equal(streets.buildings.length, 0);
+  const buildings = await session.buildings({ vacantLots: 0.2 });
+  const expected = await generateMap('99', { ...options, minorSpacing: 28, vacantLots: 0.2 });
+  assert.deepEqual(buildings, expected);
+  const vacancy = await session.buildings({ vacantLots: 1 });
+  assert.deepEqual(vacancy.roads, streets.roads);
+  assert.deepEqual(vacancy.buildings, []);
+  assert.deepEqual(await session.buildings({ vacantLots: 0.2 }), buildings);
+  assert.deepEqual(await session.streets({ minorSpacing: 28 }), streets);
+  assert.deepEqual(session.terrain, terrain);
 });

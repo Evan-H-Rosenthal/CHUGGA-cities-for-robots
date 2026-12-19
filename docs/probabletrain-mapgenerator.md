@@ -20,6 +20,19 @@ The exported `semantics.metricRoads.configurations` describe each street's base 
 
 ## Integration
 
+### Linear Generation Steps
+
+Select **ProbableTrain MapGenerator · Linear Generation Steps** to generate an expanded metric city one checkpoint at a time. Each of the six numbered buttons becomes available after its prerequisites are complete. Rerunning an earlier checkpoint discards downstream results and retains its predecessors. Settings changes mark the affected stage and its dependents out of date. Checkpoints live in the generation worker for the current experiment session, and **Download geometry JSON** exports the latest completed result.
+
+1. Terrain, tensor fields, water, and parks. The upstream algorithm uses main and major roads to select large park regions, so their preliminary graph is generated here as an internal dependency.
+2. Streets and big park paths. The worker finishes local roads, extracts blocks and assigns the expanded lane configurations. Parking and crossings are refined when the final pedestrian landings are known. Changes confined to lane-configuration probabilities reuse the upstream street graph.
+3. Buildings, entrances and uses. Upstream footprint subdivision is regenerated from the cached street graph and seeded random checkpoint. Preliminary open-space and park-access analysis supports the entrance placement.
+4. Parks, plazas and greenspaces. The worker resolves the actual open-space uses and finishes sidewalks, fences, crossings, bridge approaches and lane markings.
+5. Street furniture. The worker places obstacles and signal poles and retains the resulting traversable geometry for the next step.
+6. Clearance calculation. The worker evaluates connectivity for the current robot dimensions. Changing those dimensions only requires rerunning step 6.
+
+The interface reports progress and elapsed time. Terrain, incremental road and footprint batches, resolved park/open-space geometry and furniture batches are displayed when available. Intermediate previews are replaced by the completed, validated stage output. The individual geometry algorithms retain their existing seeded ordering.
+
 - The import is pinned to upstream commit `f487e4cee321d105d5b0e14258363fa8b4d004ef`. Its implementation still handles eigenvector blending, RK4, stream tracing, road separation, dangling-end joining, water masks and riverbank roads. The final geometry pass clips short terminal overshoots to the actual through-road intersection and inserts the shared node in both polylines. Road strokes and pavement buffers use flat caps.
 - The headless adapter runs the upstream interactive pipeline in order: recommended grid/radial fields, coastline and river, main and major roads, major-road parks, minor roads, small parks, then block and footprint generation. It drives the upstream update queue without the original canvas or browser frame timings. The original park selection can pick the same face more than once. The water adapter handles empty or one-point attempts using the original retry loop, and leaves an unavailable feature empty when no usable trace was found.
 - Original random call sites draw from one deterministic per-run stream, including the SimplexNoise constructor, basis placement, road seeds, park selection and lot subdivision. No global session RNG is patched. The browser runs one generation per worker. Same seed, settings, code and dependency versions reproduce the structured result.

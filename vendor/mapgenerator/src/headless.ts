@@ -7,7 +7,7 @@ import PolygonFinder from './impl/polygon_finder';
 import StreamlineGenerator from './impl/streamlines';
 import TensorField from './impl/tensor_field';
 import WaterGenerator from './impl/water_generator';
-import { random, seedRandom } from './random';
+import { random, seedRandom, randomState, restoreRandomState } from './random';
 import Vector from './vector';
 import { trimJunctionOvershoot } from './junctions';
 import { extractBlocks } from './blocks';
@@ -112,72 +112,110 @@ function parksFrom(field, roads, step) {
     return finder.polygons;
 }
 
-let active = false;
-export async function generateMap(seed: string, overrides = {}) {
-    if (active) throw new Error('MapGenerator runs one seed at a time per module instance.');
-    active = true;
-    try {
-        seedRandom(String(seed));
-        const config = parameters(overrides);
-        const { width, height } = config;
-        const origin = new Vector(-0.1 * width, -0.1 * height);
-        const dimensions = new Vector(width * 1.2, height * 1.2);
-        const field = new TensorField({
-            globalNoise: false, noiseSizePark: config.parkNoiseSize, noiseAnglePark: config.parkNoiseAngle,
-            noiseSizeGlobal: 30, noiseAngleGlobal: 20,
-        });
-        field.smooth = config.smooth;
-        const bases = recommended(field, width, height, config);
-        const minor = {
-            dsep: config.minorSpacing, dtest: config.minorTest, dstep: config.step, dlookahead: config.minorLookahead, dcirclejoin: 5,
-            joinangle: config.joinangle, seedTries: config.seedTries, simplifyTolerance: config.simplifyTolerance,
-            pathIterations: 1.5 * Math.max(width, height) / config.step, collideEarly: config.collideEarly,
-        };
-        const integrator = new RK4Integrator(field, minor);
-        const water = config.water ? new WaterGenerator(integrator, origin, dimensions, {
-            ...minor, dsep: 20, dtest: 15, dlookahead: 40, collideEarly: 0,
-            simplifyTolerance: 10, riverSize: config.riverSize, riverBankSize: config.riverBankSize,
-            coastNoise: { noiseEnabled: config.coastNoiseAngle !== 0, noiseSize: config.coastNoiseSize, noiseAngle: config.coastNoiseAngle },
-            riverNoise: { noiseEnabled: config.riverNoiseAngle !== 0, noiseSize: config.riverNoiseSize, noiseAngle: config.riverNoiseAngle },
-        }, field) : null;
-        if (water) {
-            water.createCoast();
-            water.createRiver();
-        }
+// The same pipeline exposed as reusable checkpoints for the experimental interface.
+export async function createMapCheckpoints(seed: string, overrides = {}, progress?: (update: any) => void) {
+    seedRandom(String(seed));
+    const terrainConfig = parameters(overrides);
+    let config = terrainConfig;
+    const { width, height } = config;
+    const origin = new Vector(-0.1 * width, -0.1 * height);
+    const dimensions = new Vector(width * 1.2, height * 1.2);
+    const field = new TensorField({
+        globalNoise: false, noiseSizePark: config.parkNoiseSize, noiseAnglePark: config.parkNoiseAngle,
+        noiseSizeGlobal: 30, noiseAngleGlobal: 20,
+    });
+    field.smooth = config.smooth;
+    const bases = recommended(field, width, height, config);
+    const minor = {
+        dsep: config.minorSpacing, dtest: config.minorTest, dstep: config.step, dlookahead: config.minorLookahead, dcirclejoin: 5,
+        joinangle: config.joinangle, seedTries: config.seedTries, simplifyTolerance: config.simplifyTolerance,
+        pathIterations: 1.5 * Math.max(width, height) / config.step, collideEarly: config.collideEarly,
+    };
+    const integrator = new RK4Integrator(field, minor);
+    const water = config.water ? new WaterGenerator(integrator, origin, dimensions, {
+        ...minor, dsep: 20, dtest: 15, dlookahead: 40, collideEarly: 0,
+        simplifyTolerance: 10, riverSize: config.riverSize, riverBankSize: config.riverBankSize,
+        coastNoise: { noiseEnabled: config.coastNoiseAngle !== 0, noiseSize: config.coastNoiseSize, noiseAngle: config.coastNoiseAngle },
+        riverNoise: { noiseEnabled: config.riverNoiseAngle !== 0, noiseSize: config.riverNoiseSize, noiseAngle: config.riverNoiseAngle },
+    }, field) : null;
+    if (water) {
+        water.createCoast();
+        water.createRiver();
+    }
+    progress?.({ message: 'Selecting large parks from the primary road graph', terrain: terrainSnapshot([]) });
 
-        // Keep the generated grids for subsequent hierarchy levels, as in RoadGUI.
-        async function network(params, previous, animate) {
-            const generator = new StreamlineGenerator(integrator, origin, dimensions, params);
-            for (const existing of previous) if (existing) generator.addExistingStreamlines(existing);
-            const finished = generator.createAllStreamlines(animate);
-            while (generator.update()) { /* drain the upstream work queue */ }
-            await finished;
-            return generator;
+    // Keep the generated grids for subsequent hierarchy levels, as in RoadGUI.
+    async function network(params, previous, animate, onProgress?: (roads: Vector[][]) => void) {
+        const generator = new StreamlineGenerator(integrator, origin, dimensions, params);
+        for (const existing of previous) if (existing) generator.addExistingStreamlines(existing);
+        const finished = generator.createAllStreamlines(animate);
+        let count = 0;
+        while (generator.update()) {
+            if (onProgress && ++count % 16 === 0) onProgress(generator.allStreamlinesSimple);
         }
-        field.ignoreRiver = true;
-        const main = await network({ ...minor, dsep: config.mainSpacing, dtest: config.mainTest, dlookahead: config.mainLookahead, collideEarly: 0 }, [water], false);
-        const major = await network({ ...minor, dsep: config.majorSpacing, dtest: config.majorTest, dlookahead: config.majorLookahead, collideEarly: 0 }, [water, main], true);
-        field.ignoreRiver = false;
+        await finished;
+        return generator;
+    }
+    field.ignoreRiver = true;
+    const main = await network({ ...minor, dsep: config.mainSpacing, dtest: config.mainTest, dlookahead: config.mainLookahead, collideEarly: 0 }, [water], false);
+    const major = await network({ ...minor, dsep: config.majorSpacing, dtest: config.majorTest, dlookahead: config.majorLookahead, collideEarly: 0 }, [water, main], true);
+    field.ignoreRiver = false;
 
-        const majorNetwork = major.allStreamlinesSimple.concat(main.allStreamlinesSimple);
-        const candidates = parksFrom(field, majorNetwork, config.step);
-        function chooseBigParks(options) {
-            if (options.length <= config.bigParks) return options;
-            if (config.clusterParks) {
-                const start = Math.floor(random() * (options.length - config.bigParks));
-                return options.slice(start, start + config.bigParks);
+    const majorNetwork = major.allStreamlinesSimple.concat(main.allStreamlinesSimple);
+    const candidates = parksFrom(field, majorNetwork, config.step);
+    function chooseBigParks(options) {
+        if (options.length <= config.bigParks) return options;
+        if (config.clusterParks) {
+            const start = Math.floor(random() * (options.length - config.bigParks));
+            return options.slice(start, start + config.bigParks);
+        }
+        return Array.from({ length: config.bigParks }, () => options[Math.floor(random() * options.length)]);
+    }
+    const terrainParks = chooseBigParks(candidates);
+    field.parks = [...terrainParks];
+    const terrainRandom = randomState();
+    const coastal = water?.allStreamlinesSimple ?? [];
+    const riverbank = water?.riverSecondaryRoad?.length ? [water.riverSecondaryRoad] : [];
+    function tensorSnapshot() {
+        const samples = [];
+        const spacing = Math.max(19, Math.max(width, height) / 52);
+        for (let x = spacing / 2; x < width; x += spacing) {
+            for (let y = spacing / 2; y < height; y += spacing) {
+                const pointInField = new Vector(x, y);
+                const tensor = field.samplePoint(pointInField);
+                samples.push({ point: point(pointInField), major: point(tensor.getMajor()), minor: point(tensor.getMinor()) });
             }
-            return Array.from({ length: config.bigParks }, () => options[Math.floor(random() * options.length)]);
         }
-        let bigParks = chooseBigParks(candidates);
+        return { bases, samples, spacing };
+    }
+    function terrainSnapshot(parks: Vector[][]) {
+      return {
+        schema: 1, seed: String(seed), units: 'meters', width, height, settings: terrainConfig,
+        origin: { x: 0, y: 0 }, generationBounds: { origin: point(origin), width: dimensions.x, height: dimensions.y },
+        tensor: tensorSnapshot(), parks: { large: lines(parks), small: [] },
+        water: { coastline: (water?.coastline ?? []).map(point), sea: (water?.seaPolygon ?? []).map(point),
+            river: (water?.riverPolygon ?? []).map(point) },
+        roads: { main: [], major: [], minor: [], coastal: [], riverbank: [] },
+        blockInset: 0, blocks: [], blockHoles: [], buildings: [], buildingHoles: [],
+      };
+    }
+    const terrain = terrainSnapshot(terrainParks);
+    let streetCity, streetRandom, buildingRoads;
+    async function streets(overrides = {}, report?: (update: any) => void) {
+        config = parameters({ ...terrainConfig, ...overrides });
+        restoreRandomState(terrainRandom);
+        let bigParks = terrainParks;
         field.parks = [...bigParks];
-        const local = await network({ ...minor }, [water, main, major], true);
+        const preliminary = { main: lines(main.allStreamlinesSimple), major: lines(major.allStreamlinesSimple),
+            minor: [], coastal: lines(coastal), riverbank: lines(riverbank) };
+        report?.({ message: 'Integrating neighborhood streets', roads: preliminary });
+        const local = await network({ ...minor, dsep: config.minorSpacing, dtest: config.minorTest,
+            dlookahead: config.minorLookahead, collideEarly: config.collideEarly }, [water, main, major], true,
+            report ? roads => report({ message: 'Integrating neighborhood streets', roads: { ...preliminary, minor: lines(roads) } }) : undefined);
 
         const mainRoads = main.allStreamlinesSimple;
         const majorRoads = major.allStreamlinesSimple;
         const localRoads = local.allStreamlinesSimple;
-        const coastal = water?.allStreamlinesSimple ?? [];
-        const riverbank = water?.riverSecondaryRoad?.length ? [water.riverSecondaryRoad] : [];
         const allRoads = mainRoads.concat(majorRoads, localRoads);
         const { routes, trimmedEnds } = trimJunctionOvershoot(allRoads.concat(coastal, riverbank),
             allRoads.length, config.simplifyTolerance * 6);
@@ -188,49 +226,60 @@ export async function generateMap(seed: string, overrides = {}) {
         const smallParks = finalCandidates.length && local.allStreamlinesSimple.length ? Array.from({ length: config.smallParks },
             () => finalCandidates[Math.floor(random() * finalCandidates.length)]) : [];
         field.parks = bigParks.concat(smallParks);
-
-        // Feed the original building finder the streamlines before the display junction cleanup.
-        const graph = new Graph(allRoads.concat(coastal, riverbank), config.step, true);
-        const lots = new PolygonFinder(graph.nodes, { maxLength: 20, minArea: config.minArea,
-            shrinkSpacing: config.shrinkSpacing, chanceNoDivide: config.chanceNoDivide }, field);
-        lots.findPolygons();
-        await lots.shrink(false);
-        await lots.divide(false);
-        const footprintLots = lots.footprintLots;
-        // Apply vacancy after subdivision so the remaining footprints keep their original shape.
-        const occupied = config.vacantLots === 0 ? footprintLots :
-            footprintLots.filter(() => random() >= config.vacantLots);
-        const buildings = occupied.flat();
-        const singleBuilding = occupied.filter(lot => lot.length === 1).length;
-
+        streetRandom = randomState();
+        buildingRoads = allRoads.concat(coastal, riverbank);
+        report?.({ message: 'Extracting street blocks' });
         const blocks = extractBlocks(routes, [...bigParks, ...smallParks, water?.seaPolygon ?? [], water?.riverPolygon ?? []]);
-
-        const samples = [];
-        const spacing = Math.max(19, Math.max(width, height) / 52);
-        for (let x = spacing / 2; x < width; x += spacing) {
-            for (let y = spacing / 2; y < height; y += spacing) {
-                const pointInField = new Vector(x, y);
-                const tensor = field.samplePoint(pointInField);
-                samples.push({ point: point(pointInField), major: point(tensor.getMajor()), minor: point(tensor.getMinor()) });
-            }
-        }
-
-        return {
-            schema: 1, seed: String(seed), units: 'meters', width, height, settings: config,
-            origin: { x: 0, y: 0 }, generationBounds: { origin: point(origin), width: dimensions.x, height: dimensions.y },
-            tensor: { bases, samples, spacing }, parks: { large: lines(bigParks), small: lines(smallParks) },
-            water: { coastline: (water?.coastline ?? []).map(point), sea: (water?.seaPolygon ?? []).map(point),
-                river: (water?.riverPolygon ?? []).map(point) },
+        streetCity = { ...terrain, settings: config, tensor: tensorSnapshot(),
+            parks: { large: lines(bigParks), small: lines(smallParks) },
             roads: { main: lines(routes.slice(0, majorStart)), major: lines(routes.slice(majorStart, localStart)),
                 minor: lines(routes.slice(localStart, coastalStart)), coastal: lines(routes.slice(coastalStart, riverbankStart)),
                 riverbank: lines(routes.slice(riverbankStart)) },
-            blockInset: 0,
             blocks: lines(blocks.map(block => block.shell)), blockHoles: blocks.map(block => lines(block.holes)),
-            buildings: lines(buildings), buildingHoles: buildings.map(() => []),
-            development: { blocks: blocks.length, buildingLots: footprintLots.length, occupied: occupied.length,
-                singleBuilding, subdivided: occupied.length - singleBuilding,
-                vacant: footprintLots.length - occupied.length, trimmedEnds },
+            development: { trimmedEnds },
         };
+        return streetCity;
+    }
+
+    async function buildings(overrides = {}, report?: (update: any) => void) {
+        if (!streetCity) throw new Error('Generate streets before buildings.');
+        const settings = parameters({ ...streetCity.settings, ...overrides });
+        restoreRandomState(streetRandom);
+        // Feed the original building finder the streamlines before the display junction cleanup.
+        report?.({ message: 'Finding building properties' });
+        const graph = new Graph(buildingRoads, settings.step, true);
+        const lots = new PolygonFinder(graph.nodes, { maxLength: 20, minArea: settings.minArea,
+            shrinkSpacing: settings.shrinkSpacing, chanceNoDivide: settings.chanceNoDivide }, field);
+        lots.findPolygons();
+        await lots.shrink(false);
+        report?.({ message: 'Subdividing building footprints' });
+        await lots.divide(false, report ? shapes => report({ message: 'Subdividing building footprints', buildings: lines(shapes) }) : undefined);
+        const footprintLots = lots.footprintLots;
+        // Apply vacancy after subdivision so the remaining footprints keep their original shape.
+        const occupied = settings.vacantLots === 0 ? footprintLots :
+            footprintLots.filter(() => random() >= settings.vacantLots);
+        const buildings = occupied.flat();
+        const singleBuilding = occupied.filter(lot => lot.length === 1).length;
+
+        return {
+            ...streetCity, settings,
+            buildings: lines(buildings), buildingHoles: buildings.map(() => []),
+            development: { blocks: streetCity.blocks.length, buildingLots: footprintLots.length, occupied: occupied.length,
+                singleBuilding, subdivided: occupied.length - singleBuilding,
+                vacant: footprintLots.length - occupied.length, trimmedEnds: streetCity.development.trimmedEnds },
+        };
+    }
+    return { terrain, streets, buildings };
+}
+
+let active = false;
+export async function generateMap(seed: string, overrides = {}) {
+    if (active) throw new Error('MapGenerator runs one seed at a time per module instance.');
+    active = true;
+    try {
+        const session = await createMapCheckpoints(seed, overrides);
+        await session.streets();
+        return await session.buildings();
     } finally {
         active = false;
     }

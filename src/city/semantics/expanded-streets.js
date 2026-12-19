@@ -175,7 +175,7 @@ export function planExpandedStreets(streets, bounds, water, seed, settings = {})
   }
   const byKind = Object.fromEntries(Object.entries(streets).map(([kind]) =>
     [kind, profiles.filter(profile => profile.kind === kind)]));
-  return { profiles, byKind, preferences };
+  return { profiles, byKind, preferences, junctions };
 }
 
 export function approachLaneSection(profile, station, sign) {
@@ -195,12 +195,13 @@ function rectangle(at, direction, length, width) {
 
 export function finalizeExpandedStreets(plan, bounds, water, junctions, crossings, driveway, pavement, widthAt) {
   const openings = spatialIndex([
-    ...junctions.map(({ at, legs }) => {
+    ...junctions.flatMap(({ at, legs }) => {
       const core = point(at).buffer(widthAt(at) / 2 + 2);
       const window = point(at).buffer(widthAt(at) * 1.6);
       const shapes = [...new Set(legs.map(leg => leg.route))].map(id => intersection(plan.profiles[id].pavement, window));
       const overlaps = shapes.flatMap((shape, i) => shapes.slice(i + 1).map(other => intersection(shape, other)));
-      return union([core, union(overlaps).buffer(0.5)]);
+      // Buffer individual overlaps before combining them, including tiny disconnected intersections.
+      return [core, ...overlaps.filter(shape => shape.getArea() > 1e-6).map(shape => shape.buffer(0.5))];
     }),
     ...crossings.map(({ strip }) => strip.buffer(0.5)),
   ]);

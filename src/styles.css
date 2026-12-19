@@ -344,6 +344,17 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-reference-window { fill: #c7ddd9; }
 .mapgenerator .mg-reference-person { fill: #f2db7b; stroke: #3e3d37; stroke-width: 0.06; }
 .mapgenerator .mg-reference-robot { fill: #f4f4ee; stroke: #2d454c; stroke-width: 0.07; }
+.mapgenerator .mg-preview-road { stroke: var(--mg-ink); stroke-width: 0.65; }
+.mg-stage-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; }
+.mg-stage-buttons button { min-height: 42px; text-align: left; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 3px; padding: 5px 7px; white-space: normal; }
+.mg-stage-buttons small { font-size: 0.68rem; color: #53625e; }
+.mg-stage-buttons .mg-stage-complete { border-color: #70967e; background: #e1ece2; }
+.mg-stage-buttons .mg-stage-active { border-color: #ac9760; background: #fff3d2; opacity: 1; }
+.mg-linear-settings { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.mg-linear-world { border: 0; padding: 0; margin-block: 5px; }
+.mg-linear-settings details[open] { flex-basis: 100%; }
+.mg-empty-stage { position: absolute; inset: 40% 0 auto; text-align: center; color: #53625e; }
+@media (max-width: 720px) { .mg-stage-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mapgenerator :is(.mg-metric-major, .mg-metric-riverbank) { fill: var(--metric-major); }
 .mapgenerator .mg-metric-main { fill: var(--metric-main); }
 .mapgenerator :is(.mg-centerline, .mg-lane-divider) { stroke-width: 0.12; stroke-linecap: butt; }

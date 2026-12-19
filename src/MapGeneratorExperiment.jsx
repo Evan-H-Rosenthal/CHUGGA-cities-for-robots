@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Footprint } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
-import { CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend } from './PedestrianSemanticsMap.jsx';
+import { BuildingOverlays, CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend } from './PedestrianSemanticsMap.jsx';
 import { IntersectionTrafficOverlay, TrafficInspector } from './IntersectionTrafficOverlay.jsx';
 import { expandedDefaults, lanesPerDirection, metricRoadWidths, originalRoadWidths, streetGenerationSettings } from './city/mapgenerator-profiles.js';
 import { ScaleReferences } from './ScaleReferences.jsx';
@@ -24,7 +24,7 @@ const line = points => points.length ? 'M' + points.map(coord).join('L') : '';
 const rings = polygons => polygons.filter(p => p.length >= 3).map(p => line(p) + 'Z').join('');
 const areas = (shells, holes) => shells.map((shell, i) => rings([shell, ...(holes?.[i] ?? [])])).join('');
 
-function SettingField({ field, settings, onChange, label = field.label }) {
+export function SettingField({ field, settings, onChange, label = field.label }) {
   const { key, initial, min, max, step } = field;
   const multiplier = percent.has(key) ? 100 : 1;
   return typeof initial === 'boolean'
@@ -88,7 +88,7 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
   </>;
 }
 
-function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSelect, furnitureHighlight, metricStreets, expandedStreets, trafficSelection }) {
+export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSelect, furnitureHighlight, metricStreets, expandedStreets, trafficSelection, checkpoint }) {
   const minorMask = useId();
   const minorExclusion = useMemo(() =>
     semantics ? geometryPath(semantics.minorRoadExclusion) : '', [semantics]);
@@ -110,8 +110,11 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
       roads: Object.fromEntries(roadKinds.map(kind => [kind, city.roads[kind].map(line).join('')])),
     };
   }, [city]);
-  const buildingFootprints = useMemo(() => semantics ? semantics.buildings.map(building => geometryPath(building.geometry)).join('') : metricStreets ? '' : paths.buildings,
-    [semantics, paths.buildings, metricStreets]);
+  const previewBuildings = checkpoint?.buildings;
+  const buildingFootprints = useMemo(() => semantics ? semantics.buildings.map(building => geometryPath(building.geometry)).join('') :
+    previewBuildings ? previewBuildings.map(building => geometryPath(building.geometry)).join('') :
+    metricStreets && !checkpoint?.buildingProgress ? '' : paths.buildings,
+    [semantics, previewBuildings, paths.buildings, metricStreets, checkpoint?.buildingProgress]);
   const bridgeDecks = useMemo(() => semantics ? geometryPath(semantics.bridgeDecks) : '', [semantics]);
   const roadStyles = Object.entries(metricStreets ? metricRoadWidths : originalRoadWidths);
   const mask = minorExclusion ? 'url(#' + minorMask + ')' : undefined;
@@ -126,9 +129,22 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
     {!semantics && <path className="mg-parks" d={paths.parks} />}
     <path className="mg-water" d={paths.river} />
     {semantics && <CityGroundFeatures semantics={semantics} showAllParkPaths={metricStreets} />}
+    {!semantics && checkpoint?.streets && <Footprint className="mg-small-park-path" d={geometryPath(checkpoint.streets.bigParkPaths)} />}
+    {!semantics && checkpoint?.groundProgress && <>
+      <path className="mg-parks" d={geometryPath(checkpoint.groundProgress.parks)} fillRule="evenodd" />
+      <Footprint className="mg-small-park-path" d={geometryPath(checkpoint.groundProgress.paths)} />
+      <path className="mg-vacant-lot" d={geometryPath(checkpoint.groundProgress.fenced)} fillRule="evenodd" />
+      <path className="mg-plaza" d={geometryPath(checkpoint.groundProgress.plazas)} fillRule="evenodd" />
+      <path className="mg-greenspace" d={geometryPath(checkpoint.groundProgress.greenspaces)} fillRule="evenodd" />
+    </>}
     <Footprint className="mg-buildings" d={buildingFootprints} />
-    {metricStreets ? semantics?.metricRoads && <MetricRoads layout={semantics.metricRoads} median={semantics.surfaces.median}
-      trees={semantics.medianTrees} crossings={semantics.crossings} crossingSurface={semantics.surfaces.crossing} /> : <>
+    {metricStreets && semantics?.metricRoads ? <MetricRoads layout={semantics.metricRoads} median={semantics.surfaces.median}
+      trees={semantics.medianTrees} crossings={semantics.crossings} crossingSurface={semantics.surfaces.crossing} /> :
+      metricStreets && checkpoint?.streets?.layout ? <MetricRoads layout={checkpoint.streets.layout}
+        median={checkpoint.streets.median} trees={[]} crossings={[]} crossingSurface={{ type: 'Polygon', coordinates: [] }} /> :
+      metricStreets && checkpoint?.streets ? Object.entries(checkpoint.streets.byKind).map(([kind, shape]) =>
+        <Footprint key={kind} className={'mg-metric-' + kind + ' mg-preview-road'} d={geometryPath(shape)} />) :
+      (!metricStreets || checkpoint?.roadProgress) && <>
       {roadStyles.map(([kind, width]) =>
         <path key={kind} className="mg-outline" d={paths.roads[kind]} mask={kind === 'minor' ? mask : undefined} strokeWidth={width} />)}
       {roadStyles.map(([kind, width]) =>
@@ -139,12 +155,15 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
       <path className="mg-driveway" fillRule="evenodd" d={geometryPath(lot.driveway.crossing)} />
       <path className="mg-parking-lane" d={line(lot.driveway.centerline.map(([x, y]) => ({ x, y })))} />
     </g>)}
-    {overlays.blocks && <Footprint className="mg-blocks" d={semantics?.finalBlocks ? geometryPath(semantics.finalBlocks) : paths.blocks} />}
-    {semantics && showingDiagnostics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
-    {semantics && <StreetFurniture items={semantics.streetFurniture} highlight={furnitureHighlight} />}
+    {overlays.blocks && <Footprint className="mg-blocks" d={semantics?.finalBlocks ? geometryPath(semantics.finalBlocks) :
+      checkpoint?.streets ? geometryPath(checkpoint.streets.finalBlocks) : paths.blocks} />}
+    {semantics && showingDiagnostics && (!checkpoint || semantics.connectivity) && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
+    {checkpoint && !semantics?.connectivity && (semantics?.buildings || previewBuildings) &&
+      <BuildingOverlays buildings={semantics?.buildings ?? previewBuildings} overlays={overlays} />}
+    {semantics && <StreetFurniture items={checkpoint?.furnitureProgress ?? semantics.streetFurniture} highlight={furnitureHighlight} />}
     {overlays.traffic && semantics?.intersectionTraffic &&
       <IntersectionTrafficOverlay junctions={semantics.intersectionTraffic} selection={trafficSelection} />}
-    {expandedStreets && overlays.scaleReferences && semantics?.expandedStreetConfiguration && <ScaleReferences semantics={semantics} />}
+    {expandedStreets && overlays.scaleReferences && semantics?.expandedStreetConfiguration && semantics.connectivity && <ScaleReferences semantics={semantics} />}
     {overlays.tensor && <>
       <path className="mg-field-major" d={paths.field.major} strokeWidth="0.9" />
       <path className="mg-field-minor" d={paths.field.minor} strokeWidth="0.85" />
@@ -357,7 +376,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
             <legend>Street configuration</legend>
             {[['localParking', 'Local parking per side (%)'], ['avenueParking', 'Avenue parking per side (%)'],
               ['turningFrequency', 'Turning lane frequency (%)']].map(([key, label]) =>
-              <label key={key}>{label}<input type="number" min="0" max="100" step="5"
+              <label key={key}>{label}<input type="number" min="0" max="100" step="1"
                 value={Math.round(streetDraft[key] * 100)}
                 onChange={event => setStreetDraft(current => ({ ...current, [key]: Math.max(0, Math.min(1, Number(event.target.value) / 100)) }))} /></label>)}
           </fieldset>}

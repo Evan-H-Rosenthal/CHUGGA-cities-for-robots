@@ -1,5 +1,7 @@
 // Per-run seeded random source for the headless MapGenerator module.
 let state = 0;
+export const randomState = (): number => state;
+export function restoreRandomState(value: number): void { state = value; }
 
 export function seedRandom(seed: string): void {
     state = 2166136261;

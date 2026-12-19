@@ -109,7 +109,7 @@ export default class PolygonFinder {
         return false;
     }
 
-    async divide(animate=false): Promise<void> {
+    async divide(animate=false, progress?: (polygons: Vector[][]) => void): Promise<void> {
         return new Promise<void>(resolve => {
             if (this._polygons.length === 0) {
                 this.findPolygons();
@@ -130,8 +130,13 @@ export default class PolygonFinder {
                 this.resolveDivide = resolve;
             } else {
                 this._dividedLots = [];
+                let count = 0, reported = 0;
                 for (const p of polygons) {
                     this.stepDivide(p);
+                    if (progress && ++count % 40 === 0) {
+                        progress(this._dividedLots.slice(reported).flat());
+                        reported = this._dividedLots.length;
+                    }
                 }
                 resolve();
             }
