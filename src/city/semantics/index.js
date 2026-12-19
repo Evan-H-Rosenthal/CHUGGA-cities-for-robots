@@ -20,6 +20,7 @@ import { placeComposedPlazaFurniture } from './composed-plaza-furniture.js';
 import { planIntersectionTraffic } from './intersection-traffic.js';
 import { neighborhoodOneWays } from './one-way.js';
 import { normalizeRadialStreets } from './radial-streets.js';
+import { radialBuildingSites, fillVacantRadialBlocks, describeRadialSites } from './radial-blocks.js';
 import { finalizeExpandedStreets, laneDimensions, planExpandedStreets } from './expanded-streets.js';
 import { describeBuildingEntrances, planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
@@ -180,6 +181,9 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const ground = intersection(shape.buffer(sourceInset + seam), bounds);
     return polygons(cleanArea(subtract(ground, union([...findBlockRoad(ground), radialDisk])))).map(shape => ({ shape, index }));
   }) : rawBlocks;
+  const radialSites = composedPlazas && expanded ? radialBuildingSites(blockRecords, radialRecords,
+    union([water, originalOutline, radialDisk, shoreBand]), expanded.profiles.map(profile => profile.corridor), water) : [];
+  const radialSiteSummary = radialSites.length ? describeRadialSites(radialSites) : null;
   const streetIssues = inputPolygonIssues.slice();
   function streetPreview() {
     const largePaths = cleanArea(union(largeParks.flatMap(({ shape }) => {
@@ -194,6 +198,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       bigParkPaths: write(largePaths),
       finalBlocks: write(union(blockRecords.map(record => record.shape))),
       ...(designedPlazas && { radialPlazas: write(masked(radialDisk, union([pavement, originalOutline, water]), 0)) }),
+      ...(radialSiteSummary && { radialBuildable: radialSiteSummary }),
       ...(preliminary && { layout: preliminary.displayed, median: write(preliminary.median) }),
     };
   }
@@ -207,6 +212,10 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     report?.({ message: 'Reserving building and waterfront surfaces' });
     const buildingRecords = radialDisk.isEmpty() ? fittedBuildings : fittedBuildings.flatMap(record =>
       polygons(masked(record.shape, radialDisk, 0)).map(shape => ({ ...record, shape })));
+    if (radialSites.length) {
+      buildingRecords.push(...fillVacantRadialBlocks(radialSites, buildingRecords, city.seed,
+        nextCity.settings?.vacantLots ?? 0, nextCity.buildings.length));
+    }
     const buildings = masked(cleanArea(union(buildingRecords.map(({ shape }) => shape))), water);
     const road = masked(pavement, union([water, buildings]));
     const shoreParcels = waterfrontParcels(water, shoreBand, pavement, union([]));

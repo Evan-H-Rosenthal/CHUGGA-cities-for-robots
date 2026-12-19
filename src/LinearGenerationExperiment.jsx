@@ -224,6 +224,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         <legend>Map overlays</legend>
         {overlayControl(['tensor', 'Tensor fields'], completed >= 1)}
         {overlayControl(['blocks', 'Blocks'], completed >= 2)}
+        {composedPlazas && overlayControl(['radialBuildable', 'Buildable radial parcels'], completed >= 2)}
         {semanticOverlays.map(([key, label]) => overlayControl([key, label],
           key === 'buildingUse' || key === 'buildingAccess' ? completed >= 3 : hasClearance))}
         {overlayControl(['ramps', 'Ramp locations'], hasClearance)}
@@ -254,6 +255,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         <span>{completed >= 2 ? city.blocks.length + ' blocks' : 'Terrain'}</span>
         {designedPlazas && completed >= 2 && <span>
           {city.radialCenters?.length ?? 0} roundabouts{(city.radialCenters?.length ?? 0) < city.settings.radials ? ' / ' + city.settings.radials + ' requested' : ''}
+        </span>}
+        {composedPlazas && checkpoint.streets?.radialBuildable && <span>
+          {checkpoint.streets.radialBuildable.blockCount} buildable radial parcels, {Math.round(checkpoint.streets.radialBuildable.area).toLocaleString()} m²
         </span>}
         {completed >= 3 && <span>{inspectedBuildings?.length ?? 0} building footprints</span>}
         {completed >= 4 && <span>{semantics?.metricRoads.stalls?.length ?? 0} street parking spaces</span>}

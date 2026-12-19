@@ -197,3 +197,17 @@ Each archetype evaluates up to four alternative module programs. Commercial terr
 At step five the optional overlays show continuous frontages, dominant and entrance axes, module boundaries, and each palette and composition score. The exported geometry retains individual module membership, all evaluated program scores, the selected palette and occupied-use geometry. These are available for inspecting and comparing arrangements.
 
 In the composed planner, bollards are proposed as a four-post vehicle barrier across the inward extension of an actual curb ramp near a plaza. Ordinary facade and street frontage framing uses planters. A barrier must preserve the pedestrian corridor and pass the existing clearance checks. Landmark opportunities now include broad plazas from 125 m², with fountains considered from 185 m² and a seeded low selection probability. Radial public plazas evaluate longer programs of coordinated tree rows, seating and amenities, with a public-space activation component in the composition score.
+
+
+## Proposed circular civic plaza composition
+
+This is a design proposal for future implementation. The existing plaza furniture stage continues to use the composed planner.
+
+1. Compute the usable annular polygon from the real park fence, pedestrian surfaces, curb limits, entrance locations and fixed obstacles. Reserve a continuous 2.5-3.5 m promenade, with wider clear paths where crossing arrivals or park gates require them.
+2. Establish a primary tree circle at a radius that fits all wells and the promenade. Choose an integer tree count so arc-length spacing is approximately 5-7 m, with a seeded starting angle aligned to a major approach. Omit stations that conflict with access corridors, keeping every other station on the same angular grid. A second tree circle is optional for a sufficiently wide annulus, with the same angular rhythm.
+3. Divide the annulus into sectors using the radial entrance axes. Fit complete repeating seating modules between trees: paired benches, planting wells and occasional bins or lamps. Align seating tangentially or face it inward toward the park.
+4. Assign wider sectors to kiosk and dining modules. Use a repeating cadence of open seating sectors and kiosks, reserving the full kiosk queue and servicing envelope, occupied chairs and bicycle spaces. Concentrate kiosks near busy entrances and keep quieter sectors open.
+5. Reserve at least one contiguous open gathering sector. Consider at most one rare fountain or sculpture where its geometry can act as an intentional focal element without disrupting the promenade.
+6. Generate a bounded set of whole-ring alternatives by varying tree count, phase, seating cadence and kiosk spacing. Reuse the existing atomically validated modules. Score the continuity of the promenade, circumferential regularity, functional completeness, available open area and preservation of existing robot-clear connections. Prefer complete, balanced arrangements. Resize or omit a conflicting sector as a group while maintaining the global rhythm.
+
+Initial exploration should aim for a visibly active civic space, with a 10-20% physical footprint target only where the actual annulus and occupied-use envelopes support this. The robot clearance requirement and entrance access remain hard constraints. The result should include a deterministic palette, tree station list, sector boundaries, module membership, access corridors and composition scores for inspection and eventual manual editing.

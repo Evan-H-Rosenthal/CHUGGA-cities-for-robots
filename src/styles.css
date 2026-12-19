@@ -322,6 +322,7 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-fence { fill: none; stroke: #625648; stroke-width: 0.45; stroke-dasharray: 1.15 0.35; }
 .mapgenerator .mg-vacant-fence { stroke-width: 0.9; }
 .mapgenerator .mg-coastal-sidewalk { fill: #e5ddcd; stroke: #a39a87; stroke-width: 0.48; }
+.mapgenerator .mg-radial-buildable { fill: #4e91bb28; stroke: #3477a4; stroke-width: 0.65; }
 .mapgenerator .mg-blocks { stroke: #805a6f; stroke-width: 1.6; stroke-dasharray: 2 1; }
 .mapgenerator .mg-buildings { fill: var(--mg-building); stroke: var(--mg-building-edge); stroke-width: 0.7; }
 .mapgenerator .mg-outline { stroke: var(--mg-ink); }

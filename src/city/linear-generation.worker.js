@@ -38,11 +38,11 @@ self.onmessage = async ({ data }) => {
     let result;
     if (stage === 1) {
       report({ message: 'Creating tensor fields and water' });
-      session = await engine.createMapCheckpoints(data.seed, { ...data.settings, designRadialCenters: !!data.designedPlazas, repairCircularRings: !!data.composedPlazas }, report);
+      session = await engine.createMapCheckpoints(data.seed, { ...data.settings, designRadialCenters: !!data.designedPlazas, repairCircularRings: !!data.composedPlazas, rebuildRadialGraph: !!data.composedPlazas }, report);
       result = { city: session.terrain };
     } else if (stage === 2) {
       const local = { ...pick(data.settings, ['minorSpacing', 'minorTest', 'minorLookahead', 'collideEarly', 'smallParks']),
-        designRadialCenters: !!data.designedPlazas, repairCircularRings: !!data.composedPlazas };
+        designRadialCenters: !!data.designedPlazas, repairCircularRings: !!data.composedPlazas, rebuildRadialGraph: !!data.composedPlazas };
       const key = JSON.stringify(local);
       if (!streetCity || key !== streetSourceKey) {
         streetCity = await session.streets(local, report);

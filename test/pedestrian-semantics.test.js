@@ -11,6 +11,7 @@ import { placeDesignedPlazaFurniture } from '../src/city/semantics/designed-plaz
 import { placeComposedPlazaFurniture } from '../src/city/semantics/composed-plaza-furniture.js';
 import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/city/semantics/index.js';
 import { planExpandedStreets, laneDimensions } from '../src/city/semantics/expanded-streets.js';
+import { radialBuildingSites, fillVacantRadialBlocks } from '../src/city/semantics/radial-blocks.js';
 import { createMapCheckpoints, defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
 
 const coords = (...points) => points.map(([x, y]) => ({ x, y }));
@@ -1243,4 +1244,60 @@ test('radial collector bends preserve the arterial class and smooth the terminal
   const interior = polygon(center.outer.map(({ x, y }) => [x, y])).buffer(-0.05);
   assert(Object.values(city.roads).flat().every(route =>
     intersection(line(route.map(({ x, y }) => [x, y])), interior).getLength() < 0.001));
+});
+
+
+test('rebuilt radial streets form complete rings and developable sectors at the street checkpoint', async () => {
+  const settings = streetGenerationSettings({ ...defaults, width: 500, height: 500, radials: 2 }, true);
+  const session = await createMapCheckpoints('100', {
+    ...settings, designRadialCenters: true, repairCircularRings: true, rebuildRadialGraph: true,
+  });
+  const city = await session.streets();
+  assert(city.radialCenters.every(center => center.rebuiltGraph));
+  assert(city.radialCenters.some(center => center.outerCollector));
+  const roads = Object.values(city.roads).flat().map(route => line(route.map(({ x, y }) => [x, y])));
+  for (const center of city.radialCenters) {
+    const disk = polygon(center.outer.map(({ x, y }) => [x, y]));
+    const interior = disk.buffer(-0.05);
+    assert(roads.every(route => intersection(route, interior).getLength() < 0.001));
+    for (const approach of center.approaches) {
+      const at = point([approach.x, approach.y]);
+      assert(roads.filter(route => route.isWithinDistance(at, 0.001)).length >= 2);
+    }
+    if (center.outerCollector) assert(roads.some(route => route.isClosed() &&
+      Math.abs(route.getLength() - 2 * Math.PI * center.transitionRadius) < 2));
+  }
+  const stages = createPedestrianStages(city, { metricStreets: true, expandedSettings: {},
+    designedPlazas: true, composedPlazas: true });
+  const preview = stages.preview();
+  assert(preview.radialBuildable.blockCount >= 5);
+  assert(preview.radialBuildable.area > 1000);
+  const ground = reader.read(preview.radialBuildable.geometry);
+  const pavement = reader.read(preview.pavement);
+  assert(intersection(ground, pavement).getArea() < 0.001);
+  const district = union(city.radialCenters.map(center =>
+    polygon(center.outer.map(({ x, y }) => [x, y])).buffer(center.transitionRadius - center.radius + 20)));
+  for (const profile of preview.layout.configurations) {
+    const nearby = intersection(reader.read(profile.centerline), district);
+    assert(subtract(nearby, pavement.buffer(0.03)).getLength() < 0.1);
+  }
+});
+
+test('radial infill preserves existing footprints, water setbacks, and deliberate vacancy', () => {
+  const box = (l, t, r, b) => polygon([[l,t],[r,t],[r,b],[l,b]]);
+  const center = { shape: box(0,0,20,20), radius: 10, transitionRadius: 50, rebuiltGraph: true };
+  const blocks = [
+    { index: 1, shape: box(21,0,41,20) },
+    { index: 2, shape: box(21,21,41,41) },
+    { index: 3, shape: box(42,0,62,20) },
+    { index: 4, shape: box(21,42,26,60) },
+  ];
+  const water = box(62,0,70,20);
+  const sites = radialBuildingSites(blocks, [center], water, [], water);
+  assert.deepEqual(sites.map(site => site.index), [1,2]);
+  const existing = [{ shape: box(24,3,36,17), index: 0 }];
+  const result = fillVacantRadialBlocks(sites, existing, 'infill', 0, 10);
+  assert.equal(result.length, 1);
+  assert(blocks[1].shape.covers(result[0].shape));
+  assert.equal(fillVacantRadialBlocks(sites, existing, 'infill', 1, 10).length, 0);
 });

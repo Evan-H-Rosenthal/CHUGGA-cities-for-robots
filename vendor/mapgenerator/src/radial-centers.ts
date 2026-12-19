@@ -48,7 +48,7 @@ function protectedGround(exclusions, protectedRoads) {
 
 // Plan sites before integrating primary roads, while the radial fields can still be moved.
 // A field that cannot fit a dry roundabout is omitted instead of producing a raw radial hub.
-export function reserveRadialCenters(bases, exclusions, protectedRoads, width, height, relocate = true, repairSmallRings = false) {
+export function reserveRadialCenters(bases, exclusions, protectedRoads, width, height, relocate = true, repairSmallRings = false, rebuildGraph = false) {
     const obstacles = protectedGround(exclusions, protectedRoads);
     const plans = [];
     bases.forEach((base, baseIndex) => {
@@ -85,7 +85,19 @@ export function reserveRadialCenters(bases, exclusions, protectedRoads, width, h
         }
         if (!best) return;
         const plan = { baseIndex, center: best.center, radius: best.radius, transitionRadius: best.radius + transition(best.radius),
-            fieldSize: base.size };
+            fieldSize: base.size, outerCollector: false };
+        if (rebuildGraph) {
+            // A second ring is useful only when the land between the two roads
+            // can become actual street blocks. Otherwise use the civic ring alone.
+            const outerRadius = plan.radius + 39;
+            const margin = outerRadius + 8;
+            const probe = factory.createPoint(coordinate(plan.center));
+            if (plan.center.x >= margin && plan.center.y >= margin && plan.center.x <= width - margin &&
+                plan.center.y <= height - margin && obstacles.every(shape => !shape.isWithinDistance(probe, margin))) {
+                plan.transitionRadius = outerRadius;
+                plan.outerCollector = true;
+            }
+        }
         plans.push(plan);
         obstacles.push(polygon(circle(plan.center, plan.transitionRadius)));
     });
@@ -220,9 +232,8 @@ function clipRoads(groups, plan) {
     return { groups: outside, entries };
 }
 
-function clusterApproaches(entries, radius) {
+function clusterApproaches(entries, radius, minimumAngle = Math.max(20 / radius, tau / 8)) {
     const selected = [];
-    const minimumAngle = Math.max(20 / radius, tau / 8);
     for (const entry of [...entries].sort((a, b) => b.priority - a.priority || a.angle - b.angle)) {
         if (selected.every(cluster => angleGap(cluster.entry.angle, entry.angle) >= minimumAngle)) {
             selected.push({ entry, members: [] });
@@ -332,7 +343,116 @@ function addFallbackApproaches(clusters, groups, plan, obstacles) {
     }
 }
 
-export function planRadialCenters(bases, roads, exclusions, width, height, reserved = null, repairSmallRings = false) {
+// Connect from a clipped approach to an exact graph node. The first tangent
+// preserves the incoming heading and the last tangent aims into the junction.
+function connectApproach(entry, target, center) {
+    const road = entry.piece;
+    const ordered = entry.start ? [...road].reverse() : [...road];
+    if (ordered.length < 2) {
+        road.splice(0, road.length, ...(entry.start ? [target, ...ordered] : [...ordered, target]));
+        return;
+    }
+    const end = ordered.at(-1), prior = ordered.at(-2);
+    const length = Math.sqrt(end.distanceToSquared(prior));
+    const shift = Math.sqrt(end.distanceToSquared(target));
+    if (shift < 0.25) {
+        ordered[ordered.length - 1] = target;
+    } else {
+        const heading = end.clone().sub(prior).normalize();
+        const trim = Math.min(10, length * 0.4);
+        const a = end.clone().sub(heading.clone().multiplyScalar(trim));
+        const reach = Math.sqrt(a.distanceToSquared(target));
+        const inward = center.clone().sub(target).normalize();
+        const b = a.clone().add(heading.multiplyScalar(reach * 0.35));
+        const c = target.clone().sub(inward.multiplyScalar(reach * 0.32));
+        ordered.pop();
+        for (let i = 0; i <= 12; i++) {
+            const t = i / 12, u = 1 - t;
+            ordered.push(i === 12 ? target : new Vector(
+                u ** 3 * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t ** 3 * target.x,
+                u ** 3 * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t ** 3 * target.y));
+        }
+    }
+    road.splice(0, road.length, ...(entry.start ? ordered.reverse() : ordered));
+}
+
+function rebuildCenter(groups, plan, obstacles) {
+    const clipped = clipRoads(groups, plan);
+    groups = clipped.groups;
+    const accessRadius = plan.outerCollector ? plan.transitionRadius : plan.radius;
+    // A complete outer collector receives every exterior approach. Group only
+    // very close junctions there, while the inner ring has fewer access points.
+    const outerClusters = clusterApproaches(clipped.entries, accessRadius, plan.outerCollector ? Math.max(20 / accessRadius, tau / 24) : undefined);
+    addFallbackApproaches(outerClusters, groups, plan, obstacles);
+    const outerBearings = outerClusters.map(cluster => cluster.entry.angle);
+    const selected = plan.outerCollector ? clusterApproaches(outerClusters.map(cluster => cluster.entry), plan.radius) : outerClusters;
+    const bearings = selected.map(cluster => cluster.entry.angle);
+    const targets = outerClusters.map(cluster => ({ cluster, at: atAngle(plan.center, accessRadius, cluster.entry.angle) }));
+    for (const { cluster, at } of targets) {
+        for (const member of cluster.members) connectApproach(member, at, plan.center);
+    }
+    if (plan.outerCollector) {
+        // Use one closed route with all approach vertices, so intersections and
+        // block faces share exact graph coordinates across every road class.
+        groups[2].push(circle(plan.center, accessRadius, outerBearings));
+        for (const cluster of selected) {
+            const outward = atAngle(plan.center, accessRadius, cluster.entry.angle);
+            const inward = atAngle(plan.center, plan.radius, cluster.entry.angle);
+            groups[cluster.entry.kind].push([inward, outward]);
+        }
+    }
+    const ring = circle(plan.center, plan.radius, bearings);
+    groups[2].push(ring);
+    return { groups, bearings, ring };
+}
+
+// Close short gaps left by clipping or inherited near-misses around the radial
+// district. A loose endpoint can only snap to the actual closest road segment;
+// both routes receive an identical vertex so polygonization sees the junction.
+function repairDistrictEndpoints(groups, plan, obstacles) {
+    const routes = groups.flat().filter(route => route.length >= 2);
+    const eligible = groups.slice(0, 3).flat().filter(route => route.length >= 2 && !route[0].equals(route.at(-1)));
+    let repaired = 0;
+    for (const route of eligible) for (const side of [0, 1]) {
+        const i = side ? route.length - 1 : 0, at = route[i];
+        const radius = Math.sqrt(at.distanceToSquared(plan.center));
+        if (radius < plan.radius - 0.1 || radius > Math.max(plan.transitionRadius + 45, plan.fieldSize * 0.85)) continue;
+        const probe = factory.createPoint(coordinate(at));
+        const candidates = routes.filter(other => other !== route).flatMap(other => {
+            const shape = routeShape(other);
+            if (!shape.isWithinDistance(probe, 9)) return [];
+            const near = jsts.operation.distance.DistanceOp.nearestPoints(probe, shape)[1];
+            return [{ other, at: vector(near), distance: probe.distance(shape) }];
+        }).sort((a, b) => a.distance - b.distance);
+        const target = candidates[0];
+        if (!target || target.distance < 1e-7) continue;
+        // Do not extend across the reserved civic interior or protected water.
+        const connector = routeShape([at, target.at]);
+        if (connector.isWithinDistance(factory.createPoint(coordinate(plan.center)), plan.radius - 0.15) ||
+            obstacles.some(shape => shape.intersects(connector))) continue;
+        const adjacent = route[side ? i - 1 : 1];
+        const heading = at.clone().sub(adjacent).normalize();
+        const direction = target.at.clone().sub(at).normalize();
+        if (target.distance > 0.4 && heading.dot(direction) < -0.15) continue;
+        const other = target.other;
+        // Reuse a target vertex when the projection is already coincident.
+        let node = other.find(p => p.distanceToSquared(target.at) < 1e-10);
+        if (!node) {
+            node = target.at;
+            const index = other.slice(1).findIndex((p, j) =>
+                routeShape([other[j], p]).distance(factory.createPoint(coordinate(node))) < 1e-5);
+            if (index < 0) continue;
+            other.splice(index + 1, 0, node);
+        }
+        if (target.distance < 0.4) route[i] = node;
+        else if (side) route.push(node);
+        else route.unshift(node);
+        repaired++;
+    }
+    return repaired;
+}
+
+export function planRadialCenters(bases, roads, exclusions, width, height, reserved = null, repairSmallRings = false, rebuildGraph = false) {
     const obstacles = protectedGround(exclusions, roads.slice(3).flat());
     const initial = reserved ?? reserveRadialCenters(bases, exclusions, roads.slice(3).flat(), width, height, false, repairSmallRings);
     const plans = repairSmallRings ? supplementCircularCenters(bases, roads, exclusions, width, height, initial) : initial;
@@ -340,22 +460,31 @@ export function planRadialCenters(bases, roads, exclusions, width, height, reser
     let groups = roads;
     for (const plan of plans) {
         const { center, radius, transitionRadius, fieldSize } = plan;
-        const clipped = clipRoads(groups, plan);
-        groups = clipped.groups;
-        const clusters = clusterApproaches(clipped.entries, radius);
-        addFallbackApproaches(clusters, groups, plan, obstacles);
-        const bearings = clusters.map(cluster => cluster.entry.angle);
-        const ring = circle(center, radius, bearings);
-        for (const cluster of clusters) {
-            connectCluster(cluster, center, transitionRadius, groups, repairSmallRings);
-            const { entry } = cluster;
-            const target = atAngle(center, radius, entry.angle);
-            if (entry.start) entry.piece.unshift(target);
-            else entry.piece.push(target);
+        let bearings, ring, repairedEndpoints = 0;
+        if (rebuildGraph) {
+            const rebuilt = rebuildCenter(groups, plan, obstacles);
+            groups = rebuilt.groups;
+            bearings = rebuilt.bearings;
+            ring = rebuilt.ring;
+            repairedEndpoints = repairDistrictEndpoints(groups, plan, exclusions.filter(points => points.length >= 3).map(polygon));
+        } else {
+            const clipped = clipRoads(groups, plan);
+            groups = clipped.groups;
+            const clusters = clusterApproaches(clipped.entries, radius);
+            addFallbackApproaches(clusters, groups, plan, obstacles);
+            bearings = clusters.map(cluster => cluster.entry.angle);
+            ring = circle(center, radius, bearings);
+            for (const cluster of clusters) {
+                connectCluster(cluster, center, transitionRadius, groups, repairSmallRings);
+                const { entry } = cluster;
+                const target = atAngle(center, radius, entry.angle);
+                if (entry.start) entry.piece.unshift(target);
+                else entry.piece.push(target);
+            }
+            groups[2] = [...groups[2], ring];
         }
         groups = groups.map(group => group.map(route => route.filter((at, i) => !i || at.distanceToSquared(route[i - 1]) > 1e-8))
             .filter(route => route.length >= 2));
-        groups[2] = [...groups[2], ring];
         const parkRadius = radius - 16;
         const park = circle(center, parkRadius);
         const angle = bearings[0] ?? 0;
@@ -364,6 +493,7 @@ export function planRadialCenters(bases, roads, exclusions, width, height, reser
         centers.push({ center, radius, transitionRadius, fieldSize, parkRadius, outer: ring, park, paths,
             approaches: bearings.map(bearing => atAngle(center, radius, bearing)), roundabout: true,
             ...(repairSmallRings && { smoothApproaches: true }),
+            ...(rebuildGraph && { rebuiltGraph: true, outerCollector: !!plan.outerCollector, repairedEndpoints }),
             ...(plan.observedRadius !== undefined && { observedRadius: plan.observedRadius }) });
         obstacles.push(polygon(circle(center, transitionRadius)));
     }

@@ -156,6 +156,8 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
       <path className="mg-driveway" fillRule="evenodd" d={geometryPath(lot.driveway.crossing)} />
       <path className="mg-parking-lane" d={line(lot.driveway.centerline.map(([x, y]) => ({ x, y })))} />
     </g>)}
+    {overlays.radialBuildable && checkpoint?.streets?.radialBuildable && <Footprint className="mg-radial-buildable"
+      d={geometryPath(checkpoint.streets.radialBuildable.geometry)} />}
     {overlays.blocks && <Footprint className="mg-blocks" d={semantics?.finalBlocks ? geometryPath(semantics.finalBlocks) :
       checkpoint?.streets ? geometryPath(checkpoint.streets.finalBlocks) : paths.blocks} />}
     {semantics && showingDiagnostics && (!checkpoint || semantics.connectivity) && <PedestrianOverlays semantics={semantics} overlays={overlays} />}

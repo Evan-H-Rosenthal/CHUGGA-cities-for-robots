@@ -49,7 +49,7 @@ export function planBuildingEntrances(records, blocks, pedestrian, curbs, plazas
   const findPlazas = spatialIndex(plazas, plaza => plaza.shape);
   const approach = publicApproaches(pedestrian, findCurbs);
 
-  return records.map(({ shape, index }, id) => {
+  return records.map(({ shape, index, radialInfill }, id) => {
     const area = shape.getArea();
     const center = shape.getInteriorPoint();
     const block = findBlocks(center).find(candidate => candidate.shape.covers(center));
@@ -104,7 +104,7 @@ export function planBuildingEntrances(records, blocks, pedestrian, curbs, plazas
       }).filter(Boolean);
     });
     return {
-      shape, id: id + 1, sourceBuildingIndex: index, blockIndex: block?.index ?? null, area, geometry: write(shape),
+      shape, id: id + 1, sourceBuildingIndex: radialInfill ? null : index, ...(radialInfill && { radialInfill: true }), blockIndex: block?.index ?? null, area, geometry: write(shape),
       use, groundFloorUse: roles[use][0], upperFloorUse: roles[use].at(-1),
       doors: chooseEntrances(sites, use, large, area),
     };
