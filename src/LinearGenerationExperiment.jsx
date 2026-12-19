@@ -247,6 +247,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       {city && <div className="agent-metrics">
         <span>{city.width} × {city.height} m</span><span>Seed {city.seed}</span>
         <span>{completed >= 2 ? city.blocks.length + ' blocks' : 'Terrain'}</span>
+        {designedPlazas && completed >= 2 && <span>
+          {city.radialCenters?.length ?? 0} roundabouts{(city.radialCenters?.length ?? 0) < city.settings.radials ? ' / ' + city.settings.radials + ' requested' : ''}
+        </span>}
         {completed >= 3 && <span>{inspectedBuildings?.length ?? 0} building footprints</span>}
         {completed >= 4 && <span>{semantics?.metricRoads.stalls?.length ?? 0} street parking spaces</span>}
         {completed >= 5 && <span>{semantics?.streetFurniture.length ?? 0} furniture items</span>}

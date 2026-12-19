@@ -11,7 +11,7 @@ import { random, seedRandom, randomState, restoreRandomState } from './random';
 import Vector from './vector';
 import { trimJunctionOvershoot } from './junctions';
 import { extractBlocks } from './blocks';
-import { planRadialCenters, excludeRadialBuildings } from './radial-centers';
+import { reserveRadialCenters, excludeRoundaboutParks, planRadialCenters, excludeRadialBuildings } from './radial-centers';
 
 const numeric = (key, label, initial, min, max, step = 1) => ({ key, label, initial, min, max, step });
 const toggle = (key, label, initial) => ({ key, label, initial });
@@ -114,7 +114,7 @@ function parksFrom(field, roads, step) {
 }
 
 // The same pipeline exposed as reusable checkpoints for the experimental interface.
-export async function createMapCheckpoints(seed: string, overrides = {}, progress?: (update: any) => void) {
+export async function createMapCheckpoints(seed: string, overrides: any = {}, progress?: (update: any) => void) {
     seedRandom(String(seed));
     const terrainConfig = parameters(overrides);
     let config = terrainConfig;
@@ -143,6 +143,25 @@ export async function createMapCheckpoints(seed: string, overrides = {}, progres
         water.createCoast();
         water.createRiver();
     }
+    const waterExclusions = [water?.seaPolygon ?? [], water?.riverPolygon ?? []];
+    const protectedRoads = [...(water?.allStreamlinesSimple ?? []), ...(water?.riverSecondaryRoad?.length ? [water.riverSecondaryRoad] : [])];
+    const reservedCenters = overrides.designRadialCenters
+        ? reserveRadialCenters(bases, waterExclusions, protectedRoads, width, height) : null;
+    if (reservedCenters) {
+        const fields = field.getBasisFields();
+        const reservedByIndex = new Map(reservedCenters.map(plan => [plan.baseIndex, plan]));
+        for (let index = bases.length - 1; index >= 0; index--) {
+            if (bases[index].type !== 'radial') continue;
+            const plan = reservedByIndex.get(index);
+            if (plan) {
+                fields[index].centre = plan.center;
+                bases[index].center = point(plan.center);
+            } else {
+                fields.splice(index, 1);
+                bases.splice(index, 1);
+            }
+        }
+    }
     progress?.({ message: 'Selecting large parks from the primary road graph', terrain: terrainSnapshot([]) });
 
     // Keep the generated grids for subsequent hierarchy levels, as in RoadGUI.
@@ -163,7 +182,7 @@ export async function createMapCheckpoints(seed: string, overrides = {}, progres
     field.ignoreRiver = false;
 
     const majorNetwork = major.allStreamlinesSimple.concat(main.allStreamlinesSimple);
-    const candidates = parksFrom(field, majorNetwork, config.step);
+    const candidates = excludeRoundaboutParks(parksFrom(field, majorNetwork, config.step), reservedCenters ?? []);
     function chooseBigParks(options) {
         if (options.length <= config.bigParks) return options;
         if (config.clusterParks) {
@@ -223,18 +242,21 @@ export async function createMapCheckpoints(seed: string, overrides = {}, progres
             allRoads.length, config.simplifyTolerance * 6);
         const [majorStart, localStart, coastalStart, riverbankStart] = [mainRoads.length,
             mainRoads.length + majorRoads.length, allRoads.length, allRoads.length + coastal.length];
-        const finalCandidates = parksFrom(field, routes.slice(0, coastalStart), config.step);
+        const finalCandidates = excludeRoundaboutParks(parksFrom(field, routes.slice(0, coastalStart), config.step), reservedCenters ?? []);
         if (!local.allStreamlinesSimple.length) bigParks = chooseBigParks(finalCandidates);
-        const smallParks = finalCandidates.length && local.allStreamlinesSimple.length ? Array.from({ length: config.smallParks },
+        let smallParks = finalCandidates.length && local.allStreamlinesSimple.length ? Array.from({ length: config.smallParks },
             () => finalCandidates[Math.floor(random() * finalCandidates.length)]) : [];
         let groups = [routes.slice(0, majorStart), routes.slice(majorStart, localStart),
             routes.slice(localStart, coastalStart), routes.slice(coastalStart, riverbankStart), routes.slice(riverbankStart)];
         radialCenters = [];
-        if (overrides.designRadialCenters) {
-            report?.({ message: 'Reserving circular parks and civic plazas' });
-            const design = planRadialCenters(bases, groups, [...bigParks, ...smallParks, water?.seaPolygon ?? [], water?.riverPolygon ?? []], width, height);
+        const designRoundabouts = overrides.designRadialCenters ?? !!reservedCenters;
+        if (designRoundabouts) {
+            report?.({ message: 'Building civic roundabouts and connecting approaches' });
+            const design = planRadialCenters(bases, groups, waterExclusions, width, height, reservedCenters);
             groups = design.groups;
             radialCenters = design.centers;
+            bigParks = excludeRoundaboutParks(bigParks, radialCenters);
+            smallParks = excludeRoundaboutParks(smallParks, radialCenters);
         }
         const centralDisks = radialCenters.map(center => center.outer);
         field.parks = bigParks.concat(smallParks, centralDisks);
@@ -245,8 +267,9 @@ export async function createMapCheckpoints(seed: string, overrides = {}, progres
         streetCity = { ...terrain, settings: config, tensor: tensorSnapshot(),
             parks: { large: lines([...bigParks, ...radialCenters.map(center => center.park)]), small: lines(smallParks) },
             roads: { main: lines(groups[0]), major: lines(groups[1]), minor: lines(groups[2]), coastal: lines(groups[3]), riverbank: lines(groups[4]) },
-            ...(overrides.designRadialCenters && { radialCenters: radialCenters.map(center => ({
+            ...(designRoundabouts && { radialCenters: radialCenters.map(center => ({
                 center: point(center.center), radius: center.radius, parkRadius: center.parkRadius,
+                transitionRadius: center.transitionRadius, fieldSize: center.fieldSize, roundabout: center.roundabout,
                 outer: center.outer.map(point), park: center.park.map(point), paths: lines(center.paths),
                 approaches: center.approaches.map(point),
             })) }),

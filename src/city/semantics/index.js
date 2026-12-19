@@ -18,6 +18,7 @@ import { placePlazaFurniture } from './plaza-furniture.js';
 import { placeDesignedPlazaFurniture } from './designed-plaza-furniture.js';
 import { planIntersectionTraffic } from './intersection-traffic.js';
 import { neighborhoodOneWays } from './one-way.js';
+import { normalizeRadialStreets } from './radial-streets.js';
 import { finalizeExpandedStreets, laneDimensions, planExpandedStreets } from './expanded-streets.js';
 import { describeBuildingEntrances, planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
@@ -47,6 +48,10 @@ function masked(geometry, exclusions, guard = overlayGuard) {
   const mask = guard && !exclusions.isEmpty() ? exclusions.buffer(guard) : exclusions;
   const find = spatialIndex(polygons(mask));
   return cleanArea(union(polygons(geometry).map(shape => polygonal(subtract(shape, union(find(shape)))))));
+}
+
+function maskedSequential(geometry, exclusions, guard = 0) {
+  return exclusions.reduce((remaining, exclusion) => exclusion.isEmpty() ? remaining : masked(remaining, exclusion, guard), geometry);
 }
 
 function validateSurfaces(surfaces) {
@@ -132,8 +137,16 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
   const clippedStreets = metricStreets ? Object.fromEntries(Object.entries(roadLines).map(([kind, routes]) => [
     kind, routes.flatMap(route => lines(subtract(route, union(findParkInterior(route))))),
   ])) : roadLines;
-  const streetLines = metricStreets ? neighborhoodOneWays(clippedStreets, bounds, water, city.seed, designedPlazas) : roadLines;
-  const expanded = expandedSettings && planExpandedStreets(streetLines, bounds, water, city.seed, expandedSettings, designedPlazas);
+  const radialStreets = designedPlazas && metricStreets && radialRecords.length
+    ? normalizeRadialStreets(clippedStreets, radialRecords) : null;
+  const streetLines = metricStreets ? neighborhoodOneWays(radialStreets?.normalized ?? clippedStreets,
+    bounds, water, city.seed, designedPlazas, radialStreets?.configurations) : roadLines;
+  if (radialStreets) {
+    streetLines.minor = streetLines.minor.filter(route => !radialStreets.roundabouts.includes(route));
+    streetLines.oneway.push(...radialStreets.roundabouts);
+  }
+  const expanded = expandedSettings && planExpandedStreets(streetLines, bounds, water, city.seed,
+    expandedSettings, designedPlazas, radialStreets?.configurations);
   // Preserve the shoreline setback on the shore side of the actual coastal carriageway.
   const coastalWidth = expanded?.byKind.coastal[0]?.width ?? roadWidths.coastal;
   const shoreLimit = sea.isEmpty() ? bounds : intersection(sea.buffer(coastalWidth / 2), bounds);
@@ -190,6 +203,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const upstreamBuildings = areaRegions(nextCity.buildings, 'buildings', bounds, inputPolygonIssues, 0, nextCity.buildingHoles);
     const fittedBuildings = metricStreets ? reserveStreetCorridors(upstreamBuildings, streetLines, roadWidths,
       expanded?.profiles.map(profile => profile.corridor)) : upstreamBuildings;
+    report?.({ message: 'Reserving building and waterfront surfaces' });
     const buildingRecords = radialDisk.isEmpty() ? fittedBuildings : fittedBuildings.flatMap(record =>
       polygons(masked(record.shape, radialDisk, 0)).map(shape => ({ ...record, shape })));
     const buildings = masked(cleanArea(union(buildingRecords.map(({ shape }) => shape))), water);
@@ -211,6 +225,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
         .map(profile => profile.corridor.buffer(3 - sidewalkWidth))), intersection(bounds, riverVicinity)),
       union([pavement, water.buffer(0.5), buildings, parkOutline, shoreBand]), 0);
     const waterfront = expanded ? masked(rawWaterfront, riverWalk, 0) : rawWaterfront;
+    report?.({ message: 'Classifying vacant land and parking' });
     const findParkingRoad = metricStreets && spatialIndex(polygons(road));
     const originalParking = expanded ? retainedSmall.flatMap(park => {
       const land = masked(park.shape, union([water, buildings, pavement, shoreBand, rawWaterfront]), 0);
@@ -241,6 +256,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
         parkingPlans.push(...plans.map(plan => ({ ...plan, lotId: id, convertedMiniPark: true })));
       }
     }
+    report?.({ message: 'Preparing park perimeters and open ground' });
     const convertedParks = lots.filter(lot => lot.category === 'park');
     const convertedPark = cleanArea(union(convertedParks.map(lot => lot.interior)));
     const parkingLots = cleanArea(union(parkingPlans.map(site => site.interior)));
@@ -258,7 +274,14 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const blocks = cleanArea(union(blockRecords.map(({ shape }) => polygonal(intersection(shape.buffer(inset + seam), bounds)))));
     // Upstream exports the shoreline road first, followed by a riverbank road.
     const coastRoad = shorePoints.length >= 2 ? roadLines.coastal[0] : undefined;
-    const coastal = cleanArea(union([
+    // Keep the waterfront subtraction local to each walkway. Combining the entire
+    // buffered city exclusion with the park perimeter can create near-coincident rings.
+    const coastal = designedPlazas ? cleanArea(union([
+      masked(masked(coastalSidewalks(coastRoad, coastalWidth, bounds, empty), pedestrianExclusions, 0.005), ring, 0),
+      // River walkways already exclude roads, water, buildings and the waterfront
+      // parcel mask. Subtract only land uses assigned afterwards and park sidewalks.
+      masked(masked(riverWalk, union([fenced, parkingLots, reserve]), 0.005), ring, 0),
+    ])) : cleanArea(union([
       coastalSidewalks(coastRoad, coastalWidth, bounds, union([pedestrianExclusions.buffer(overlayGuard), ring])),
       masked(riverWalk, union([pedestrianExclusions, ring]), 0),
     ]));
@@ -268,6 +291,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const smallReserve = cleanArea(union([convertedPark,
       polygonal(intersection(originalInterior, union(retainedSmall.map(({ shape }) => shape))))]));
     const largeReserve = cleanArea(subtract(originalInterior, smallReserve));
+    report?.({ message: 'Connecting park paths and gates' });
     const pocketPaths = polygons(smallReserve).flatMap((shape, i) => smallParkPaths(shape, i + 1, city.seed));
     const regularNetwork = parkNetwork(parkTraces, largeReserve, publicGround, bounds);
     const smallNetwork = parkNetwork(pocketPaths.map(({ centerline }) => centerline), smallReserve, publicGround, bounds, smallParkPathWidth);
@@ -278,6 +302,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const parkSidewalk = masked(ring, parkFence, 0);
     const sidewalks = masked(coastal, parkFence, 0);
     const paths = masked(union([regularNetwork.paths, smallNetwork.paths]), parkFence, 0);
+    report?.({ message: 'Extracting curb frontages and plaza candidates' });
     const findPedestrian = spatialIndex(polygons(initialPedestrian).map(shape => shape.buffer(seam)));
     const roadEdges = edges(road.getBoundary());
     const curbs = roadEdges.flatMap(edge => findPedestrian(edge)
@@ -361,26 +386,29 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       const sidewalkSurface = expanded ? masked(waterfrontSidewalks, union([road, water, crossing, drivewayCrossing, greenMask, plaza, parkSidewalk]), 0.005)
         : metricStreets ? masked(sidewalks, union([drivewayCrossing, greenMask]), 0) : sidewalks;
       const groundSurfaces = {
-        pedestrian: masked(pedestrian, union([sidewalks, parkSidewalk, plaza, drivewayCrossing]), 0.005),
+        pedestrian: designedPlazas ? maskedSequential(pedestrian, [sidewalks, parkSidewalk, plaza, drivewayCrossing], 0.005)
+          : masked(pedestrian, union([sidewalks, parkSidewalk, plaza, drivewayCrossing]), 0.005),
         coastalSidewalk: sidewalkSurface,
         parkSidewalk,
         plaza: masked(plaza, drivewayCrossing, 0), greenspace, parkingLot: parkingLots, drivewayCrossing, median,
-        road: expanded ? masked(road, union([crossing, median]), 0.005)
+        road: designedPlazas ? maskedSequential(road, [crossing, median], 0.005)
+          : expanded ? masked(road, union([crossing, median]), 0.005)
           : metricStreets ? masked(masked(road, crossing, 0), median) : masked(road, union([crossing, median])),
         crossing, parkPath: paths, parkGrass,
         parkFence,
         fencedLot: fenced,
-        waterfront: expanded ? masked(waterfront, union([road, water, waterfrontSidewalks]), 0.005)
+        waterfront: designedPlazas ? maskedSequential(waterfront, [road, water, dryBridgeApproaches], 0.005)
+          : expanded ? masked(waterfront, union([road, water, waterfrontSidewalks]), 0.005)
           : metricStreets ? masked(waterfront, road, 0) : waterfront,
         shoreline, building: remainingBuildings, water,
       };
       if (designedPlazas) {
         // The rounded perimeter and added pedestrian links share many long polygon edges.
         // Maintain the existing millimetre-scale seam between independently classified surfaces.
-        groundSurfaces.pedestrian = masked(groundSurfaces.pedestrian,
-          union([groundSurfaces.road, groundSurfaces.crossing, groundSurfaces.parkPath]), 0.005);
-        groundSurfaces.coastalSidewalk = masked(groundSurfaces.coastalSidewalk,
-          union([groundSurfaces.parkingLot, groundSurfaces.fencedLot, groundSurfaces.building]), 0.005);
+        groundSurfaces.pedestrian = maskedSequential(groundSurfaces.pedestrian,
+          [groundSurfaces.road, groundSurfaces.crossing, groundSurfaces.parkPath], 0.005);
+        groundSurfaces.coastalSidewalk = maskedSequential(groundSurfaces.coastalSidewalk,
+          [groundSurfaces.parkingLot, groundSurfaces.fencedLot, groundSurfaces.building], 0.005);
       }
       const parkRegions = polygons(reserve);
       let describedGround;

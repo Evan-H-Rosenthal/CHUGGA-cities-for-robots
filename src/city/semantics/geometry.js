@@ -67,9 +67,10 @@ export function offsetLine(shape, distance) {
     const length = Math.hypot(dx, dy);
     return [-dy / length, dx / length];
   });
+  const closed = points.length > 2 && points[0][0] === points.at(-1)[0] && points[0][1] === points.at(-1)[1];
   return points.length < 2 ? factory.createLineString() : line(points.map(([x, y], i) => {
-    const before = normals[Math.max(0, i - 1)];
-    const after = normals[Math.min(normals.length - 1, i)];
+    const before = closed && i === 0 ? normals.at(-1) : normals[Math.max(0, i - 1)];
+    const after = closed && i === normals.length ? normals[0] : normals[Math.min(normals.length - 1, i)];
     const divisor = 1 + before[0] * after[0] + before[1] * after[1];
     const miter = divisor >= 0.5 ? [(before[0] + after[0]) / divisor, (before[1] + after[1]) / divisor] : after;
     return [x + miter[0] * distance, y + miter[1] * distance];

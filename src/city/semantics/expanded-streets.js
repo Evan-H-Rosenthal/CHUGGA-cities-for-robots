@@ -24,7 +24,7 @@ function measure(shape) {
     const i = Math.max(1, stations.findIndex(value => value >= s));
     const span = stations[i] - stations[i - 1];
     const direction = points[i].map((value, axis) => (value - points[i - 1][axis]) / span);
-    return { at: add(points[i - 1], direction, s - stations[i - 1]), direction };
+    return { at: s === 0 ? points[0] : s === length ? points.at(-1) : add(points[i - 1], direction, s - stations[i - 1]), direction };
   }
   function slice(start, end) {
     return line([frame(start).at, ...points.filter((_, i) => stations[i] > start && stations[i] < end), frame(end).at]);
@@ -48,16 +48,22 @@ function travel(width, direction, key, index, count) {
   ] };
 }
 
-function makeProfile(kind, shape, id, water, preferences, random, preserveClosedLoops) {
+function makeProfile(kind, shape, id, water, preferences, random, preserveClosedLoops, radialConfiguration) {
   const oneWay = kind === 'oneway';
-  const count = oneWay ? (random() < 0.4 ? 2 : 1) : lanesPerDirection[kind];
-  const width = oneWay && count === 1 || random() < 0.36 ? laneDimensions.wide : laneDimensions.travel;
+  const count = radialConfiguration === 'roundabout' ? 2 : radialConfiguration ? 1
+    : oneWay ? (random() < 0.4 ? 2 : 1) : lanesPerDirection[kind];
+  const width = radialConfiguration ? laneDimensions.travel
+    : oneWay && count === 1 || random() < 0.36 ? laneDimensions.wide : laneDimensions.travel;
   // Retain the standard 2.5 m median and allow a 3.05 m boulevard variant that fits a turn pocket.
-  const median = hasMedian(kind) ? (random() < 0.35 ? laneDimensions.turn : laneDimensions.median) : 0;
-  const chance = preserveClosedLoops && shape.isClosed() || kind === 'coastal' || !intersection(shape, water).isEmpty() ? 0 :
+  const median = !radialConfiguration && hasMedian(kind) ? (random() < 0.35 ? laneDimensions.turn : laneDimensions.median) : 0;
+  const chance = radialConfiguration || preserveClosedLoops && shape.isClosed() || kind === 'coastal' || !intersection(shape, water).isEmpty() ? 0 :
     kind === 'minor' || oneWay ? preferences.localParking : preferences.avenueParking;
   const lane = (type, width, direction, key) => ({ key, type, width, direction, permittedTurns: [] });
   const forward = Array.from({ length: count }, (_, i) => travel(width, 1, 'f' + i, i, count));
+  if (radialConfiguration === 'roundabout') {
+    forward[0].permittedTurns = ['through'];
+    forward[1].permittedTurns = ['through', 'right'];
+  }
   const reverse = oneWay ? [] : Array.from({ length: count }, (_, i) => travel(width, -1, 'b' + i, i, count)).reverse();
   const lanes = [
     ...(random() < chance ? [lane('parking', laneDimensions.parking, -1 + (oneWay ? 2 : 0), 'pl')] : []),
@@ -71,7 +77,7 @@ function makeProfile(kind, shape, id, water, preferences, random, preserveClosed
     edge += item.width;
   }
   const left = lanes[0].offset - lanes[0].width / 2, rightEdge = edge;
-  return { id, kind, shape, left, right: rightEdge, width: rightEdge - left, lanes, ...measure(shape), junctions: [], pockets: [] };
+  return { id, kind, shape, left, right: rightEdge, width: rightEdge - left, lanes, ...measure(shape), junctions: [], pockets: [], ...(radialConfiguration && { radialConfiguration }) };
 }
 
 function planPockets(profiles, junctions, frequency, random) {
@@ -82,6 +88,7 @@ function planPockets(profiles, junctions, frequency, random) {
     }
   }
   for (const profile of profiles) {
+    if (profile.radialConfiguration) continue;
     for (const { junction, leg, station } of profile.junctions) {
       const direction = -leg.sign;
       const travelLanes = profile.lanes.filter(lane => lane.type === 'travel' && lane.direction === direction);
@@ -152,11 +159,11 @@ function sectionLanes(profile, pocket) {
   return lanes;
 }
 
-export function planExpandedStreets(streets, bounds, water, seed, settings = {}, preserveClosedLoops = false) {
+export function planExpandedStreets(streets, bounds, water, seed, settings = {}, preserveClosedLoops = false, radialConfigurations = new Map()) {
   const preferences = { ...expandedDefaults, ...settings };
   const random = seededRandom(seed + ':expanded-street-configurations');
   const profiles = Object.entries(streets).flatMap(([kind, routes]) => routes.map((shape, index) =>
-    ({ ...makeProfile(kind, shape, kind + ':' + index, water, preferences, random, preserveClosedLoops), index })));
+    ({ ...makeProfile(kind, shape, kind + ':' + index, water, preferences, random, preserveClosedLoops, radialConfigurations.get(shape)), index })));
   const coordinates = Object.fromEntries(Object.entries(streets).map(([kind, routes]) => [kind, routes.map(route => route.getCoordinates())]));
   const junctions = intersectionLegs(coordinates, subtract(bounds, water), 0.75).filter(j => j.approaches.length >= 3);
   planPockets(profiles, junctions, preferences.turningFrequency, random);
@@ -298,8 +305,8 @@ export function finalizeExpandedStreets(plan, bounds, water, junctions, crossing
       markings: { center: multiLine(center), separators: multiLine(separators), oneWayArrows: multiLine(oneWayArrows), turns: multiLine(turns) },
       oneWayRoutes: (plan.byKind.oneway ?? []).map(profile => write(profile.shape)),
       lanes, stalls, references,
-      configurations: plan.profiles.map(({ id, kind, width, left, right, shape, lanes, pockets }) =>
-        ({ id, kind, width, left, right, centerline: write(shape), lanes, pockets })),
+      configurations: plan.profiles.map(({ id, kind, width, left, right, shape, lanes, pockets, radialConfiguration }) =>
+        ({ id, kind, width, left, right, centerline: write(shape), lanes, pockets, ...(radialConfiguration && { radialConfiguration }) })),
     },
   };
 }

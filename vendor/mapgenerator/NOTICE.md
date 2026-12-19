@@ -8,7 +8,7 @@ The 2026-12-07 robotics layout revision clips short terminal overshoots to the r
 
 The linear checkpoint integration exposes terrain, street and building steps in the headless adapter. Checkpoints retain the generated tensor field and primary road grids and restore the seeded random state before regenerating dependent stages. The original subdivision order is retained, with optional batch progress reports in the polygon finder.
 
-The optional Designed Plazas experiment reserves dry, sufficiently large radial field centers at the street checkpoint. It trims the generated street graph to a circular perimeter, adds a connected local ring road and reserves a smaller circular park with two pedestrian axes. The surrounding disk is excluded from building subdivision. This is an application-specific extension in `src/radial-centers.ts`. The original street and building pipeline remains available through the other experiment selections.
+The optional Designed Plazas experiment reserves dry sites for radial roundabouts before primary-road integration. It relocates radial fields away from water and protected roads where needed, omitting fields when there is insufficient space. At the street checkpoint it removes the existing central road geometry, consolidates nearby approaches on short outer collectors, and builds a connected circular ring road around a smaller park with two pedestrian axes. The surrounding disk is excluded from building subdivision. Block polygonization retries numerical intersection failures at millimetre precision. This is an application-specific extension in `src/radial-centers.ts`. The original street and building pipeline remains available through the other experiment selections.
 
 ## Rebuild or replace
 

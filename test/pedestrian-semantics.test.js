@@ -1080,3 +1080,83 @@ test('a radial park is surrounded by a public plaza with park entrances and robo
   assert.deepEqual(result.validation.overlappingSurfaces, []);
   assert.deepEqual(result.validation.invalidPolygons, []);
 });
+
+test('designed roundabouts replace previously skipped radial hubs and retain consistent circulation lanes', async () => {
+  for (const seed of ['100', '42', '2844522007']) {
+    const session = await createMapCheckpoints(seed, {
+      ...streetGenerationSettings({ ...defaults, width: 500, height: 500 }, true), designRadialCenters: true,
+    });
+    const city = await session.streets({ designRadialCenters: true });
+    const bases = city.tensor.bases.filter(base => base.type === 'radial');
+    assert.equal(city.radialCenters.length, 1);
+    assert.equal(bases.length, city.radialCenters.length);
+    const center = city.radialCenters[0];
+    assert.deepEqual(center.center, bases[0].center);
+    assert(center.roundabout && center.approaches.length >= 2 && center.approaches.length <= 8);
+    const disk = polygon(center.outer.map(({ x, y }) => [x, y]));
+    const water = union([city.water.sea, city.water.river].map(points => polygon(points.map(({ x, y }) => [x, y]))));
+    assert(intersection(disk.buffer(5), water).getArea() < 0.001);
+    const inner = disk.buffer(-0.05);
+    for (const route of Object.values(city.roads).flat()) {
+      assert(intersection(line(route.map(({ x, y }) => [x, y])), inner).getLength() < 0.001);
+    }
+    for (const approach of center.approaches) {
+      const at = point([approach.x, approach.y]);
+      assert(Object.values(city.roads).flat().filter(route =>
+        line(route.map(({ x, y }) => [x, y])).isWithinDistance(at, 0.001)).length >= 2);
+    }
+    const stages = createPedestrianStages(city, {
+      expandedSettings: { localParking: 1, avenueParking: 1, turningFrequency: 1 }, designedPlazas: true,
+    });
+    const preview = stages.preview();
+    const radial = preview.layout.configurations.filter(profile => profile.radialConfiguration);
+    const rings = radial.filter(profile => profile.radialConfiguration === 'roundabout');
+    assert.equal(rings.length, 1);
+    const ring = rings[0];
+    assert.equal(ring.kind, 'oneway');
+    assert.equal(ring.width, 6.1);
+    assert.deepEqual(ring.lanes.map(lane => [lane.type, lane.direction, lane.width]),
+      [['travel', 1, 3.05], ['travel', 1, 3.05]]);
+    const points = ring.centerline.coordinates;
+    assert.deepEqual(points[0], points.at(-1));
+    const signedArea = points.slice(1).reduce((sum, [x, y], index) =>
+      sum + points[index][0] * y - x * points[index][1], 0);
+    assert(signedArea < 0, 'counterclockwise in the downward-y map coordinates');
+    assert(radial.every(profile => profile.width === 6.1 && profile.pockets.length === 0 &&
+      profile.lanes.every(lane => lane.type === 'travel')));
+    assert(radial.filter(profile => profile.radialConfiguration === 'circumferential').every(profile =>
+      profile.kind === 'minor' && profile.lanes.map(lane => lane.direction).join() === '-1,1'));
+    assert(reader.read(preview.radialPlazas).getArea() > 500);
+    if (seed === '42') {
+      const ground = stages.buildings(await session.buildings()).ground().preview();
+      assert(ground.plazaCandidates.some(plaza => plaza.publicReserve && plaza.use === 'plaza'));
+    }
+  }
+});
+
+test('roundabout reservations remain separate in a multiple-radial city', async () => {
+  const session = await createMapCheckpoints('9375', {
+    ...streetGenerationSettings({ ...defaults, width: 750, height: 600, radials: 4 }, true), designRadialCenters: true,
+  });
+  const city = await session.streets({ designRadialCenters: true });
+  assert.equal(city.radialCenters.length, 4);
+  const disks = city.radialCenters.map(center => polygon(center.outer.map(({ x, y }) => [x, y])));
+  for (const [index, disk] of disks.entries()) {
+    assert(disks.every((other, i) => i === index || intersection(disk, other).getArea() < 0.001));
+    const inner = disk.buffer(-0.05);
+    assert(Object.values(city.roads).flat().every(route =>
+      intersection(line(route.map(({ x, y }) => [x, y])), inner).getLength() < 0.001));
+  }
+  const repeat = await session.streets({ designRadialCenters: true });
+  assert.deepEqual(repeat, city);
+});
+
+test('closely aligned roundabout approaches polygonize without a numerical intersection failure', async () => {
+  const session = await createMapCheckpoints('7309', {
+    ...streetGenerationSettings({ ...defaults, width: 500, height: 500, radials: 2 }, true), designRadialCenters: true,
+  });
+  const city = await session.streets();
+  assert.equal(city.radialCenters.length, 2);
+  assert(city.blocks.length > 0);
+  assert(city.radialCenters.every(center => center.approaches.length >= 2 && center.approaches.length <= 8));
+});

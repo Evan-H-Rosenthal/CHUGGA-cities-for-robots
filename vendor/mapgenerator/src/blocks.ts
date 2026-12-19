@@ -28,11 +28,14 @@ function rings(polygon) {
     };
 }
 
-function overlay(operation, ...shapes) {
+export function precisionOverlay(operation, ...shapes) {
     try {
         return operation(...shapes);
     } catch (error) {
-        if (error.name !== 'TopologyException') throw error;
+        // JSTS 2.1.2 also throws a TypeError from its projective-coordinate
+        // fallback on nearly coincident line segments, before reporting topology.
+        const numericalFailure = error.name === 'TypeError' && error.stack?.includes('safeHCoordinateIntersection');
+        if (error.name !== 'TopologyException' && !numericalFailure) throw error;
         return operation(...shapes.map(shape => jsts.precision.GeometryPrecisionReducer.reduce(shape, precision)));
     }
 }
@@ -40,17 +43,17 @@ function overlay(operation, ...shapes) {
 export function extractBlocks(roads: Vector[][], excluded: Vector[][]) {
     const lines = roads.filter(points => points.length >= 2).map(points => factory.createLineString(points.map(coordinate)));
     const linework = factory.createMultiLineString(lines);
-    const noded = overlay(shape => jsts.operation.union.UnaryUnionOp.union(shape), linework);
+    const noded = precisionOverlay(shape => jsts.operation.union.UnaryUnionOp.union(shape), linework);
     const polygonizer = new (jsts.operation as any).polygonize.Polygonizer();
     if (noded && !noded.isEmpty()) polygonizer.add(noded);
     const faces = polygonizer.getPolygons();
     const masks = excluded.filter(points => new Set(points.map(({ x, y }) => x + ',' + y)).size >= 3)
         .map(points => ring(points).buffer(0));
-    const mask = masks.length ? overlay(shape => jsts.operation.union.UnaryUnionOp.union(shape),
+    const mask = masks.length ? precisionOverlay(shape => jsts.operation.union.UnaryUnionOp.union(shape),
         factory.createGeometryCollection(masks)) : factory.createPolygon();
     return faces.toArray().flatMap(face => {
         const land = mask.isEmpty() || !face.getEnvelopeInternal().intersects(mask.getEnvelopeInternal()) ? face
-            : overlay((shape, exclusion) => shape.difference(exclusion), face, mask);
+            : precisionOverlay((shape, exclusion) => shape.difference(exclusion), face, mask);
         return polygons(land).filter(block => block.getArea() >= minimumBlockArea).map(rings);
     });
 }
