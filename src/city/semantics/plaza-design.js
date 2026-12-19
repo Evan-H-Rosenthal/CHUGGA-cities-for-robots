@@ -197,9 +197,9 @@ function zoneByEdges(shape, frontages, role, width) {
   return cleanArea(intersection(shape, union(edges(shape.getBoundary()).filter((_, i) => selected.has(i)).map(edge => angularBuffer(edge, width)))));
 }
 
-export function analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, buildings, entrances, crossings = [], random }) {
-  const frontages = frontageSites(shape, plaza.streetSidewalk, findBuilding, findCurb, random);
-  const frame = principalFrame(shape);
+export function analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, buildings, entrances, crossings = [], random, architecture }) {
+  const frontages = architecture?.sites ?? frontageSites(shape, plaza.streetSidewalk, findBuilding, findCurb, random);
+  const frame = architecture?.frame ?? principalFrame(shape);
   const area = shape.getArea();
   const walls = frontages.filter(site => site.role === 'wall');
   const street = frontages.filter(site => site.role === 'street');
@@ -234,7 +234,7 @@ export function analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, build
     if (!activityGround.covers(point(at))) return null;
     const active = site.use === 'mixed-use' || site.use === 'commercial';
     const score = (active ? 6 : site.role === 'wall' ? 3 : 1) +
-      (archetype === 'commercial-terrace' && active ? 4 : 0) + Math.min(3, activityGround.getBoundary().distance(point(at))) + random() * 0.35;
+      (archetype === 'commercial-terrace' && active ? 4 : 0) + Math.min(3, activityGround.getBoundary().distance(point(at))) + (architecture ? 0 : random() * 0.35);
     return { ...site, at, score };
   }).filter(Boolean)).sort((a, b) => b.score - a.score);
   const groupCount = Math.min(3, Math.max(1, Math.ceil(area / 200)));

@@ -8,6 +8,7 @@ import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
 import { placePlazaFurniture } from '../src/city/semantics/plaza-furniture.js';
 import { placeDesignedPlazaFurniture } from '../src/city/semantics/designed-plaza-furniture.js';
+import { placeComposedPlazaFurniture } from '../src/city/semantics/composed-plaza-furniture.js';
 import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/city/semantics/index.js';
 import { planExpandedStreets, laneDimensions } from '../src/city/semantics/expanded-streets.js';
 import { createMapCheckpoints, defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
@@ -1159,4 +1160,66 @@ test('closely aligned roundabout approaches polygonize without a numerical inter
   assert.equal(city.radialCenters.length, 2);
   assert(city.blocks.length > 0);
   assert(city.radialCenters.every(center => center.approaches.length >= 2 && center.approaches.length <= 8));
+});
+
+
+test('composed plazas select whole aligned modules and consistently styled fixtures without blocking circulation', () => {
+  const box = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const plaza = { id: 1, use: 'plaza', shape: box(0, 3, 30, 21), streetSidewalk: box(0, 0, 30, 3) };
+  const buildings = [{ shape: box(0, 21, 30, 30), use: 'mixed-use', doors: [
+    { threshold: [6, 21], outward: [0, -1], plazaId: 1, serves: ['commercial'] },
+    { threshold: [24, 21], outward: [0, -1], plazaId: 1, serves: ['commercial'] },
+  ] }];
+  const input = { seed: 'commercial design', plazas: [plaza], plazaSurface: plaza.shape,
+    pedestrian: union([plaza.shape, plaza.streetSidewalk]), buildings, curbs: [line([[0, 0], [30, 0]])], streetFurniture: [] };
+  const { items, designs: [design], stats: [stats] } = placeComposedPlazaFurniture(input);
+  const replay = placeComposedPlazaFurniture(input);
+  assert.deepEqual(design, replay.designs[0]);
+  assert.deepEqual(writeFurniture(items), writeFurniture(replay.items));
+  assert(design.axes.frontages.some(run => run.length >= 29));
+  assert.equal(design.axes.entrance.length, 2);
+  assert(design.composition.alternatives.length <= 4);
+  assert(design.modules.some(module => module.type === 'dining-terrace'));
+  assert(design.modules.length >= 2);
+  assert.equal(stats.itemCount, items.length);
+  assert.equal(stats.moduleCount, design.modules.length);
+  assert.equal(new Set(items.map(item => item.paletteId)).size, 1);
+  assert(design.modules.every(module => module.itemIds.length >= 2 && module.itemIds.every(id =>
+    items.some(item => item.id === id && item.moduleId === module.id))));
+  assert.equal(design.modules.flatMap(module => module.itemIds).length, items.length);
+  assert(items.filter(item => item.kind === 'tree').every(tree => tree.planter.width === design.palette.treeWell.size));
+  const occupied = union(items.map(item => item.occupiedShape));
+  assert(intersection(occupied, reader.read(design.zones.circulation)).getArea() < 1e-5);
+  assert(stats.coverage <= 0.15 && stats.operatingCoverage <= 0.22);
+  const clear = polygons(subtract(input.pedestrian, occupied).buffer(-0.75));
+  for (const at of design.entranceAnchors) {
+    assert(clear.some(component => component.covers(point(at)) && design.portals.some(portal => component.covers(point(portal)))));
+  }
+  for (const item of items) {
+    assert(plaza.shape.covers(item.occupiedShape));
+    assert(items.every(other => other === item || intersection(item.occupiedShape, other.occupiedShape).getArea() < 1e-6));
+  }
+});
+
+
+test('composed plaza experiment replaces compact radial hubs with circular parks and clear plazas', async () => {
+  const settings = streetGenerationSettings({ ...defaults, width: 350, height: 350, radials: 3 }, true);
+  const session = await createMapCheckpoints('7', {
+    ...settings, designRadialCenters: true, repairCircularRings: true,
+  });
+  const city = await session.streets();
+  assert.equal(city.radialCenters.length, 3);
+  assert(city.radialCenters.some(center => center.radius < 27));
+  for (const center of city.radialCenters) {
+    assert(center.parkRadius > 0 && center.radius - center.parkRadius >= 16);
+    const disk = polygon(center.outer.map(({ x, y }) => [x, y]));
+    const interior = disk.buffer(-0.05);
+    assert(center.approaches.length >= 2);
+    assert(Object.values(city.roads).flat().every(route =>
+      intersection(line(route.map(({ x, y }) => [x, y])), interior).getLength() < 0.001));
+  }
+  const preview = createPedestrianStages(city, { metricStreets: true, expandedSettings: {},
+    designedPlazas: true, composedPlazas: true }).preview();
+  assert.equal(preview.layout.configurations.filter(profile => profile.radialConfiguration === 'roundabout').length, 3);
+  assert(reader.read(preview.radialPlazas).getArea() > 0);
 });

@@ -145,8 +145,9 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
     }
     const waterExclusions = [water?.seaPolygon ?? [], water?.riverPolygon ?? []];
     const protectedRoads = [...(water?.allStreamlinesSimple ?? []), ...(water?.riverSecondaryRoad?.length ? [water.riverSecondaryRoad] : [])];
+    const repairCircularRings = !!overrides.repairCircularRings;
     const reservedCenters = overrides.designRadialCenters
-        ? reserveRadialCenters(bases, waterExclusions, protectedRoads, width, height) : null;
+        ? reserveRadialCenters(bases, waterExclusions, protectedRoads, width, height, true, !!overrides.repairCircularRings) : null;
     if (reservedCenters) {
         const fields = field.getBasisFields();
         const reservedByIndex = new Map(reservedCenters.map(plan => [plan.baseIndex, plan]));
@@ -252,7 +253,7 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
         const designRoundabouts = overrides.designRadialCenters ?? !!reservedCenters;
         if (designRoundabouts) {
             report?.({ message: 'Building civic roundabouts and connecting approaches' });
-            const design = planRadialCenters(bases, groups, waterExclusions, width, height, reservedCenters);
+            const design = planRadialCenters(bases, groups, waterExclusions, width, height, reservedCenters, !!overrides.repairCircularRings || repairCircularRings);
             groups = design.groups;
             radialCenters = design.centers;
             bigParks = excludeRoundaboutParks(bigParks, radialCenters);
@@ -272,6 +273,7 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
                 transitionRadius: center.transitionRadius, fieldSize: center.fieldSize, roundabout: center.roundabout,
                 outer: center.outer.map(point), park: center.park.map(point), paths: lines(center.paths),
                 approaches: center.approaches.map(point),
+                ...(center.observedRadius !== undefined && { observedRadius: center.observedRadius }),
             })) }),
             blocks: lines(blocks.map(block => block.shell)), blockHoles: blocks.map(block => lines(block.holes)),
             development: { trimmedEnds },
@@ -316,7 +318,7 @@ export async function generateMap(seed: string, overrides = {}) {
     active = true;
     try {
         const session = await createMapCheckpoints(seed, overrides);
-        await session.streets({ designRadialCenters: (overrides as any).designRadialCenters });
+        await session.streets({ designRadialCenters: (overrides as any).designRadialCenters, repairCircularRings: (overrides as any).repairCircularRings });
         return await session.buildings();
     } finally {
         active = false;

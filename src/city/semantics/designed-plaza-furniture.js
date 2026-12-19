@@ -40,7 +40,7 @@ function rowCandidates(sites, preferStreet = true) {
   ) - (a.length + (preferStreet && a[0].role === 'street' ? 2 : 0)))[0] ?? [];
 }
 
-function occupiedFootprint(item, site) {
+export function occupiedFootprint(item, site) {
   const { kind, center, shape } = item;
   const { tangent, inward } = site;
   if (kind === 'tableSet') {

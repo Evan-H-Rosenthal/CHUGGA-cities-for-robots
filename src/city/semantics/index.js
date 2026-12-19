@@ -16,6 +16,7 @@ import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
 import { placeStreetFurniture, writeFurniture } from './furniture.js';
 import { placePlazaFurniture } from './plaza-furniture.js';
 import { placeDesignedPlazaFurniture } from './designed-plaza-furniture.js';
+import { placeComposedPlazaFurniture } from './composed-plaza-furniture.js';
 import { planIntersectionTraffic } from './intersection-traffic.js';
 import { neighborhoodOneWays } from './one-way.js';
 import { normalizeRadialStreets } from './radial-streets.js';
@@ -107,7 +108,7 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false } = {}) {
+export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false } = {}) {
   metricStreets ||= expandedSettings !== null;
   const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
   const bounds = polygon([[0, 0], [city.width, 0], [city.width, city.height], [0, city.height]]);
@@ -469,7 +470,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
             report({ message: 'Placing street furniture', furniture: writeFurniture(streetFurniture.slice(-(streetFurniture.length % 100))) });
           }
           report?.({ message: designedPlazas ? 'Designing plaza zones and furniture' : 'Furnishing plazas' });
-          const furnish = designedPlazas ? placeDesignedPlazaFurniture : placePlazaFurniture;
+          const furnish = composedPlazas ? placeComposedPlazaFurniture : designedPlazas ? placeDesignedPlazaFurniture : placePlazaFurniture;
           plazaFurniture = furnish({
             seed: city.seed, plazas: plazaCandidates, plazaSurface: surfaces.plaza, pedestrian,
             buildings: buildingPlans, curbs, streetFurniture, crossings,

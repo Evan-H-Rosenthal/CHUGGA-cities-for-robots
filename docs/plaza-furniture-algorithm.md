@@ -1,6 +1,6 @@
 # Procedural plaza furniture algorithm
 
-This is a technical description of the current **Designed Plazas** experiment in the procedural city generator. It is intended to be shared with another designer, developer, or AI as a starting point for brainstorming improvements. All coordinates and fixture dimensions are in meters. Generation is deterministic for a given city seed and set of settings.
+This is a technical description of the earlier individual-placement checkpoint of **Designed Plazas** in the procedural city generator. The current experiment uses the composed planner described below. It is intended to be shared with another designer, developer, or AI as a starting point for brainstorming improvements. All coordinates and fixture dimensions are in meters. Generation is deterministic for a given city seed and set of settings.
 
 ## Objective and assumptions
 
@@ -182,3 +182,16 @@ Useful directions to discuss include:
 - `src/city/semantics/plazas.js` — initial plaza identification and final waiting-point diagnostics.
 - `src/city/semantics/index.js` — ordered semantic generation stages and integration.
 - `src/city/semantics/clearance.js` and `robot.js` — final navigation analysis and robot dimensions.
+
+
+## Composed plaza planner
+
+Select **ProbableTrain MapGenerator � Designed Plazas** for the new planner. The individual-placement checkpoint is also available in the dropdown. Both use the staged generation interface.
+
+The new planner first joins adjacent boundary pieces into continuous street and facade frontages, derives architectural and entrance axes, and retains the existing functional zones and reserved circulation routes. A seeded palette determines the tree well shape and size, table shape, material and fixture colors for the entire plaza. Canopy diameter is the only randomized dimension within a formal tree row.
+
+The module catalogue defines tree rows, dining terraces, seating islands, amenity stations, paired entrance frameworks and occasional landmark ensembles in meters. Each module has fixed internal relationships and several smaller coherent variants. A module is eligible only if every fixture, occupied-use envelope and service space fits and the existing clearance components remain connected. Modules are tested as groups, including conflicts with previous modules, entrances, crossings and street furniture. Only complete groups are published.
+
+Each archetype evaluates up to four alternative module programs. Commercial terraces prioritize dining and coordinated landscape; forecourts prioritize landscape and framed entrances; public squares prioritize landscape, seating and open space. Scores consider the fulfillment of these functions, site suitability, architectural alignment, compatible module axes, circulation retention, contiguous open space and completion of the proposed arrangement. Space and clearance are rewarded up to sufficient retained levels, avoiding a bias toward empty plazas. There are hard upper bounds of 15% physical footprint and 22% occupied-use coverage. Counts emerge from the chosen program. If no complete module fits, the plaza stays open.
+
+At step five the optional overlays show continuous frontages, dominant and entrance axes, module boundaries, and each palette and composition score. The exported geometry retains individual module membership, all evaluated program scores, the selected palette and occupied-use geometry. These are available for inspecting and comparing arrangements.

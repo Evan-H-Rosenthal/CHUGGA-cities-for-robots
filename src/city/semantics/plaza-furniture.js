@@ -57,15 +57,15 @@ function activitySites(shape, core, frontages, area, random) {
     .map(center => ({ at: center, tangent, inward, role: 'activity' })));
 }
 
-export function plazaFurnitureFootprint(kind, site, profile, random) {
+export function plazaFurnitureFootprint(kind, site, profile, random, palette) {
   let { length, width, round } = streetFurnitureStyles[kind] ?? {};
   let canopyDiameter, planter, parts;
   if (kind === 'tree') {
-    const size = profile === 'neighborhood' ? 1.25 + random() * 0.35 : 1.5 + random() * 0.7;
+    const size = palette?.treeWell.size ?? (profile === 'neighborhood' ? 1.25 + random() * 0.35 : 1.5 + random() * 0.7);
     length = width = size;
-    round = random() < 0.4;
+    round = palette ? palette.treeWell.shape === 'round' : random() < 0.4;
     planter = { type: size >= 1.75 ? 'raised-planter' : 'planting-well', shape: round ? 'round' : 'square', width: size, length: size };
-    canopyDiameter = 3.5 + random() * 1.6;
+    canopyDiameter = palette ? palette.canopyDiameter + (random() - 0.5) * 0.55 : 3.5 + random() * 1.6;
   } else if (kind === 'tableSet') {
     length = 2.14;
     width = profile === 'neighborhood' ? 0.95 : 2.14;
@@ -94,7 +94,7 @@ export function plazaFurnitureFootprint(kind, site, profile, random) {
   let service;
   let reservation = shape.buffer(0.15);
   if (kind === 'tableSet') {
-    const table = point(center).buffer(0.475);
+    const table = palette?.tableShape === 'square' ? rect(center, 0.95, 0.95) : point(center).buffer(0.475);
     const directions = [tangent, tangent.map(value => -value), ...(profile === 'neighborhood' ? [] : [inward, inward.map(value => -value)])];
     const seats = directions.map(direction => {
       const chairCenter = offset(center, direction, 0.82);
@@ -114,6 +114,7 @@ export function plazaFurnitureFootprint(kind, site, profile, random) {
     ...(service && { facing: inward, accessArea: write(service), service }),
     ...(canopyDiameter && { canopyDiameter, planter }),
     ...(parts && { parts, chairCount: parts.length - 1 }),
+    ...(palette && { paletteId: palette.id, fixtureStyle: palette.styles[kind] ?? palette.styles.default }),
   };
 }
 

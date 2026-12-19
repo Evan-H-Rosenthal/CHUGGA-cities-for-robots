@@ -48,17 +48,19 @@ function protectedGround(exclusions, protectedRoads) {
 
 // Plan sites before integrating primary roads, while the radial fields can still be moved.
 // A field that cannot fit a dry roundabout is omitted instead of producing a raw radial hub.
-export function reserveRadialCenters(bases, exclusions, protectedRoads, width, height, relocate = true) {
+export function reserveRadialCenters(bases, exclusions, protectedRoads, width, height, relocate = true, repairSmallRings = false) {
     const obstacles = protectedGround(exclusions, protectedRoads);
     const plans = [];
     bases.forEach((base, baseIndex) => {
         if (base.type !== 'radial') return;
         const original = vector(base.center);
-        const preferred = Math.max(32, Math.min(58, base.size * 0.44));
-        const radii = [...new Set([preferred, preferred - 5, preferred - 10, preferred - 15, 27]
-            .filter(radius => radius >= 27))];
+        const minimumRadius = repairSmallRings ? 22 : 27;
+        const preferred = Math.max(repairSmallRings ? 22 : 32, Math.min(58, base.size * 0.44));
+        const radii = [...new Set([preferred, preferred - 5, preferred - 10, preferred - 15, 27, minimumRadius]
+            .filter(radius => radius >= minimumRadius && radius <= preferred))].sort((a, b) => b - a);
+        const transition = radius => repairSmallRings ? Math.min(transitionWidth, Math.max(8, radius * 0.32)) : transitionWidth;
         const fits = (center, radius) => {
-            const margin = radius + transitionWidth + 7;
+            const margin = radius + transition(radius) + 7;
             if (center.x - margin < 0 || center.y - margin < 0 || center.x + margin > width || center.y + margin > height) return false;
             const probe = factory.createPoint(coordinate(center));
             return obstacles.every(shape => !shape.isWithinDistance(probe, margin));
@@ -82,11 +84,104 @@ export function reserveRadialCenters(bases, exclusions, protectedRoads, width, h
             }
         }
         if (!best) return;
-        const plan = { baseIndex, center: best.center, radius: best.radius, transitionRadius: best.radius + transitionWidth,
+        const plan = { baseIndex, center: best.center, radius: best.radius, transitionRadius: best.radius + transition(best.radius),
             fieldSize: base.size };
         plans.push(plan);
         obstacles.push(polygon(circle(plan.center, plan.transitionRadius)));
     });
+    return plans;
+}
+
+// Circumcenters recover rings even when the upstream graph split them across
+// several differently classified streamlines. Angular support must come from the
+// actual road segments, rather than the tensor field's theoretical geometry.
+function circumcircle(a, b, c) {
+    const u = b.clone().sub(a), v = c.clone().sub(a);
+    const determinant = 2 * (u.x * v.y - u.y * v.x);
+    if (Math.abs(determinant) < 0.01) return null;
+    const uu = u.x * u.x + u.y * u.y, vv = v.x * v.x + v.y * v.y;
+    const center = new Vector(a.x + (uu * v.y - vv * u.y) / determinant,
+        a.y + (u.x * vv - v.x * uu) / determinant);
+    const radius = Math.sqrt(center.distanceToSquared(a));
+    return { center, radius };
+}
+
+function circularSupport(candidate, segments) {
+    const bins = 48;
+    const coverage = new Set();
+    const { center, radius } = candidate;
+    const tolerance = Math.max(0.6, radius * 0.055);
+    for (const [a, b] of segments) {
+        if (Math.abs(Math.sqrt(a.distanceToSquared(center)) - radius) > tolerance ||
+            Math.abs(Math.sqrt(b.distanceToSquared(center)) - radius) > tolerance) continue;
+        const start = angleAt(center, a), gap = signedGap(angleAt(center, b), start);
+        // Very long chords are not evidence of an arc.
+        if (Math.abs(gap) > Math.PI / 3) continue;
+        const count = Math.max(1, Math.ceil(Math.abs(gap) / tau * bins * 2));
+        for (let i = 0; i <= count; i++) coverage.add(Math.floor(normAngle(start + gap * i / count) / tau * bins) % bins);
+    }
+    return coverage.size;
+}
+
+export function findCircularRings(bases, roads) {
+    const radials = bases.filter(base => base.type === 'radial');
+    if (!radials.length) return [];
+    const routes = roads.slice(0, 3).flat().filter(route => route.length >= 2);
+    const segments = routes.flatMap(route => route.slice(1).map((at, i) => [route[i], at]));
+    const candidates = [];
+    const add = candidate => {
+        if (!candidate || candidate.radius < 1 || !Number.isFinite(candidate.radius)) return;
+        if (!radials.some(base => candidate.center.distanceToSquared(vector(base.center)) <= (base.size * 0.72) ** 2 &&
+            candidate.radius <= base.size * 1.1)) return;
+        if (candidates.some(previous => previous.center.distanceToSquared(candidate.center) < Math.max(1, candidate.radius * 0.045) ** 2 &&
+            Math.abs(previous.radius - candidate.radius) < Math.max(0.8, candidate.radius * 0.045))) return;
+        candidates.push(candidate);
+    };
+    for (const route of routes) {
+        for (let i = 1; i + 1 < route.length; i++) add(circumcircle(route[i - 1], route[i], route[i + 1]));
+    }
+    // Include fragmented arcs with too few samples to fit a circumcircle.
+    for (const base of radials) {
+        const center = vector(base.center);
+        for (const [a, b] of segments) {
+            const radius = Math.sqrt(a.distanceToSquared(center));
+            if (Math.abs(radius - Math.sqrt(b.distanceToSquared(center))) <= Math.max(0.5, radius * 0.035)) add({ center, radius });
+        }
+    }
+    const observed = candidates.map(candidate => ({ ...candidate, support: circularSupport(candidate, segments) }))
+        .filter(candidate => candidate.support >= 44)
+        .sort((a, b) => b.support - a.support || a.radius - b.radius);
+    const rings = [];
+    for (const candidate of observed) {
+        if (rings.some(ring => ring.center.distanceToSquared(candidate.center) < Math.max(3, candidate.radius * 0.09) ** 2 &&
+            Math.abs(ring.radius - candidate.radius) < Math.max(1, candidate.radius * 0.09))) continue;
+        rings.push(candidate);
+    }
+    return rings;
+}
+
+function supplementCircularCenters(bases, roads, exclusions, width, height, reserved) {
+    const obstacles = protectedGround(exclusions, roads.slice(3).flat());
+    const plans = [...reserved];
+    // Process the innermost observed ring of a distinct hub first. Concentric
+    // neighborhood streets belong to the same hub, so only one civic center is formed.
+    const rings = findCircularRings(bases, roads).sort((a, b) => a.radius - b.radius);
+    for (const observed of rings) {
+        const { center } = observed;
+        if (plans.some(plan => center.distanceToSquared(plan.center) <=
+            Math.max(5, Math.min(plan.radius, observed.radius) * 0.75) ** 2)) continue;
+        // Below this physical radius a park, usable plaza and two travel lanes
+        // cannot share a disk. Expand a tiny loop to the smallest feasible layout.
+        const preferred = Math.max(22, observed.radius);
+        const radius = preferred;
+        const transitionRadius = radius + Math.min(14, Math.max(8, radius * 0.32));
+        const margin = transitionRadius + 5;
+        if (center.x < margin || center.y < margin || center.x > width - margin || center.y > height - margin) continue;
+        const probe = factory.createPoint(coordinate(center));
+        if (obstacles.some(obstacle => obstacle.isWithinDistance(probe, margin)) ||
+            plans.some(plan => center.distanceToSquared(plan.center) <= (transitionRadius + plan.transitionRadius + 3) ** 2)) continue;
+        plans.push({ center, radius, transitionRadius, fieldSize: Math.max(radius * 2, observed.radius), observedRadius: observed.radius });
+    }
     return plans;
 }
 
@@ -193,9 +288,10 @@ function addFallbackApproaches(clusters, groups, plan, obstacles) {
     }
 }
 
-export function planRadialCenters(bases, roads, exclusions, width, height, reserved = null) {
+export function planRadialCenters(bases, roads, exclusions, width, height, reserved = null, repairSmallRings = false) {
     const obstacles = protectedGround(exclusions, roads.slice(3).flat());
-    const plans = reserved ?? reserveRadialCenters(bases, exclusions, roads.slice(3).flat(), width, height, false);
+    const initial = reserved ?? reserveRadialCenters(bases, exclusions, roads.slice(3).flat(), width, height, false, repairSmallRings);
+    const plans = repairSmallRings ? supplementCircularCenters(bases, roads, exclusions, width, height, initial) : initial;
     const centers = [];
     let groups = roads;
     for (const plan of plans) {
@@ -222,7 +318,8 @@ export function planRadialCenters(bases, roads, exclusions, width, height, reser
         const paths = [angle, angle + Math.PI / 2].map(bearing => [-1, 1].map(sign =>
             atAngle(center, sign * (parkRadius + 4), bearing)));
         centers.push({ center, radius, transitionRadius, fieldSize, parkRadius, outer: ring, park, paths,
-            approaches: bearings.map(bearing => atAngle(center, radius, bearing)), roundabout: true });
+            approaches: bearings.map(bearing => atAngle(center, radius, bearing)), roundabout: true,
+            ...(plan.observedRadius !== undefined && { observedRadius: plan.observedRadius }) });
         obstacles.push(polygon(circle(center, transitionRadius)));
     }
     return { groups, centers };

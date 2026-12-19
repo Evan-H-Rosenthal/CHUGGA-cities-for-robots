@@ -20,7 +20,7 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false }) {
   const [fields, setFields] = useState([]);
   const [draft, setDraft] = useState(null);
   const [streetSettings, setStreetSettings] = useState(expandedDefaults);
@@ -108,7 +108,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -233,6 +233,11 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
           {overlayControl(['plazaArchetypes', 'Plaza archetypes'], completed >= 5)}
           {overlayControl(['plazaZones', 'Plaza functional zones'], completed >= 5)}
           {overlayControl(['plazaCirculation', 'Reserved plaza circulation'], completed >= 5)}
+          {composedPlazas && <>
+            {overlayControl(['plazaAxes', 'Plaza architectural axes'], completed >= 5)}
+            {overlayControl(['plazaModules', 'Furniture modules'], completed >= 5)}
+            {overlayControl(['plazaComposition', 'Plaza palettes and composition scores'], completed >= 5)}
+          </>}
         </>}
       </fieldset>
     </div>

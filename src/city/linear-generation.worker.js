@@ -38,18 +38,18 @@ self.onmessage = async ({ data }) => {
     let result;
     if (stage === 1) {
       report({ message: 'Creating tensor fields and water' });
-      session = await engine.createMapCheckpoints(data.seed, { ...data.settings, designRadialCenters: !!data.designedPlazas }, report);
+      session = await engine.createMapCheckpoints(data.seed, { ...data.settings, designRadialCenters: !!data.designedPlazas, repairCircularRings: !!data.composedPlazas }, report);
       result = { city: session.terrain };
     } else if (stage === 2) {
       const local = { ...pick(data.settings, ['minorSpacing', 'minorTest', 'minorLookahead', 'collideEarly', 'smallParks']),
-        designRadialCenters: !!data.designedPlazas };
+        designRadialCenters: !!data.designedPlazas, repairCircularRings: !!data.composedPlazas };
       const key = JSON.stringify(local);
       if (!streetCity || key !== streetSourceKey) {
         streetCity = await session.streets(local, report);
         streetSourceKey = key;
       } else report({ message: 'Reusing the generated street graph', roads: streetCity.roads });
       report({ message: 'Assigning lane configurations and road widths' });
-      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas });
+      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas });
       result = { city: streetCity, streets: streets.preview() };
     } else if (stage === 3) {
       buildingCity = await session.buildings(pick(data.settings, ['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']), report);

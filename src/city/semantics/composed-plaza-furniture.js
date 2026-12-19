@@ -1,0 +1,242 @@
+import { seededRandom } from '../../streets/geometry.js';
+import { angularBuffer, cleanArea, intersection, line, point, polygons, spatialIndex, subtract, union, write, xy } from './geometry.js';
+import { furnitureRectangle } from './furniture.js';
+import { occupiedFootprint } from './designed-plaza-furniture.js';
+import { plazaFurnitureFootprint, retainRoutes } from './plaza-furniture.js';
+import { analyzePlaza, describePlazaDesign } from './plaza-design.js';
+import { architecturalFrontages, architecturalAxes } from './plaza-architecture.js';
+import { compositionPrograms, moduleProposals, programSuitability, selectPalette } from './plaza-modules.js';
+import { robotDefaults } from './robot.js';
+
+const robotRadius = Math.hypot(robotDefaults.width, robotDefaults.length) / 2 + robotDefaults.margin;
+const offset = (at, vector, distance) => at.map((value, axis) => value + vector[axis] * distance);
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const alignment = (a, b) => Math.max(Math.abs(dot(a, b)), Math.abs(a[0] * b[1] - a[1] * b[0]));
+const areaOf = parts => parts.reduce((total, part) => total + part.getArea(), 0);
+const clearanceArea = clearance => clearance.reduce((sum, layer) => sum + areaOf(layer.components), 0);
+const clamp = value => Math.max(0, Math.min(1, value));
+
+function occupiedItem(spec, palette, profile, random) {
+  const { kind, site } = spec;
+  const item = plazaFurnitureFootprint(kind, { ...site, at: site.center, role: 'activity' }, profile, random, palette);
+  const occupiedShape = cleanArea(occupiedFootprint(item, site));
+  // The parked bikes project beyond the rack. Leave a full access strip beyond them.
+  const access = kind === 'bikeRack'
+    ? furnitureRectangle(offset(site.center, site.inward, 1.565), site.tangent, site.inward, item.length, 1.2)
+    : item.service;
+  const reservation = cleanArea(union([item.reservation, occupiedShape.buffer(0.12), ...(access ? [access] : [])]));
+  const { service, ...record } = item;
+  return { ...record, occupiedShape, reservation, placement: site.role, ...(access && { accessArea: write(access) }) };
+}
+
+function completeModule(proposal, context, seed) {
+  const { shape, walk, protectedSpace, circulation, findProtected, adjacentStreet, earlier, palette, profile, clearance } = context;
+  const items = [];
+  for (const [i, spec] of proposal.sites.entries()) {
+    if (!shape.covers(point(spec.site.center))) return null;
+    const random = seededRandom(seed + ':fixture:' + i);
+    const item = occupiedItem(spec, palette, profile, random);
+    if (!shape.covers(item.reservation) || !walk.covers(item.reservation)) return null;
+    if (item.occupiedShape.intersects(protectedSpace) || item.reservation.intersects(circulation)) return null;
+    if (findProtected(item.reservation).some(obstacle => obstacle.intersects(item.reservation))) return null;
+    if ([...items, ...earlier].some(other => other.reservation.intersects(item.reservation))) return null;
+    if (item.kind === 'trashBin' && [...adjacentStreet, ...earlier, ...items].some(other =>
+      other.kind === 'trashBin' && distance(item.center, other.center) < 13)) return null;
+    items.push(item);
+  }
+  if (items.length < 2) return null;
+  const occupied = cleanArea(union(items.map(item => item.occupiedShape)));
+  const reservation = cleanArea(union(items.map(item => item.reservation)));
+  // A module boundary reserves the arrangement's internal spacing as a unit.
+  // Curved rows use a narrow connecting strip, since their convex hull would cover the park.
+  const treeCenters = items.filter(item => item.kind === 'tree').map(item => item.center);
+  const boundary = proposal.curved && treeCenters.length >= 2 ?
+    cleanArea(union([reservation, line(treeCenters).buffer(0.42)])) : reservation.convexHull();
+  if (!shape.covers(boundary)) return null;
+  const physicalArea = items.reduce((sum, item) => sum + item.shape.getArea(), 0);
+  if (physicalArea > shape.getArea() * 0.15 || occupied.getArea() > shape.getArea() * 0.22) return null;
+  if (!retainRoutes(clearance, occupied)) return null;
+  return { type: proposal.type, variant: proposal.variant, items, occupied, reservation, boundary, physicalArea,
+    operatingArea: occupied.getArea(), axis: proposal.axis, alignment: proposal.alignment,
+    suitability: clamp(proposal.suitability), rank: proposal.rank };
+}
+
+function moduleLibrary(type, context, architecture, design, options, seed) {
+  const proposals = moduleProposals(type, architecture, design, context.palette, options);
+  const variants = new Map();
+  for (const proposal of proposals) {
+    if (!variants.has(proposal.variant)) variants.set(proposal.variant, []);
+    variants.get(proposal.variant).push(proposal);
+  }
+  const candidates = [];
+  // Retain a bounded catalogue of complete variants so later compositions can
+  // choose a smaller arrangement when the larger one conflicts with another module.
+  for (const [variant, choices] of variants) {
+    let accepted = 0;
+    for (const [index, proposal] of choices.slice(0, 9).entries()) {
+      const module = completeModule(proposal, context, seed + ':' + type + ':' + variant + ':' + index);
+      if (!module) continue;
+      candidates.push(module);
+      if (++accepted >= (options.circular && type === 'tree-row' ? 4 : 2)) break;
+    }
+    if (candidates.length >= 10) break;
+  }
+  return candidates;
+}
+
+function usableOpenSpace(shape, modules) {
+  const remaining = cleanArea(subtract(shape, union(modules.map(module => module.boundary))));
+  const core = polygons(remaining.buffer(-0.75));
+  return { remaining, core, largest: Math.max(0, ...core.map(part => part.getArea())) };
+}
+
+function functionalProgram(design, modules) {
+  const types = new Set(modules.map(module => module.type));
+  const landscape = types.has('tree-row') || types.has('seating-island');
+  const dining = types.has('dining-terrace');
+  const amenity = types.has('amenity-station');
+  const framing = types.has('entrance-framing');
+  const focal = landscape || types.has('landmark-ensemble');
+  switch (design.archetype) {
+    case 'commercial-terrace': return 0.65 * dining + 0.20 * landscape + 0.15 * (amenity || framing);
+    case 'office-forecourt': return 0.55 * focal + 0.30 * framing + 0.15 * amenity;
+    case 'public-square': return 0.55 * focal + 0.30 * types.has('seating-island') + 0.15 * (amenity || dining || framing);
+    case 'residential-courtyard': return 0.65 * (types.has('seating-island') || types.has('tree-row')) + 0.35 * (amenity || framing);
+    case 'pedestrian-thoroughfare': return 0.65 * (types.has('tree-row') || framing) + 0.35 * amenity;
+    default: return types.size ? 1 : 0;
+  }
+}
+
+function scoreComposition(shape, design, architecture, program, modules, clearance, originalClearance, baseOpen) {
+  if (!modules.length) return { total: 0, functional: 0, alignment: 0, coherence: 0, circulation: 1, openSpace: 1, completeness: 0 };
+  const siteFit = modules.reduce((sum, module) => sum +
+    (programSuitability(design.archetype, module.type) + module.suitability) / 2, 0) / modules.length;
+  const functional = 0.65 * functionalProgram(design, modules) + 0.35 * siteFit;
+  const axisAlignment = modules.reduce((sum, module) => sum + Math.max(module.alignment * 0.85, alignment(module.axis, architecture.frame.tangent)), 0) / modules.length;
+  // Compatible axes and deliberate module separation are evaluated for the whole plaza.
+  const pairs = modules.flatMap((module, i) => modules.slice(i + 1).map(other => alignment(module.axis, other.axis)));
+  const coherence = pairs.length ? pairs.reduce((sum, value) => sum + value, 0) / pairs.length : 1;
+  const open = usableOpenSpace(shape, modules);
+  const openSpace = clamp(open.largest / Math.max(baseOpen.largest, 0.1));
+  const circulation = clamp(clearanceArea(clearance) / Math.max(clearanceArea(originalClearance), 0.1));
+  const completeness = modules.length / program.length;
+  const total = 100 * (0.32 * functional + 0.12 * axisAlignment + 0.12 * coherence +
+    0.18 * clamp(openSpace / 0.78) + 0.16 * clamp(circulation / 0.86) + 0.10 * completeness);
+  return { total, functional, siteFit, alignment: axisAlignment, coherence, circulation, openSpace, completeness };
+}
+
+function assemble(program, context, library, preference) {
+  const modules = [];
+  let clearance = context.clearance;
+  let physicalArea = context.existingArea, operatingArea = context.existingArea;
+  const area = context.shape.getArea();
+  for (const type of program) {
+    const candidates = library(type);
+    // Alternate compositions search the same coherent modules in different orders.
+    // The preference is over complete arrangements, never the poses of single fixtures.
+    const ranked = [...candidates].sort((a, b) => b.rank - a.rank || b.suitability - a.suitability);
+    const shift = preference % Math.max(1, ranked.length);
+    const ordered = preference ? [...ranked.slice(shift), ...ranked.slice(0, shift)] : ranked;
+    for (const module of ordered) {
+      if (physicalArea + module.physicalArea > area * 0.15 || operatingArea + module.operatingArea > area * 0.22) continue;
+      if (modules.some(other => other.boundary.intersects(module.boundary) || other.reservation.intersects(module.reservation))) continue;
+      if (module.items.some(item => item.kind === 'trashBin' && modules.some(other => other.items.some(member =>
+        member.kind === 'trashBin' && distance(item.center, member.center) < 13)))) continue;
+      const next = retainRoutes(clearance, module.occupied);
+      if (!next) continue;
+      // Commit all members and clearance changes together.
+      modules.push(module);
+      clearance = next;
+      physicalArea += module.physicalArea;
+      operatingArea += module.operatingArea;
+      break;
+    }
+  }
+  return { program, modules, clearance, physicalArea, operatingArea };
+}
+
+export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedestrian, buildings, curbs, streetFurniture,
+  crossings = [], entrances = [], bridges = [], progress }) {
+  const findBuilding = spatialIndex(buildings, building => building.shape);
+  const findCurb = spatialIndex(curbs);
+  const findPlaza = spatialIndex(polygons(plazaSurface));
+  const findWalk = spatialIndex(polygons(pedestrian));
+  const findStreet = spatialIndex(streetFurniture, item => item.shape);
+  const findCrossings = spatialIndex(crossings, crossing => crossing.strip);
+  const findProtected = spatialIndex([
+    ...buildings.flatMap(({ doors }) => doors.map(({ threshold, outward }) =>
+      angularBuffer(line([threshold, offset(threshold, outward, 3.2)]), 0.85))),
+    ...crossings.map(({ strip }) => strip.buffer(1.1)),
+    ...entrances.map(({ transition }) => transition.buffer(0.7)),
+    ...bridges.map(({ shape }) => shape.buffer(0.6)),
+    ...streetFurniture.flatMap(item => [item.shape, item.bypass, item.curbLane].filter(Boolean)),
+  ]);
+  const items = [], stats = [], designs = [];
+  for (const plaza of plazas.filter(space => space.use === 'plaza')) {
+    const random = seededRandom(seed + ':composed-plaza:' + plaza.id);
+    const shape = cleanArea(intersection(plaza.shape, union(findPlaza(plaza.shape))));
+    const area = shape.getArea();
+    if (area < 1) continue;
+    const neighborhood = shape.buffer(4);
+    const earlier = items.filter(item => item.reservation.getEnvelopeInternal().intersects(neighborhood.getEnvelopeInternal()));
+    const adjacentStreet = findStreet(neighborhood, 13);
+    const existing = union([...adjacentStreet.map(item => item.shape), ...earlier.map(item => item.occupiedShape)]);
+    const walk = cleanArea(subtract(intersection(neighborhood, union(findWalk(neighborhood))), existing));
+    const adjacentBuildings = findBuilding(neighborhood, 4);
+    const architecture = architecturalFrontages(shape, plaza, findBuilding, findCurb);
+    const design = analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, buildings: adjacentBuildings,
+      entrances, crossings: findCrossings(neighborhood, 4), random, architecture });
+    const compact = ['residential-courtyard', 'pocket-plaza', 'pedestrian-thoroughfare'].includes(design.archetype);
+    const palette = selectPalette(design.archetype, random);
+    const profile = compact ? 'neighborhood' : design.archetype === 'public-square' ? 'public' : 'mixed';
+    const clearance = [0.75, robotRadius].map(radius => ({ radius, components: polygons(walk.buffer(-radius)) }));
+    const options = { circular: !!plaza.publicReserve,
+      kiosk: area >= 180 && ['public-square', 'commercial-terrace'].includes(design.archetype) && random() < 0.28,
+      landmark: area >= 280 && ['public-square', 'office-forecourt'].includes(design.archetype) && random() < 0.09
+        ? (random() < 0.5 ? 'fountain' : 'sculpture') : null };
+    const context = { shape, walk, protectedSpace: union([design.zones.circulation, design.zones.openSpace]),
+      circulation: design.zones.circulation, earlier, adjacentStreet, findProtected, palette, profile, clearance,
+      existingArea: intersection(shape, existing).getArea() };
+    const libraries = new Map();
+    const library = type => {
+      if (!libraries.has(type)) libraries.set(type, moduleLibrary(type, context, architecture, design, options, seed + ':' + plaza.id));
+      return libraries.get(type);
+    };
+    const openGround = cleanArea(intersection(shape, walk));
+    const baseOpen = usableOpenSpace(openGround, []);
+    const alternatives = compositionPrograms(design, options).map((program, index) => {
+      const composition = assemble(program, context, library, index);
+      return { ...composition, index, score: scoreComposition(openGround, design, architecture, program, composition.modules,
+        composition.clearance, clearance, baseOpen) };
+    });
+    const selected = [...alternatives].sort((a, b) => b.score.total - a.score.total || a.index - b.index)[0];
+    const records = [];
+    for (const [i, module] of selected.modules.entries()) {
+      const moduleId = plaza.id + '-module-' + (i + 1);
+      const itemIds = [];
+      for (const item of module.items) {
+        const placed = { ...item, id: streetFurniture.length + items.length + 1, context: 'plaza',
+          plazaId: plaza.id, archetype: design.archetype, group: moduleId, moduleId, moduleType: module.type };
+        items.push(placed);
+        itemIds.push(placed.id);
+      }
+      records.push({ id: moduleId, type: module.type, variant: module.variant, axis: module.axis, itemIds,
+        geometry: write(module.boundary), occupiedGeometry: write(module.occupied),
+        labelAt: xy(module.boundary.getInteriorPoint().getCoordinate()) });
+      // Publish complete modules together, so the staged preview never shows a half installation.
+      progress?.(items.slice(-module.items.length));
+    }
+    const composition = { selected: selected.index, score: selected.score, program: selected.program,
+      alternatives: alternatives.map(candidate => ({ index: candidate.index, program: candidate.program,
+        moduleTypes: candidate.modules.map(module => module.type), score: candidate.score })) };
+    designs.push({ ...describePlazaDesign(plaza, design), palette, axes: architecturalAxes(shape, architecture, design, adjacentBuildings, plaza),
+      modules: records, composition });
+    stats.push({ plazaId: plaza.id, profile: design.archetype, archetype: design.archetype, area,
+      occupiedArea: selected.physicalArea, operatingArea: selected.operatingArea,
+      coverage: selected.physicalArea / area, operatingCoverage: selected.operatingArea / area,
+      itemCount: records.reduce((sum, module) => sum + module.itemIds.length, 0), moduleCount: records.length,
+      palette: palette.name, compositionScore: selected.score.total });
+  }
+  return { items, stats, designs };
+}

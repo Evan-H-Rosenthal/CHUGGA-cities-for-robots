@@ -50,8 +50,10 @@ export function StreetFurniture({ items, highlight }) {
   const paths = useMemo(() => {
     const footprints = {};
     let canopies = '';
-    for (const { kind, geometry, center: [x, y], canopyDiameter } of items) {
-      footprints[kind] = (footprints[kind] ?? '') + geometryPath(geometry);
+    for (const { kind, geometry, center: [x, y], canopyDiameter, fixtureStyle } of items) {
+      const key = kind + ':' + (fixtureStyle?.color ?? '');
+      footprints[key] ??= { kind, color: fixtureStyle?.color, d: '' };
+      footprints[key].d += geometryPath(geometry);
       if (canopyDiameter) {
         const radius = canopyDiameter / 2;
         canopies += `M${x - radius} ${y}a${radius} ${radius} 0 1 0 ${canopyDiameter} 0a${radius} ${radius} 0 1 0 ${-canopyDiameter} 0Z`;
@@ -62,9 +64,9 @@ export function StreetFurniture({ items, highlight }) {
   const opacity = kind => highlight && highlight !== kind ? 0.22 : undefined;
   return <g className="mg-street-furniture">
     <g opacity={opacity('tree')}><path className="mg-tree-canopy" d={paths.canopies} /></g>
-    {Object.entries(paths.footprints).map(([kind, d]) =>
-      <g key={kind} opacity={opacity(kind)}>
-        <Footprint className={'mg-furniture-' + kind} d={d}><title>{furnitureLabels[kind]}</title></Footprint>
+    {Object.entries(paths.footprints).map(([key, { kind, color, d }]) =>
+      <g key={key} opacity={opacity(kind)}>
+        <Footprint className={'mg-furniture-' + kind} d={d} style={color ? { '--fixture': color } : undefined}><title>{furnitureLabels[kind]}</title></Footprint>
       </g>)}
 
   </g>;
@@ -120,6 +122,7 @@ export function StreetFurnitureLegend({ items, highlight, onHighlight, plazaStat
     {plazaArea > 0 && <div className="agent-metrics">
       <span>{plazaStats.filter(plaza => plaza.itemCount).length}/{plazaStats.length} furnished plazas</span>
       <span>{items.filter(item => item.context === 'plaza').length} plaza furniture items</span>
+      {plazaStats.some(plaza => plaza.moduleCount !== undefined) && <span>{plazaStats.reduce((total, plaza) => total + (plaza.moduleCount ?? 0), 0)} complete furniture modules</span>}
       <span>{(100 * occupiedArea / plazaArea).toFixed(1)}% plaza footprint coverage</span>
       {plazaStats.some(plaza => plaza.operatingArea !== undefined) && <span>
         {(100 * plazaStats.reduce((total, plaza) => total + (plaza.operatingArea ?? plaza.occupiedArea), 0) / plazaArea).toFixed(1)}% occupied with seated users and bicycles
@@ -131,7 +134,7 @@ export function StreetFurnitureLegend({ items, highlight, onHighlight, plazaStat
 const plazaZoneLabels = {
   facade: 'Facade', streetTransition: 'Street transition', activity: 'Activity', focal: 'Focal',
   openSpace: 'Reserved open space', circulation: 'Reserved circulation', occupancy: 'Furniture in use',
-  unlinked: 'Entrance without a reserved sidewalk route',
+  unlinked: 'Entrance without a reserved sidewalk route', mainAxis: 'Architectural axis', entranceAxis: 'Entrance axis', frontage: 'Continuous frontage', module: 'Furniture module',
 };
 
 export function PlazaDesignOverlay({ semantics, overlays }) {
@@ -147,7 +150,7 @@ export function PlazaDesignOverlay({ semantics, overlays }) {
       .map(item => geometryPath(item.occupiedGeometry)).join('');
     return result;
   }, [plazaDesigns, streetFurniture]);
-  if (!overlays.plazaArchetypes && !overlays.plazaZones && !overlays.plazaCirculation) return null;
+  if (!overlays.plazaArchetypes && !overlays.plazaZones && !overlays.plazaCirculation && !overlays.plazaAxes && !overlays.plazaModules && !overlays.plazaComposition) return null;
   return <g className="mg-plaza-design-overlay" pointerEvents="none">
     {overlays.plazaZones && ['facade', 'streetTransition', 'activity', 'focal', 'openSpace'].map(kind =>
       <Footprint key={kind} className={'mg-design-zone mg-design-' + kind} d={zones[kind] ?? ''} />)}
@@ -158,6 +161,17 @@ export function PlazaDesignOverlay({ semantics, overlays }) {
       {plazaDesigns.flatMap(design => (design.unlinkedEntranceAnchors ?? []).map(([x, y], i) =>
         <circle key={design.plazaId + '-' + i} cx={x} cy={y} r="0.55" className="mg-design-unlinked" />))}
     </>}
+    {overlays.plazaAxes && <>
+      <path className="mg-design-axis mg-design-mainAxis" d={plazaDesigns.flatMap(design => design.axes?.main ?? []).map(geometryPath).join('')} />
+      <path className="mg-design-axis mg-design-entranceAxis" d={plazaDesigns.flatMap(design => design.axes?.entrance ?? []).map(geometryPath).join('')} />
+      <path className="mg-design-axis mg-design-frontage" d={plazaDesigns.flatMap(design => design.axes?.frontages ?? []).map(frontage => geometryPath(frontage.geometry)).join('')} />
+    </>}
+    {overlays.plazaModules && plazaDesigns.flatMap(design => (design.modules ?? []).map(module =>
+      <path key={module.id} className="mg-design-module" d={geometryPath(module.geometry)}><title>{module.type} · {module.variant}</title></path>))}
+    {overlays.plazaComposition && plazaDesigns.filter(design => design.palette).map(design => <text key={design.plazaId + '-composition'}
+      className="mg-design-label" x={design.labelAt[0]} y={design.labelAt[1] + (overlays.plazaArchetypes ? 2.8 : 0)} textAnchor="middle">
+      {design.palette.name} · {design.composition.score.total.toFixed(0)}/100
+    </text>)}
     {overlays.plazaArchetypes && plazaDesigns.map(design => <text key={design.plazaId}
       className="mg-design-label" x={design.labelAt[0]} y={design.labelAt[1]} textAnchor="middle">
       {design.archetype.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ')}
@@ -169,6 +183,8 @@ export function PlazaDesignLegend({ overlays }) {
   const kinds = [
     ...(overlays.plazaZones ? ['facade', 'streetTransition', 'activity', 'focal', 'openSpace'] : []),
     ...(overlays.plazaCirculation ? ['circulation', 'occupancy', 'unlinked'] : []),
+    ...(overlays.plazaAxes ? ['mainAxis', 'entranceAxis', 'frontage'] : []),
+    ...(overlays.plazaModules ? ['module'] : []),
   ];
   return kinds.length ? <div className="agent-metrics" aria-label="Plaza design legend">
     {kinds.map(kind => <span key={kind} className="mg-road-legend">

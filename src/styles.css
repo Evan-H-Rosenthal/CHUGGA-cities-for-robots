@@ -492,3 +492,11 @@ form > label:first-child select { width: 100%; }
 .mg-traffic-key-arm::before { background: #62ecfc; }
 .mg-traffic-key-turn::before { background: #fff3c3; }
 .mg-traffic-key-review::before { background: #ff91c8; }
+.mapgenerator .mg-design-axis { fill: none; stroke-width: 0.24; }
+.mg-design-mainAxis { stroke: #173f98; background: #173f98; stroke-dasharray: 1 0.6; }
+.mg-design-entranceAxis { stroke: #b6412f; background: #b6412f; }
+.mg-design-frontage { stroke: #146958; background: #146958; }
+.mapgenerator .mg-design-module { fill: #7952af18; stroke: #633c9e; stroke-width: 0.25; stroke-dasharray: 0.65 0.4; }
+.mg-design-key.mg-design-module { background: #7952af; }
+
+.mapgenerator .mg-design-module-label { font-size: 0.95px; fill: #442572; stroke: #f8f5eb; stroke-width: 0.22; paint-order: stroke; }
