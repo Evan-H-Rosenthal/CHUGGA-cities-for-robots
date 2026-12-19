@@ -429,6 +429,11 @@ form > label:first-child select { width: 100%; }
 .mg-furniture-trashBin { --fixture: #475b48; }
 .mg-furniture-bikeRack { --fixture: #6e869e; }
 .mg-furniture-hydrant { --fixture: #bd4233; }
+.mg-furniture-tableSet { --fixture: #ba854e; }
+.mg-furniture-sculpture { --fixture: #8c8991; }
+.mg-furniture-fountain { --fixture: #50a2bf; }
+.mg-furniture-bollard { --fixture: #414a50; }
+.mg-furniture-kiosk { --fixture: #bf985c; }
 
 .mg-furniture-key { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 6px; }
 .mg-furniture-key button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; }

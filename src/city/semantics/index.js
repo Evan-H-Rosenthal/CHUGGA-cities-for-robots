@@ -14,6 +14,7 @@ import {
 } from './land-use.js';
 import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
 import { placeStreetFurniture, writeFurniture } from './furniture.js';
+import { placePlazaFurniture } from './plaza-furniture.js';
 import { planIntersectionTraffic } from './intersection-traffic.js';
 import { neighborhoodOneWays } from './one-way.js';
 import { finalizeExpandedStreets, laneDimensions, planExpandedStreets } from './expanded-streets.js';
@@ -401,7 +402,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       function furnitureStage(report) {
         const surfaces = { ...groundSurfaces };
         report?.({ message: 'Placing street furniture' });
-        const { items: furniture, trafficSignals } = placeStreetFurniture({
+        const { items: streetFurniture, trafficSignals } = placeStreetFurniture({
           seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
           signalSidewalks: metricStreets ? masked(pedestrian, drivewayCrossing, 0) : undefined,
           signalCurbs: metricStreets ? roadEdges : undefined,
@@ -410,6 +411,20 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           crossings, buildings: buildingPlans, entrances: [...entrancesOnLand, ...parking.map(site => ({ transition: site.crossing }))], bridges,
           progress: report ? items => report({ message: 'Placing street furniture', furniture: writeFurniture(items) }) : undefined,
         });
+        let plazaFurniture = { items: [], stats: [] };
+        if (expanded) {
+          if (report && streetFurniture.length % 100) {
+            report({ message: 'Placing street furniture', furniture: writeFurniture(streetFurniture.slice(-(streetFurniture.length % 100))) });
+          }
+          report?.({ message: 'Furnishing plazas' });
+          plazaFurniture = placePlazaFurniture({
+            seed: city.seed, plazas: plazaCandidates, plazaSurface: surfaces.plaza, pedestrian,
+            buildings: buildingPlans, curbs, streetFurniture, crossings,
+            entrances: [...entrancesOnLand, ...parking.map(site => ({ transition: site.crossing }))], bridges,
+            progress: report ? items => report({ message: 'Furnishing plazas', furniture: writeFurniture(items) }) : undefined,
+          });
+        }
+        const furniture = [...streetFurniture, ...plazaFurniture.items];
         const furnitureGround = cleanArea(union(furniture.map(({ shape }) => shape)));
         surfaces.streetFurniture = furnitureGround;
         surfaces.pedestrian = masked(surfaces.pedestrian, furnitureGround, 0);
@@ -418,6 +433,12 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           surfaces.parkSidewalk = masked(surfaces.parkSidewalk, furnitureGround, 0);
           surfaces.plaza = masked(surfaces.plaza, furnitureGround, 0);
         }
+        const findFurniture = expanded && spatialIndex(polygons(furnitureGround));
+        const statsByPlaza = new Map(plazaFurniture.stats.map(stats => [stats.plazaId, stats]));
+        const furnishedPlazas = expanded ? plazaCandidates.map(space => space.use === 'plaza' ? {
+          ...space, furniture: statsByPlaza.get(space.id),
+          walkableShape: cleanArea(subtract(space.shape, union(findFurniture(space.shape)))),
+        } : space) : plazaCandidates;
         report?.({ message: 'Checking occupied surfaces and signal layouts' });
         const validation = { inputPolygonIssues, ...validateSurfaces(surfaces) };
         const traversable = masked(union([walking, plaza, ...bridges.map(({ shape }) => shape)]), furnitureGround, 0.003);
@@ -425,12 +446,13 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
         const classified = Object.values(areas).reduce((total, area) => total + area, 0);
         return {
           pedestrian, paths, pathParts: polygons(paths), crossingLinks: crossings, entrances: entrancesOnLand, bridges, traversable,
-          plazaCandidates, buildingPlans, curbs, parking,
+          plazaCandidates: furnishedPlazas, buildingPlans, curbs, parking,
           geometry: {
             ...groundGeometry(surfaces),
             streetFurniture: writeFurniture(furniture), trafficSignals,
+            ...(expanded && { plazaFurnitureStats: plazaFurniture.stats }),
             ...(metricStreets && {
-              intersectionTraffic: planIntersectionTraffic(roadJunctions, crossingRoads, crossings, furniture, pavement, median, expanded,
+              intersectionTraffic: planIntersectionTraffic(roadJunctions, crossingRoads, crossings, streetFurniture, pavement, median, expanded,
                 expandedLayout?.parkingGround),
             }),
             areas: { ...areas, unclassified: bounds.getArea() - classified },

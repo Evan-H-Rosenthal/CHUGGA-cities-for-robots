@@ -40,8 +40,9 @@ export function fencedGreenspace({ shape, ...candidate }) {
 }
 
 export function describePlazaCandidates(candidates, radius, findClear) {
-  return candidates.map(({ shape, streetSidewalk, ...candidate }) => {
-    const clearAreas = candidate.use === 'plaza' ? polygons(shape.buffer(-radius)) : [];
+  return candidates.map(({ shape, streetSidewalk, walkableShape, ...candidate }) => {
+    const clearAreas = candidate.use === 'plaza' ? polygons((walkableShape ?? shape).buffer(-radius)) : [];
+    if (walkableShape) clearAreas.sort((a, b) => b.getArea() - a.getArea());
     const waiting = clearAreas.map(area => area.getInteriorPoint()).find(at => findClear(at));
     const sidewalkCenter = streetSidewalk.buffer(-radius);
     const streetSidewalkAccessible = polygons(sidewalkCenter)

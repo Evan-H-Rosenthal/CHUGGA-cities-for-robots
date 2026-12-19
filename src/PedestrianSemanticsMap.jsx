@@ -42,6 +42,7 @@ export function geometryPath(geometry) {
 const furnitureLabels = {
   bench: 'Bench', tree: 'Tree and planting well', streetlight: 'Streetlight', trafficLight: 'Traffic signal pole',
   trashBin: 'Trash bin', bikeRack: 'Bike rack', hydrant: 'Fire hydrant',
+  tableSet: 'Table and chairs', sculpture: 'Sculpture', fountain: 'Fountain', bollard: 'Bollard', kiosk: 'Kiosk',
 };
 
 export function StreetFurniture({ items, highlight }) {
@@ -75,18 +76,32 @@ const furnitureIcons = {
   trashBin: <path d="M7 7h10l-1 12H8zM6 4h12v2H6zM10 2h4v2h-4z" />,
   bikeRack: <path d="M5 18V8a3 3 0 0 1 6 0v10m2 0V8a3 3 0 0 1 6 0v10" fill="none" strokeWidth="2" />,
   hydrant: <path d="M9 19v-5H6v-3h3V7h6v4h3v3h-3v5zM8 6a4 4 0 0 1 8 0z" />,
+  tableSet: <><circle cx="12" cy="10.5" r="4" /><rect x="9.5" y="0.5" width="5" height="4" />
+    <rect x="9.5" y="16.5" width="5" height="4" /><rect x="2" y="8" width="4" height="5" />
+    <rect x="18" y="8" width="4" height="5" /></>,
+  sculpture: <><rect x="5" y="14" width="14" height="5" /><path d="M8 14l5-13 5 13z" /></>,
+  fountain: <><circle cx="12" cy="10.5" r="8" /><circle cx="12" cy="10.5" r="4" fill="none" stroke="#e3f4fa" strokeWidth="1.5" />
+    <circle cx="12" cy="10.5" r="1.5" fill="#e3f4fa" /></>,
+  bollard: <><rect x="10" y="3" width="4" height="16" rx="1.5" /><path d="M6 19h12" fill="none" strokeWidth="1.5" /></>,
+  kiosk: <><rect x="3" y="5" width="18" height="13" /><path d="M3 4h18v5H3z" fill="#e8d7b4" />
+    <path d="M7 10h10v4H7z" fill="#f3e2c4" /></>,
   trafficLight: <><path d="M12 10v9m-4 0h8" fill="none" strokeWidth="2" />
     <rect className="mg-key-signal" x="8" y="1" width="8" height="12" rx="2" />
     <circle className="mg-signal-red" cx="12" cy="4" r="1.2" /><circle className="mg-signal-amber" cx="12" cy="7" r="1.2" />
     <circle className="mg-signal-green" cx="12" cy="10" r="1.2" /></>,
 };
 
-export function StreetFurnitureLegend({ items, highlight, onHighlight }) {
+export function StreetFurnitureLegend({ items, highlight, onHighlight, plazaStats }) {
   if (!items.length) return null;
   const counts = {};
   for (const { kind } of items) counts[kind] = (counts[kind] ?? 0) + 1;
-  return <section className="mg-furniture-key" aria-label="Street furniture key">
-    {Object.entries(furnitureLabels).map(([kind, label]) =>
+  const labels = plazaStats ? Object.entries(furnitureLabels) : Object.entries(furnitureLabels).filter(([kind]) =>
+    !['tableSet', 'sculpture', 'fountain', 'bollard', 'kiosk'].includes(kind));
+  const plazaArea = plazaStats?.reduce((total, plaza) => total + plaza.area, 0) ?? 0;
+  const occupiedArea = plazaStats?.reduce((total, plaza) => total + plaza.occupiedArea, 0) ?? 0;
+  return <>
+    <section className="mg-furniture-key" aria-label="Furniture key">
+    {labels.map(([kind, label]) =>
       <button type="button" key={kind} disabled={!counts[kind]} aria-pressed={highlight === kind}
         title={'Highlight ' + label.toLowerCase()}
         onClick={() => onHighlight(highlight === kind ? null : kind)}>
@@ -95,7 +110,13 @@ export function StreetFurnitureLegend({ items, highlight, onHighlight }) {
           {counts[kind]?.toLocaleString() ?? '0'}
         </span>
       </button>)}
-  </section>;
+    </section>
+    {plazaArea > 0 && <div className="agent-metrics">
+      <span>{plazaStats.filter(plaza => plaza.itemCount).length}/{plazaStats.length} furnished plazas</span>
+      <span>{items.filter(item => item.context === 'plaza').length} plaza furniture items</span>
+      <span>{(100 * occupiedArea / plazaArea).toFixed(1)}% plaza footprint coverage</span>
+    </div>}
+  </>;
 }
 
 function Layer({ name, d, outlined }) {
@@ -217,7 +238,7 @@ export function PedestrianOverlays({ semantics, overlays }) {
       <Layer outlined name="failed" d={paths.failed} />
       <Layer name="driveway" d={paths.driveways} />
     </>}
-    {overlays.plazas && semantics.plazaCandidates.map(({ id, area, geometry, streetSidewalk, use, waitingPoint }) =>
+    {overlays.plazas && semantics.plazaCandidates.map(({ id, area, geometry, streetSidewalk, use, waitingPoint, furniture }) =>
       <g key={id}>
         <Layer name="plazaSidewalk" d={geometryPath(streetSidewalk)} />
         <Footprint className={'semantic-layer semantic-' + use}

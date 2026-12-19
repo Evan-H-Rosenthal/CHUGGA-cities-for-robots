@@ -251,7 +251,7 @@ export default function LinearGenerationExperiment({ seed }) {
         <span>{selectedBuilding.entrances.length} entrances</span>
         {hasClearance && <span>{selectedBuilding.entrances.filter(entrance => entrance.robotAccessible).length} robot delivery points</span>}
       </div>}
-      {semantics && completed >= 5 && <StreetFurnitureLegend items={semantics.streetFurniture} highlight={highlight} onHighlight={setHighlight} />}
+      {semantics && completed >= 5 && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats} highlight={highlight} onHighlight={setHighlight} />}
       {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
       <div className="agent-metrics">

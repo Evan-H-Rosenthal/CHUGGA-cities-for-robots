@@ -433,7 +433,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
             </li>)}
           </ul> : <div>No public entrance found</div>}
         </section>}
-        {semantics && <StreetFurnitureLegend items={semantics.streetFurniture}
+        {semantics && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats}
           highlight={furnitureHighlight} onHighlight={setFurnitureHighlight} />}
         {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
         {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}

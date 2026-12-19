@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import jsts from 'jsts';
-import { angularBuffer, intersection, line, lines, polygon, subtract, union } from '../src/city/semantics/geometry.js';
+import { angularBuffer, intersection, line, lines, point, polygon, polygons, subtract, union } from '../src/city/semantics/geometry.js';
 import { streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
 import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
+import { placePlazaFurniture } from '../src/city/semantics/plaza-furniture.js';
 import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/city/semantics/index.js';
 import { planExpandedStreets, laneDimensions } from '../src/city/semantics/expanded-streets.js';
 import { defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
@@ -927,4 +928,66 @@ test('parking frontage increases trees while preserving their metric footprint a
   assert(trees.length > original.length);
   assert(trees.every(tree => tree.length === 1 && tree.width === 1 && ground.covers(tree.bypass)));
   assert(trees.every(tree => planted.every(item => item === tree || !item.shape.intersects(tree.bypass))));
+});
+
+test('plaza furniture respects facade and street roles, metric footprints, and connected door approaches', () => {
+  const box = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const dimensions = [[0, 18, 8.6], [25, 44, 13], [52, 82, 20]];
+  const plazas = dimensions.map(([left, right, bottom], i) => ({
+    id: i + 1, use: 'plaza', shape: box(left, 3, right, bottom), streetSidewalk: box(left, 0, right, 3),
+  }));
+  plazas.push({ id: 4, use: 'greenspace', shape: box(90, 3, 110, 20), streetSidewalk: box(90, 0, 110, 3) });
+  const buildings = dimensions.map(([left, right, bottom], i) => ({
+    shape: box(left, bottom, right, bottom + 8), use: i === 0 ? 'residential' : 'mixed-use',
+    doors: [{ threshold: [(left + right) / 2, bottom], outward: [0, -1] }],
+  }));
+  const streetBin = { kind: 'trashBin', center: [34, 1.5], shape: box(33.74, 1.24, 34.26, 1.76) };
+  const input = {
+    seed: 'plaza demo 1', plazas, plazaSurface: union(plazas.map(plaza => plaza.shape)),
+    pedestrian: union(plazas.flatMap(plaza => [plaza.shape, plaza.streetSidewalk])),
+    buildings, curbs: dimensions.map(([left, right]) => line([[left, 0], [right, 0]])),
+    streetFurniture: [streetBin],
+  };
+  const { items, stats } = placePlazaFurniture(input);
+  assert.deepEqual(writeFurniture(items), writeFurniture(placePlazaFurniture(input).items));
+  assert.notDeepEqual(writeFurniture(items), writeFurniture(placePlazaFurniture({ ...input, seed: 'another' }).items));
+  assert.deepEqual(stats.map(s => s.profile), ['neighborhood', 'mixed', 'public']);
+  assert(stats.every(s => s.coverage >= 0.05 && s.coverage <= 0.15));
+  assert(items.every(item => item.context === 'plaza' && item.plazaId <= 3));
+  assert(items.some(item => item.kind === 'bench' && item.plazaId === 1 && item.placement === 'wall'));
+  assert(items.some(item => item.kind === 'tree' && item.planter && item.canopyDiameter > item.width));
+  assert(items.some(item => item.kind === 'tableSet' && item.plazaId === 1 && item.chairCount === 2));
+  assert(items.some(item => item.kind === 'tableSet' && item.plazaId === 3 && item.chairCount === 4));
+  assert(items.filter(item => ['bikeRack', 'bollard'].includes(item.kind)).every(item => item.placement === 'street'));
+  assert(items.filter(item => item.kind === 'trashBin').every(item => Math.hypot(item.center[0] - 34, item.center[1] - 1.5) >= 13));
+  assert(items.every(item => item.plazaId !== 1 || !['kiosk', 'sculpture', 'fountain'].includes(item.kind)));
+  const footprint = union(items.map(item => item.shape));
+  const clear = polygons(subtract(input.pedestrian, union([footprint, streetBin.shape])).buffer(-0.75));
+  for (const [i, [left, right, bottom]] of dimensions.entries()) {
+    const center = (left + right) / 2;
+    const approach = angularBuffer(line([[center, bottom], [center, bottom - 3.2]]), 0.85);
+    assert(intersection(footprint, approach).getArea() < 1e-6);
+    assert(clear.some(component => component.covers(point([center, bottom - 1.1])) && component.covers(point([left + 2, 1.5]))));
+    const placed = items.filter(item => item.plazaId === i + 1);
+    assert(placed.every(item => plazas[i].shape.covers(item.shape)));
+    assert(placed.every(item => placed.every(other => other === item || intersection(item.shape, other.shape).getArea() < 1e-6)));
+  }
+  assert(writeFurniture(items).every(item => !('reservation' in item) && item.geometry.type));
+});
+
+test('landmarks are seeded occasional features of large open plazas', () => {
+  const box = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const plaza = { id: 1, use: 'plaza', shape: box(0, 3, 30, 20), streetSidewalk: box(0, 0, 30, 3) };
+  const input = {
+    plazas: [plaza], plazaSurface: plaza.shape, pedestrian: union([plaza.shape, plaza.streetSidewalk]),
+    buildings: [{ shape: box(0, 20, 30, 28), use: 'mixed-use', doors: [{ threshold: [15, 20], outward: [0, -1] }] }],
+    curbs: [line([[0, 0], [30, 0]])], streetFurniture: [],
+  };
+  const landmarks = seed => placePlazaFurniture({ ...input, seed: 'landmark ' + seed }).items
+    .filter(item => item.kind === 'sculpture' || item.kind === 'fountain');
+  assert.equal(landmarks(3)[0]?.kind, 'fountain');
+  assert.equal(landmarks(66)[0]?.kind, 'sculpture');
+  const sample = Array.from({ length: 12 }, (_, seed) => landmarks(seed));
+  assert(sample.every(items => items.length <= 1));
+  assert(sample.filter(items => items.length).length < sample.length / 3);
 });

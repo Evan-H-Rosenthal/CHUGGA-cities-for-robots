@@ -2,7 +2,7 @@ import { seededRandom } from '../../streets/geometry.js';
 import { angularBuffer, containsPoint, line, nearPoint, point, polygon, polygons, spatialIndex, write, xy } from './geometry.js';
 
 const passageWidth = 1.5;
-const styles = {
+export const streetFurnitureStyles = {
   bench: { length: 1.8, width: 0.55, spacing: 18 },
   tree: { length: 1, width: 1, spacing: 11 },
   streetlight: { length: 0.24, width: 0.24, spacing: 17, round: true },
@@ -17,7 +17,7 @@ const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const along = (a, b, axis) => (a[0] - b[0]) * axis[0] + (a[1] - b[1]) * axis[1];
 const direction = (a, b) => b.map((value, axis) => (value - a[axis]) / distance(a, b));
 
-function rectangle(center, tangent, normal, length, width) {
+export function furnitureRectangle(center, tangent, normal, length, width) {
   const start = offset(center, tangent, -length / 2);
   const end = offset(center, tangent, length / 2);
   return polygon([
@@ -67,7 +67,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
   };
 
   function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false } = {}) {
-    const { length, width, spacing, round } = styles[kind];
+    const { length, width, spacing, round } = streetFurnitureStyles[kind];
     const metricSignal = widthAt && kind === 'trafficLight';
     const sameKindSpacing = metricSignal ? 1.8 : widthAt && kind === 'bench' ? 12 :
       widthAt && kind === 'bikeRack' ? 14 :
@@ -89,16 +89,16 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
           const separateFrontage = widthAt && (kind === 'bench' || kind === 'bikeRack' || findParking && kind === 'tree') && item.ground !== ground;
           return distance(center, item.center) < (item.kind === kind && !separateFrontage ? sameKindSpacing : infill && !cluster ? 5 : 2.4);
         })) continue;
-        const shape = round ? centerPoint.buffer(width / 2) : rectangle(center, tangent, normal, length, width);
+        const shape = round ? centerPoint.buffer(width / 2) : furnitureRectangle(center, tangent, normal, length, width);
         const findCrossings = kind === 'trafficLight' ? findSignalKeepout : findCrossingKeepout;
         if ([...findKeepout(shape), ...findCrossings(shape)].some(protectedArea => protectedArea.intersects(shape))) continue;
         // Keep a continuous strip behind the object, with space to return to the sidewalk at either end.
         const bypassWidth = metricSignal ? 1.25 : passageWidth;
         const bypassAt = offset(center, normal, width / 2 + 0.08 + bypassWidth / 2);
         const bypassLength = kind === 'trafficLight' ? 1.5 : length + 2;
-        const bypass = rectangle(bypassAt, tangent, normal, bypassLength, bypassWidth);
+        const bypass = furnitureRectangle(bypassAt, tangent, normal, bypassLength, bypassWidth);
         if (!ground.has(point(bypassAt)) || !ground.shape.covers(shape) || !ground.shape.covers(bypass)) continue;
-        const curbLane = infill && rectangle(offset(center, normal, -width / 2 - 0.08 - passageWidth / 2),
+        const curbLane = infill && furnitureRectangle(offset(center, normal, -width / 2 - 0.08 - passageWidth / 2),
           tangent, normal, length + 2, passageWidth);
         if (curbLane && !ground.shape.covers(curbLane)) continue;
         if (nearby.some(item => item.shape.intersects(shape) || item.shape.intersects(bypass) || item.bypass.intersects(shape) ||
@@ -301,5 +301,5 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
 }
 
 export function writeFurniture(items) {
-  return items.map(({ shape, bypass, curbLane, ground, ...item }) => ({ ...item, geometry: write(shape) }));
+  return items.map(({ shape, bypass, curbLane, ground, reservation, ...item }) => ({ ...item, geometry: write(shape) }));
 }
