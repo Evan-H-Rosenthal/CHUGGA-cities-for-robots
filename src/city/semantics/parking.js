@@ -6,23 +6,37 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const offset = (at, vector, amount) => [at[0] + vector[0] * amount, at[1] + vector[1] * amount];
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+function orientedExtent(interior) {
+  const longest = edges(interior.getExteriorRing()).sort((a, b) => b.getLength() - a.getLength())[0];
+  const [a, b] = longest.getCoordinates().map(xy);
+  const length = longest.getLength();
+  const axis = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  const normal = [-axis[1], axis[0]];
+  const corners = interior.getExteriorRing().getCoordinates().map(xy);
+  const extent = vector => {
+    const values = corners.map(at => dot(at, vector));
+    return [Math.min(...values), Math.max(...values)];
+  };
+  const [left, right] = extent(axis), [top, bottom] = extent(normal);
+  const width = right - left, depth = bottom - top;
+  return { axis, normal, left, right, top, bottom, width, depth };
+}
+
+export const minimumMiniParkDimension = 18;
+
+export function narrowMiniPark(interior) {
+  return polygons(interior).some(shape => {
+    const { width, depth } = orientedExtent(shape);
+    return Math.min(width, depth) < minimumMiniParkDimension;
+  });
+}
+
 export function planParking(lots, findRoad) {
   return lots.flatMap(lot => {
     if (lot.category !== 'vacant' || polygons(lot.interior).length !== 1 || lot.interior.getArea() < 150) return [];
     const interior = polygons(lot.interior)[0];
     if (interior.getNumInteriorRing()) return [];
-    const longest = edges(interior.getExteriorRing()).sort((a, b) => b.getLength() - a.getLength())[0];
-    const [a, b] = longest.getCoordinates().map(xy);
-    const length = longest.getLength();
-    const axis = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-    const normal = [-axis[1], axis[0]];
-    const corners = interior.getExteriorRing().getCoordinates().map(xy);
-    const extent = vector => {
-      const values = corners.map(at => dot(at, vector));
-      return [Math.min(...values), Math.max(...values)];
-    };
-    const [left, right] = extent(axis), [top, bottom] = extent(normal);
-    const width = right - left, depth = bottom - top;
+    const { axis, normal, left, right, top, bottom, width, depth } = orientedExtent(interior);
     if (Math.min(width, depth) < 11.5 || interior.getArea() / (width * depth) < 0.92) return [];
     const project = (u, v) => offset(offset([0, 0], axis, u), normal, v);
     const sides = [
@@ -63,8 +77,9 @@ export function planParking(lots, findRoad) {
 }
 
 export function parkingFeatures(parking) {
-  return parking.map(({ lotId, interior, strip, crossing, probes, stalls, centerline }) => ({
+  return parking.map(({ lotId, interior, strip, crossing, probes, stalls, centerline, convertedMiniPark }) => ({
     id: lotId, geometry: write(interior), stalls: stalls.map(write),
+    ...(convertedMiniPark && { convertedMiniPark }),
     driveway: { geometry: write(strip), crossing: write(crossing), probes, centerline,
       lanesPerDirection: 1, width: entranceWidth, requiresVehicleCheck: true },
   }));

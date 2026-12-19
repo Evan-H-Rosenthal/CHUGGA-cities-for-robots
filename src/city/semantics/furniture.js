@@ -26,13 +26,14 @@ function rectangle(center, tangent, normal, length, width) {
   ]);
 }
 
-export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges, progress }) {
+export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges, parkingFrontage, progress }) {
   const sidewalkParts = polygons(sidewalks);
   const findSidewalk = spatialIndex(sidewalkParts.map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape);
   const findSignalGround = signalSidewalks
     ? spatialIndex(polygons(signalSidewalks).map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape)
     : findSidewalk;
   const findCurbs = spatialIndex(curbs);
+  const findParking = parkingFrontage && spatialIndex(polygons(parkingFrontage));
   const findSignalCurbs = signalCurbs ? spatialIndex(signalCurbs) : findCurbs;
   const findJunctions = spatialIndex(junctions.map(({ at }) => point(at)));
   const shops = buildings.filter(({ use }) => use === 'mixed-use' || use === 'office')
@@ -65,11 +66,12 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     return neighbors;
   };
 
-  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false } = {}) {
+  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false } = {}) {
     const { length, width, spacing, round } = styles[kind];
     const metricSignal = widthAt && kind === 'trafficLight';
     const sameKindSpacing = metricSignal ? 1.8 : widthAt && kind === 'bench' ? 12 :
-      widthAt && kind === 'bikeRack' ? 14 : spacing;
+      widthAt && kind === 'bikeRack' ? 14 :
+        findParking && kind === 'tree' ? (parkingTree ? 7.5 : 9) : spacing;
     const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
     const nearby = neighboring(at, Math.max(spacing + (infill ? 4 : 1), 7));
     const setbacks = infill ? (widthAt ? [2.1, 2.7, 3.3, 4.1, 5.1] : [2.1, 2.7, 3.3])
@@ -84,7 +86,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
         const ground = findGround(centerPoint).find(part => part.has(centerPoint));
         if (!ground) continue;
         if (nearby.some(item => {
-          const separateFrontage = widthAt && (kind === 'bench' || kind === 'bikeRack') && item.ground !== ground;
+          const separateFrontage = widthAt && (kind === 'bench' || kind === 'bikeRack' || findParking && kind === 'tree') && item.ground !== ground;
           return distance(center, item.center) < (item.kind === kind && !separateFrontage ? sameKindSpacing : infill && !cluster ? 5 : 2.4);
         })) continue;
         const shape = round ? centerPoint.buffer(width / 2) : rectangle(center, tangent, normal, length, width);
@@ -233,6 +235,16 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       else placeFrontage(sample);
     }
   }
+  // Give curbside planting priority beside actual parking lanes, before benches and bins
+  // occupy the available frontage. Every tree still has to pass the through-route checks.
+  if (findParking) {
+    for (const { at, curb } of infillSamples) {
+      const probe = point(at);
+      if (findParking(probe, 0.85).some(lane => lane.isWithinDistance(probe, 0.85))) {
+        place('tree', curb, at, { parkingTree: true });
+      }
+    }
+  }
   const clusterAnchors = [];
   if (widthAt) {
     for (const { at, curb, nearActivity } of infillSamples) {
@@ -264,6 +276,11 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       if (placed.length > initial + 1) {
         for (const item of placed.slice(initial)) item.clusterId = clusterAnchors.length;
       }
+    }
+  }
+  if (findParking) {
+    for (const { at, curb } of infillSamples) {
+      if (random() < 0.65) place('tree', curb, at);
     }
   }
   frontage.forEach(placeFrontage);

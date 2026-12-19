@@ -66,14 +66,17 @@ export function pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, b
     return { trace, shape };
   }
 
-  function connectBank(route, base, direction, ownRoad, offshore) {
+  function connectBank(route, base, direction, ownRoad, offshore, deck) {
     const at = route.at(base);
     const segment = end => direction < 0 ? route.slice(end, base).reverse() : route.slice(base, end);
     function connect(coords) {
       const { trace, shape } = surface(coords, offshore ? [river] : [river, sea, ownRoad]);
       // Continue across short transverse bank-road segments, but never route along traffic lanes.
       if (lines(intersection(trace, union(findRoad(trace)))).some(part => part.getLength() > 20)) return null;
-      return shape.buffer(-0.62).covers(trace) ? { coords, shape } : null;
+      // The dry approach may start before the deck has fully cleared an oblique bank.
+      // Check its first steps against both surfaces when using actual lane profiles.
+      const support = deck ? cleanArea(union([shape, deck])) : shape;
+      return support.buffer(-0.62).covers(trace) ? { coords, shape } : null;
     }
     const limit = Math.min(maxApproach, direction < 0 ? base : route.length - base);
     for (let delta = 0.5; delta <= limit; delta += 0.5) {
@@ -168,7 +171,11 @@ export function pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, b
           const deckLine = route.slice(start, end);
           const deck = surface(deckLine, offshore ? [ownRoad] : [ownRoad, sea]).shape;
           if (!deck.buffer(-0.62).covers(line(route.slice(near, far)))) continue;
-          const landings = [connectBank(route, start, -1, ownRoad, offshore), connectBank(route, end, 1, ownRoad, offshore)];
+          const approachDeck = widthFor ? deck : undefined;
+          const landings = [
+            connectBank(route, start, -1, ownRoad, offshore, approachDeck),
+            connectBank(route, end, 1, ownRoad, offshore, approachDeck),
+          ];
           const centerline = [
             ...(landings[0]?.coords.slice(1).reverse() ?? []), ...deckLine, ...(landings[1]?.coords.slice(1) ?? []),
           ];

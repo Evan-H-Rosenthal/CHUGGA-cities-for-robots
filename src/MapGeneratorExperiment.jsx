@@ -115,7 +115,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
     previewBuildings ? previewBuildings.map(building => geometryPath(building.geometry)).join('') :
     metricStreets && !checkpoint?.buildingProgress ? '' : paths.buildings,
     [semantics, previewBuildings, paths.buildings, metricStreets, checkpoint?.buildingProgress]);
-  const bridgeDecks = useMemo(() => semantics ? geometryPath(semantics.bridgeDecks) : '', [semantics]);
+  const bridgeDecks = useMemo(() => semantics ? geometryPath(semantics.watersideWalkways ?? semantics.bridgeDecks) : '', [semantics]);
   const roadStyles = Object.entries(metricStreets ? metricRoadWidths : originalRoadWidths);
   const mask = minorExclusion ? 'url(#' + minorMask + ')' : undefined;
   return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline onSelect={onSelect} maxZoom={48} metricScale={expandedStreets}>

@@ -860,3 +860,71 @@ test('small parks get seeded narrow trails with occasional dead ends and branche
   const paths = () => buildPedestrianSemantics(derivePedestrianGeometry(city)).smallParkPaths;
   assert.deepEqual(paths(), paths());
 });
+
+test('expanded narrow mini-parks become parking where a driveway and stalls fit', () => {
+  const city = {
+    width: 160, height: 120, seed: 'narrow parks', blockInset: 0,
+    roads: { minor: [coords([0, 30], [160, 30])] },
+    parks: { large: [], small: [rect(6, 30, 42, 51), rect(105, 30, 145, 72)] },
+    water: { sea: [], river: [] }, buildings: [],
+    blocks: [rect(6, 30, 42, 51), rect(45, 30, 102, 51), rect(105, 30, 145, 72)],
+  };
+  const model = derivePedestrianGeometry(city, { expandedSettings: { localParking: 0, avenueParking: 0 } });
+  const result = buildPedestrianSemantics(model);
+  assert.equal(result.parkingLots.length, 2);
+  assert(result.parkingLots.every(site => site.convertedMiniPark));
+  assert.equal(result.parkRegions.length, 1);
+  assert(result.parkRegions[0].hasPaths);
+  for (const site of result.parkingLots) {
+    assert(site.stalls.length >= 2);
+    assert(intersection(reader.read(site.geometry), model.traversable).getArea() < 0.0001);
+  }
+  assert(result.drivewayCrossings.every(crossing => crossing.robotAccessible));
+  assert.deepEqual(result.validation.overlappingSurfaces, []);
+});
+
+test('expanded river sidewalks meet bridge decks and leave the remaining banks inaccessible', () => {
+  const city = {
+    width: 120, height: 100, seed: 'river sidewalk', blockInset: 0,
+    roads: {
+      major: [coords([0, 50], [120, 50])],
+      riverbank: [40, 80].map(x => coords([x, 0], [x, 100])),
+    },
+    parks: { large: [], small: [] }, buildings: [],
+    blocks: [rect(0, 0, 40, 100), rect(40, 0, 54, 100),
+      rect(66, 0, 80, 100), rect(80, 0, 120, 100)],
+    water: { sea: [], river: rect(54, 0, 66, 100) },
+  };
+  const model = derivePedestrianGeometry(city, { expandedSettings: { localParking: 0, avenueParking: 0 } });
+  const result = buildPedestrianSemantics(model);
+  const sidewalk = reader.read(result.surfaces.coastalSidewalk);
+  const visual = reader.read(result.watersideWalkways);
+  const at = (x, y) => reader.read({ type: 'Point', coordinates: [x, y] });
+  assert(sidewalk.covers(at(48, 20)) && sidewalk.covers(at(72, 20)));
+  assert(!model.traversable.covers(at(52, 20)) && !model.traversable.covers(at(68, 20)));
+  assert(!model.traversable.covers(at(60, 20)));
+  assert.equal(result.pedestrianBridges.length, 2);
+  assert(result.pedestrianBridges.every(bridge => bridge.robotAccessible));
+  for (const bridge of result.pedestrianBridges) {
+    const deck = reader.read(bridge.deck);
+    assert(intersection(visual, deck).getArea() >= deck.getArea() - 0.001);
+    assert(intersection(visual, subtract(reader.read(bridge.geometry), reader.read(result.surfaces.water))).getArea() > 2);
+  }
+  assert.deepEqual(result.validation.overlappingSurfaces, []);
+  assert(result.streetFurniture.some(item => item.center[0] > 46.8 && item.center[0] < 50));
+});
+
+test('parking frontage increases trees while preserving their metric footprint and clear passage', () => {
+  const area = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const ground = area(0, 0, 200, 5);
+  const input = {
+    seed: 'parking trees', sidewalks: ground, curbs: [line([[0, 0], [200, 0]])],
+    junctions: [], widthAt: () => 6.1, crossings: [], buildings: [], entrances: [], bridges: [],
+  };
+  const original = placeStreetFurniture(input).items.filter(item => item.kind === 'tree');
+  const planted = placeStreetFurniture({ ...input, parkingFrontage: area(0, -2.44, 200, 0) }).items;
+  const trees = planted.filter(item => item.kind === 'tree');
+  assert(trees.length > original.length);
+  assert(trees.every(tree => tree.length === 1 && tree.width === 1 && ground.covers(tree.bypass)));
+  assert(trees.every(tree => planted.every(item => item === tree || !item.shape.intersects(tree.bypass))));
+});

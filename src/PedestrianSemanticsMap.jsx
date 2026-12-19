@@ -12,7 +12,7 @@ export const semanticOverlays = [
 ];
 
 const legend = {
-  pedestrian: [['pedestrian', 'Pedestrian zone'], ['coastalSidewalk', 'Coastal sidewalk'], ['parkSidewalk', 'Park sidewalk'], ['curb', 'Curb']],
+  pedestrian: [['pedestrian', 'Pedestrian zone'], ['coastalSidewalk', 'Waterfront sidewalk'], ['parkSidewalk', 'Park sidewalk'], ['curb', 'Curb']],
   robot: [['reachable', 'Largest robot-connected area'], ['isolated', 'Other clear areas']],
   crossings: [['crossing', 'Crossing with clearance'], ['failed', 'Crossing without clearance']],
   parkAccess: [['parkPath', 'Park path'], ['parkUnlinked', 'Path without robot access'], ['entrance', 'Park entrance']],
@@ -132,7 +132,7 @@ export function CityGroundFeatures({ semantics, showAllParkPaths }) {
     <path className="mg-greenspace" d={features.greenspace} fillRule="evenodd" />
     <clipPath id={greenFenceClip}><path d={features.greenspace} clipRule="evenodd" /></clipPath>
     <path className="mg-fence mg-vacant-fence" d={features.greenFences} clipPath={'url(#' + greenFenceClip + ')'} />
-    <Footprint className="mg-coastal-sidewalk" d={features.sidewalks} />
+    {!semantics.watersideWalkways && <Footprint className="mg-coastal-sidewalk" d={features.sidewalks} />}
     <path className="mg-park-sidewalk" d={features.parkSidewalk} fillRule="evenodd" />
     <clipPath id={vacantFenceClip}><path d={features.vacant} clipRule="evenodd" /></clipPath>
     <path className="mg-fence mg-vacant-fence" d={features.fences} clipPath={'url(#' + vacantFenceClip + ')'} />
