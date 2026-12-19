@@ -301,5 +301,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
 }
 
 export function writeFurniture(items) {
-  return items.map(({ shape, bypass, curbLane, ground, reservation, ...item }) => ({ ...item, geometry: write(shape) }));
+  return items.map(({ shape, bypass, curbLane, ground, reservation, occupiedShape, ...item }) => ({
+    ...item, geometry: write(shape), ...(occupiedShape && { occupiedGeometry: write(occupiedShape) }),
+  }));
 }

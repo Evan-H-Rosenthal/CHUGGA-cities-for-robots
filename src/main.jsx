@@ -30,7 +30,8 @@ function App() {
   const [tractMode, setTractMode] = useState('combined');
   const [randomSeed, requestRandomSeed] = useState(null);
   const expandedStreets = selection === 'mapgenerator-expanded';
-  const linearGeneration = selection === 'mapgenerator-linear';
+  const designedPlazas = selection === 'mapgenerator-designed-plazas';
+  const linearGeneration = selection === 'mapgenerator-linear' || designedPlazas;
   const metricStreets = selection === 'mapgenerator-metric' || expandedStreets;
   const isMapGenerator = selection === 'mapgenerator' || metricStreets || linearGeneration;
   const urban = urbanExperiments.find(experiment => experiment.id === selection);
@@ -116,7 +117,7 @@ function App() {
         )}
       </form>
       {isMapGenerator ? (
-        linearGeneration ? <LinearGenerationExperiment seed={seed} /> :
+        linearGeneration ? <LinearGenerationExperiment key={selection} seed={seed} designedPlazas={designedPlazas} /> :
           <MapGeneratorExperiment seed={seed} metricStreets={metricStreets} expandedStreets={expandedStreets} />
       ) : urban ? (
         <UrbanExperiment key={selection} experiment={urban} seed={seed} />

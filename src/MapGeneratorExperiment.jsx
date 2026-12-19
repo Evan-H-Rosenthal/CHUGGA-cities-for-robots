@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Footprint } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
-import { BuildingOverlays, CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend } from './PedestrianSemanticsMap.jsx';
+import { BuildingOverlays, CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend, PlazaDesignOverlay } from './PedestrianSemanticsMap.jsx';
 import { IntersectionTrafficOverlay, TrafficInspector } from './IntersectionTrafficOverlay.jsx';
 import { expandedDefaults, lanesPerDirection, metricRoadWidths, originalRoadWidths, streetGenerationSettings } from './city/mapgenerator-profiles.js';
 import { ScaleReferences } from './ScaleReferences.jsx';
@@ -129,6 +129,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
     {!semantics && <path className="mg-parks" d={paths.parks} />}
     <path className="mg-water" d={paths.river} />
     {semantics && <CityGroundFeatures semantics={semantics} showAllParkPaths={metricStreets} />}
+    {!semantics && checkpoint?.streets?.radialPlazas && <Footprint className="mg-plaza" d={geometryPath(checkpoint.streets.radialPlazas)} />}
     {!semantics && checkpoint?.streets && <Footprint className="mg-small-park-path" d={geometryPath(checkpoint.streets.bigParkPaths)} />}
     {!semantics && checkpoint?.groundProgress && <>
       <path className="mg-parks" d={geometryPath(checkpoint.groundProgress.parks)} fillRule="evenodd" />
@@ -160,6 +161,8 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
     {semantics && showingDiagnostics && (!checkpoint || semantics.connectivity) && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
     {checkpoint && !semantics?.connectivity && (semantics?.buildings || previewBuildings) &&
       <BuildingOverlays buildings={semantics?.buildings ?? previewBuildings} overlays={overlays} />}
+    {semantics?.plazaDesigns && (overlays.plazaArchetypes || overlays.plazaZones || overlays.plazaCirculation) &&
+      <PlazaDesignOverlay semantics={semantics} overlays={overlays} />}
     {semantics && <StreetFurniture items={checkpoint?.furnitureProgress ?? semantics.streetFurniture} highlight={furnitureHighlight} />}
     {overlays.traffic && semantics?.intersectionTraffic &&
       <IntersectionTrafficOverlay junctions={semantics.intersectionTraffic} selection={trafficSelection} />}

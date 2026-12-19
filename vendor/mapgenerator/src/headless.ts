@@ -11,6 +11,7 @@ import { random, seedRandom, randomState, restoreRandomState } from './random';
 import Vector from './vector';
 import { trimJunctionOvershoot } from './junctions';
 import { extractBlocks } from './blocks';
+import { planRadialCenters, excludeRadialBuildings } from './radial-centers';
 
 const numeric = (key, label, initial, min, max, step = 1) => ({ key, label, initial, min, max, step });
 const toggle = (key, label, initial) => ({ key, label, initial });
@@ -201,7 +202,8 @@ export async function createMapCheckpoints(seed: string, overrides = {}, progres
     }
     const terrain = terrainSnapshot(terrainParks);
     let streetCity, streetRandom, buildingRoads;
-    async function streets(overrides = {}, report?: (update: any) => void) {
+    let radialCenters = [];
+    async function streets(overrides: any = {}, report?: (update: any) => void) {
         config = parameters({ ...terrainConfig, ...overrides });
         restoreRandomState(terrainRandom);
         let bigParks = terrainParks;
@@ -225,16 +227,29 @@ export async function createMapCheckpoints(seed: string, overrides = {}, progres
         if (!local.allStreamlinesSimple.length) bigParks = chooseBigParks(finalCandidates);
         const smallParks = finalCandidates.length && local.allStreamlinesSimple.length ? Array.from({ length: config.smallParks },
             () => finalCandidates[Math.floor(random() * finalCandidates.length)]) : [];
-        field.parks = bigParks.concat(smallParks);
+        let groups = [routes.slice(0, majorStart), routes.slice(majorStart, localStart),
+            routes.slice(localStart, coastalStart), routes.slice(coastalStart, riverbankStart), routes.slice(riverbankStart)];
+        radialCenters = [];
+        if (overrides.designRadialCenters) {
+            report?.({ message: 'Reserving circular parks and civic plazas' });
+            const design = planRadialCenters(bases, groups, [...bigParks, ...smallParks, water?.seaPolygon ?? [], water?.riverPolygon ?? []], width, height);
+            groups = design.groups;
+            radialCenters = design.centers;
+        }
+        const centralDisks = radialCenters.map(center => center.outer);
+        field.parks = bigParks.concat(smallParks, centralDisks);
         streetRandom = randomState();
-        buildingRoads = allRoads.concat(coastal, riverbank);
+        buildingRoads = radialCenters.length ? groups.flat() : allRoads.concat(coastal, riverbank);
         report?.({ message: 'Extracting street blocks' });
-        const blocks = extractBlocks(routes, [...bigParks, ...smallParks, water?.seaPolygon ?? [], water?.riverPolygon ?? []]);
+        const blocks = extractBlocks(groups.flat(), [...bigParks, ...smallParks, ...centralDisks, water?.seaPolygon ?? [], water?.riverPolygon ?? []]);
         streetCity = { ...terrain, settings: config, tensor: tensorSnapshot(),
-            parks: { large: lines(bigParks), small: lines(smallParks) },
-            roads: { main: lines(routes.slice(0, majorStart)), major: lines(routes.slice(majorStart, localStart)),
-                minor: lines(routes.slice(localStart, coastalStart)), coastal: lines(routes.slice(coastalStart, riverbankStart)),
-                riverbank: lines(routes.slice(riverbankStart)) },
+            parks: { large: lines([...bigParks, ...radialCenters.map(center => center.park)]), small: lines(smallParks) },
+            roads: { main: lines(groups[0]), major: lines(groups[1]), minor: lines(groups[2]), coastal: lines(groups[3]), riverbank: lines(groups[4]) },
+            ...(overrides.designRadialCenters && { radialCenters: radialCenters.map(center => ({
+                center: point(center.center), radius: center.radius, parkRadius: center.parkRadius,
+                outer: center.outer.map(point), park: center.park.map(point), paths: lines(center.paths),
+                approaches: center.approaches.map(point),
+            })) }),
             blocks: lines(blocks.map(block => block.shell)), blockHoles: blocks.map(block => lines(block.holes)),
             development: { trimmedEnds },
         };
@@ -254,7 +269,7 @@ export async function createMapCheckpoints(seed: string, overrides = {}, progres
         await lots.shrink(false);
         report?.({ message: 'Subdividing building footprints' });
         await lots.divide(false, report ? shapes => report({ message: 'Subdividing building footprints', buildings: lines(shapes) }) : undefined);
-        const footprintLots = lots.footprintLots;
+        const footprintLots = excludeRadialBuildings(lots.footprintLots, radialCenters);
         // Apply vacancy after subdivision so the remaining footprints keep their original shape.
         const occupied = settings.vacantLots === 0 ? footprintLots :
             footprintLots.filter(() => random() >= settings.vacantLots);
@@ -278,7 +293,7 @@ export async function generateMap(seed: string, overrides = {}) {
     active = true;
     try {
         const session = await createMapCheckpoints(seed, overrides);
-        await session.streets();
+        await session.streets({ designRadialCenters: (overrides as any).designRadialCenters });
         return await session.buildings();
     } finally {
         active = false;

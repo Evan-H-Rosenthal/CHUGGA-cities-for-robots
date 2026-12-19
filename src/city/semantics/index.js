@@ -15,6 +15,7 @@ import {
 import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
 import { placeStreetFurniture, writeFurniture } from './furniture.js';
 import { placePlazaFurniture } from './plaza-furniture.js';
+import { placeDesignedPlazaFurniture } from './designed-plaza-furniture.js';
 import { planIntersectionTraffic } from './intersection-traffic.js';
 import { neighborhoodOneWays } from './one-way.js';
 import { finalizeExpandedStreets, laneDimensions, planExpandedStreets } from './expanded-streets.js';
@@ -75,7 +76,7 @@ function resolveOpenSpace(candidates, buildingPlans, pedestrian, curbs) {
   const closed = new Set();
   while (true) {
     const facingDoors = new Set(buildingPlans.flatMap(building => building.doors.map(door => door.plazaId)));
-    const newlyClosed = candidates.filter(({ id }) => !closed.has(id) && !facingDoors.has(id));
+    const newlyClosed = candidates.filter(({ id, publicReserve }) => !publicReserve && !closed.has(id) && !facingDoors.has(id));
     if (!newlyClosed.length) break;
     newlyClosed.forEach(({ id }) => closed.add(id));
     pedestrian = masked(pedestrian, union(newlyClosed.map(({ shape }) => shape)), 0);
@@ -101,7 +102,7 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null } = {}) {
+export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false } = {}) {
   metricStreets ||= expandedSettings !== null;
   const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
   const bounds = polygon([[0, 0], [city.width, 0], [city.width, city.height], [0, city.height]]);
@@ -115,6 +116,10 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
   const largeParks = readAreas(city.parks.large, 'large parks');
   const water = cleanArea(union([sea, river]));
   const smallParks = readAreas(city.parks.small, 'small parks');
+  const radialRecords = designedPlazas ? (city.radialCenters ?? []).map(center => ({
+    ...center, shape: polygon(cleanPoints(center.outer)), parkShape: polygon(cleanPoints(center.park)),
+  })) : [];
+  const radialDisk = cleanArea(union(radialRecords.map(record => record.shape)));
   const originalParks = [...largeParks, ...smallParks];
   const originalOutline = cleanArea(union(originalParks.map(({ shape }) => shape)));
   const shorePoints = cleanPoints(city.water.coastline ?? []);
@@ -127,8 +132,8 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
   const clippedStreets = metricStreets ? Object.fromEntries(Object.entries(roadLines).map(([kind, routes]) => [
     kind, routes.flatMap(route => lines(subtract(route, union(findParkInterior(route))))),
   ])) : roadLines;
-  const streetLines = metricStreets ? neighborhoodOneWays(clippedStreets, bounds, water, city.seed) : roadLines;
-  const expanded = expandedSettings && planExpandedStreets(streetLines, bounds, water, city.seed, expandedSettings);
+  const streetLines = metricStreets ? neighborhoodOneWays(clippedStreets, bounds, water, city.seed, designedPlazas) : roadLines;
+  const expanded = expandedSettings && planExpandedStreets(streetLines, bounds, water, city.seed, expandedSettings, designedPlazas);
   // Preserve the shoreline setback on the shore side of the actual coastal carriageway.
   const coastalWidth = expanded?.byKind.coastal[0]?.width ?? roadWidths.coastal;
   const shoreLimit = sea.isEmpty() ? bounds : intersection(sea.buffer(coastalWidth / 2), bounds);
@@ -137,6 +142,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     : union([]);
   const parkTraces = metricStreets ? [
     ...roadLines.minor,
+    ...radialRecords.flatMap(record => record.paths.map(path => line(cleanPoints(path)))),
     ...Object.entries(roadLines).filter(([kind]) => kind !== 'minor').flatMap(([, routes]) =>
       routes.flatMap(route => lines(intersection(route, union(findParkInterior(route)))))),
   ] : roadLines.minor;
@@ -158,7 +164,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
   const findBlockRoad = expanded && spatialIndex(roadShapes.flatMap(([, shapes]) => shapes));
   const blockRecords = expanded ? rawBlocks.flatMap(({ shape, index }) => {
     const ground = intersection(shape.buffer(sourceInset + seam), bounds);
-    return polygons(cleanArea(subtract(ground, union(findBlockRoad(ground))))).map(shape => ({ shape, index }));
+    return polygons(cleanArea(subtract(ground, union([...findBlockRoad(ground), radialDisk])))).map(shape => ({ shape, index }));
   }) : rawBlocks;
   const streetIssues = inputPolygonIssues.slice();
   function streetPreview() {
@@ -173,6 +179,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       byKind: Object.fromEntries(roadShapes.map(([kind, shapes]) => [kind, write(cleanArea(union(shapes)))])),
       bigParkPaths: write(largePaths),
       finalBlocks: write(union(blockRecords.map(record => record.shape))),
+      ...(designedPlazas && { radialPlazas: write(masked(radialDisk, union([pavement, originalOutline, water]), 0)) }),
       ...(preliminary && { layout: preliminary.displayed, median: write(preliminary.median) }),
     };
   }
@@ -181,8 +188,10 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const inputPolygonIssues = [...streetIssues];
     report?.({ message: 'Fitting footprints to the street corridors' });
     const upstreamBuildings = areaRegions(nextCity.buildings, 'buildings', bounds, inputPolygonIssues, 0, nextCity.buildingHoles);
-    const buildingRecords = metricStreets ? reserveStreetCorridors(upstreamBuildings, streetLines, roadWidths,
+    const fittedBuildings = metricStreets ? reserveStreetCorridors(upstreamBuildings, streetLines, roadWidths,
       expanded?.profiles.map(profile => profile.corridor)) : upstreamBuildings;
+    const buildingRecords = radialDisk.isEmpty() ? fittedBuildings : fittedBuildings.flatMap(record =>
+      polygons(masked(record.shape, radialDisk, 0)).map(shape => ({ ...record, shape })));
     const buildings = masked(cleanArea(union(buildingRecords.map(({ shape }) => shape))), water);
     const road = masked(pavement, union([water, buildings]));
     const shoreParcels = waterfrontParcels(water, shoreBand, pavement, union([]));
@@ -253,7 +262,8 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       coastalSidewalks(coastRoad, coastalWidth, bounds, union([pedestrianExclusions.buffer(overlayGuard), ring])),
       masked(riverWalk, union([pedestrianExclusions, ring]), 0),
     ]));
-    const publicGround = cleanArea(union([masked(blocks, pedestrianExclusions), coastal, ring,
+    const radialPublic = masked(radialDisk, pedestrianExclusions, 0);
+    const publicGround = cleanArea(union([masked(blocks, pedestrianExclusions), coastal, ring, radialPublic,
       ...originalParking.map(({ lot }) => masked(lot.land, pedestrianExclusions, 0))]));
     const smallReserve = cleanArea(union([convertedPark,
       polygonal(intersection(originalInterior, union(retainedSmall.map(({ shape }) => shape))))]));
@@ -273,7 +283,13 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const curbs = roadEdges.flatMap(edge => findPedestrian(edge)
       .flatMap(surface => lines(intersection(edge, surface))).filter(curb => curb.getLength() > 0.01));
     const streetGround = masked(initialPedestrian, union([sidewalks, parkSidewalk]), 0);
-    const candidates = (curbs.length ? findPlazaCandidates(blockRecords, buildings, streetGround, curbs) : [])
+    const civicCandidates = radialRecords.flatMap(record => {
+      const ground = cleanArea(intersection(record.shape, masked(radialPublic, union([parkSidewalk, parkFence]), 0)));
+      const streetSidewalk = cleanArea(intersection(ground, intersection(pavement, record.shape.buffer(5)).buffer(sidewalkWidth)));
+      return polygons(masked(ground, streetSidewalk, 0)).filter(shape => shape.getArea() >= 32)
+        .map(shape => ({ shape, streetSidewalk, blockIndex: null, publicReserve: true, source: 'radial-center' }));
+    });
+    const candidates = [...(curbs.length ? findPlazaCandidates(blockRecords, buildings, streetGround, curbs) : []), ...civicCandidates]
       .map((candidate, index) => ({ ...candidate, id: index + 1 }));
     report?.({ message: 'Planning entrances and building uses' });
     const initialPlans = planBuildingEntrances(buildingRecords, blockRecords, initialPedestrian, curbs, candidates, city.seed);
@@ -358,6 +374,14 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           : metricStreets ? masked(waterfront, road, 0) : waterfront,
         shoreline, building: remainingBuildings, water,
       };
+      if (designedPlazas) {
+        // The rounded perimeter and added pedestrian links share many long polygon edges.
+        // Maintain the existing millimetre-scale seam between independently classified surfaces.
+        groundSurfaces.pedestrian = masked(groundSurfaces.pedestrian,
+          union([groundSurfaces.road, groundSurfaces.crossing, groundSurfaces.parkPath]), 0.005);
+        groundSurfaces.coastalSidewalk = masked(groundSurfaces.coastalSidewalk,
+          union([groundSurfaces.parkingLot, groundSurfaces.fencedLot, groundSurfaces.building]), 0.005);
+      }
       const parkRegions = polygons(reserve);
       let describedGround;
       function groundGeometry(surfaces) {
@@ -416,8 +440,9 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           if (report && streetFurniture.length % 100) {
             report({ message: 'Placing street furniture', furniture: writeFurniture(streetFurniture.slice(-(streetFurniture.length % 100))) });
           }
-          report?.({ message: 'Furnishing plazas' });
-          plazaFurniture = placePlazaFurniture({
+          report?.({ message: designedPlazas ? 'Designing plaza zones and furniture' : 'Furnishing plazas' });
+          const furnish = designedPlazas ? placeDesignedPlazaFurniture : placePlazaFurniture;
+          plazaFurniture = furnish({
             seed: city.seed, plazas: plazaCandidates, plazaSurface: surfaces.plaza, pedestrian,
             buildings: buildingPlans, curbs, streetFurniture, crossings,
             entrances: [...entrancesOnLand, ...parking.map(site => ({ transition: site.crossing }))], bridges,
@@ -425,15 +450,16 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           });
         }
         const furniture = [...streetFurniture, ...plazaFurniture.items];
-        const furnitureGround = cleanArea(union(furniture.map(({ shape }) => shape)));
+        const furnitureGround = cleanArea(union(furniture.map(item => item.occupiedShape ?? item.shape)));
+        const furnitureMask = designedPlazas && !furnitureGround.isEmpty() ? furnitureGround.buffer(0.003) : furnitureGround;
         surfaces.streetFurniture = furnitureGround;
-        surfaces.pedestrian = masked(surfaces.pedestrian, furnitureGround, 0);
-        surfaces.coastalSidewalk = masked(surfaces.coastalSidewalk, furnitureGround, 0);
+        surfaces.pedestrian = masked(surfaces.pedestrian, furnitureMask, 0);
+        surfaces.coastalSidewalk = masked(surfaces.coastalSidewalk, furnitureMask, 0);
         if (metricStreets) {
-          surfaces.parkSidewalk = masked(surfaces.parkSidewalk, furnitureGround, 0);
-          surfaces.plaza = masked(surfaces.plaza, furnitureGround, 0);
+          surfaces.parkSidewalk = masked(surfaces.parkSidewalk, furnitureMask, 0);
+          surfaces.plaza = masked(surfaces.plaza, furnitureMask, 0);
         }
-        const findFurniture = expanded && spatialIndex(polygons(furnitureGround));
+        const findFurniture = expanded && spatialIndex(polygons(furnitureMask));
         const statsByPlaza = new Map(plazaFurniture.stats.map(stats => [stats.plazaId, stats]));
         const furnishedPlazas = expanded ? plazaCandidates.map(space => space.use === 'plaza' ? {
           ...space, furniture: statsByPlaza.get(space.id),
@@ -441,7 +467,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
         } : space) : plazaCandidates;
         report?.({ message: 'Checking occupied surfaces and signal layouts' });
         const validation = { inputPolygonIssues, ...validateSurfaces(surfaces) };
-        const traversable = masked(union([walking, plaza, ...bridges.map(({ shape }) => shape)]), furnitureGround, 0.003);
+        const traversable = masked(union([walking, plaza, ...bridges.map(({ shape }) => shape)]), furnitureMask, designedPlazas ? 0 : 0.003);
         const areas = Object.fromEntries(Object.entries(surfaces).map(([name, shape]) => [name, shape.getArea()]));
         const classified = Object.values(areas).reduce((total, area) => total + area, 0);
         return {
@@ -451,6 +477,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
             ...groundGeometry(surfaces),
             streetFurniture: writeFurniture(furniture), trafficSignals,
             ...(expanded && { plazaFurnitureStats: plazaFurniture.stats }),
+            ...(designedPlazas && { plazaDesigns: plazaFurniture.designs ?? [] }),
             ...(metricStreets && {
               intersectionTraffic: planIntersectionTraffic(roadJunctions, crossingRoads, crossings, streetFurniture, pavement, median, expanded,
                 expandedLayout?.parkingGround),

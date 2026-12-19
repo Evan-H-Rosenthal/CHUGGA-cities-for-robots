@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { expandedDefaults, streetGenerationSettings } from './city/mapgenerator-profiles.js';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
 import { MapGeneratorMap, SettingField } from './MapGeneratorExperiment.jsx';
-import { PedestrianDiagnostics, semanticOverlays, StreetFurnitureLegend } from './PedestrianSemanticsMap.jsx';
+import { PedestrianDiagnostics, semanticOverlays, StreetFurnitureLegend, PlazaDesignLegend } from './PedestrianSemanticsMap.jsx';
 import { TrafficInspector } from './IntersectionTrafficOverlay.jsx';
 import { contains } from './city/urban/geometry.js';
 
@@ -20,7 +20,7 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false }) {
   const [fields, setFields] = useState([]);
   const [draft, setDraft] = useState(null);
   const [streetSettings, setStreetSettings] = useState(expandedDefaults);
@@ -108,7 +108,7 @@ export default function LinearGenerationExperiment({ seed }) {
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -229,6 +229,11 @@ export default function LinearGenerationExperiment({ seed }) {
         {overlayControl(['ramps', 'Ramp locations'], hasClearance)}
         {overlayControl(['traffic', 'Traffic layout'], completed >= 5)}
         {overlayControl(['scaleReferences', 'Scale references'], hasClearance)}
+        {designedPlazas && <>
+          {overlayControl(['plazaArchetypes', 'Plaza archetypes'], completed >= 5)}
+          {overlayControl(['plazaZones', 'Plaza functional zones'], completed >= 5)}
+          {overlayControl(['plazaCirculation', 'Reserved plaza circulation'], completed >= 5)}
+        </>}
       </fieldset>
     </div>
     <div className="agent-map-shell">
@@ -252,6 +257,7 @@ export default function LinearGenerationExperiment({ seed }) {
         {hasClearance && <span>{selectedBuilding.entrances.filter(entrance => entrance.robotAccessible).length} robot delivery points</span>}
       </div>}
       {semantics && completed >= 5 && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats} highlight={highlight} onHighlight={setHighlight} />}
+      {designedPlazas && semantics?.plazaDesigns && <PlazaDesignLegend overlays={overlays} />}
       {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
       <div className="agent-metrics">

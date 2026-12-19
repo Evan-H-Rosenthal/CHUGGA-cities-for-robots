@@ -43,6 +43,7 @@ const furnitureLabels = {
   bench: 'Bench', tree: 'Tree and planting well', streetlight: 'Streetlight', trafficLight: 'Traffic signal pole',
   trashBin: 'Trash bin', bikeRack: 'Bike rack', hydrant: 'Fire hydrant',
   tableSet: 'Table and chairs', sculpture: 'Sculpture', fountain: 'Fountain', bollard: 'Bollard', kiosk: 'Kiosk',
+  planter: 'Planter', sign: 'Wayfinding sign',
 };
 
 export function StreetFurniture({ items, highlight }) {
@@ -83,6 +84,9 @@ const furnitureIcons = {
   fountain: <><circle cx="12" cy="10.5" r="8" /><circle cx="12" cy="10.5" r="4" fill="none" stroke="#e3f4fa" strokeWidth="1.5" />
     <circle cx="12" cy="10.5" r="1.5" fill="#e3f4fa" /></>,
   bollard: <><rect x="10" y="3" width="4" height="16" rx="1.5" /><path d="M6 19h12" fill="none" strokeWidth="1.5" /></>,
+  planter: <><rect x="2" y="7" width="20" height="8" rx="1" /><circle cx="7" cy="11" r="2.5" fill="#b4d38a" />
+    <circle cx="12" cy="11" r="2.5" fill="#b4d38a" /><circle cx="17" cy="11" r="2.5" fill="#b4d38a" /></>,
+  sign: <><path d="M11 2h2v17h-2zM4 4h13l3 3-3 3H4zM20 12H7l-3 3 3 3h13z" /></>,
   kiosk: <><rect x="3" y="5" width="18" height="13" /><path d="M3 4h18v5H3z" fill="#e8d7b4" />
     <path d="M7 10h10v4H7z" fill="#f3e2c4" /></>,
   trafficLight: <><path d="M12 10v9m-4 0h8" fill="none" strokeWidth="2" />
@@ -95,8 +99,10 @@ export function StreetFurnitureLegend({ items, highlight, onHighlight, plazaStat
   if (!items.length) return null;
   const counts = {};
   for (const { kind } of items) counts[kind] = (counts[kind] ?? 0) + 1;
-  const labels = plazaStats ? Object.entries(furnitureLabels) : Object.entries(furnitureLabels).filter(([kind]) =>
-    !['tableSet', 'sculpture', 'fountain', 'bollard', 'kiosk'].includes(kind));
+  const labels = Object.entries(furnitureLabels).filter(([kind]) => {
+    if (['planter', 'sign'].includes(kind)) return plazaStats?.some(plaza => plaza.archetype);
+    return plazaStats || !['tableSet', 'sculpture', 'fountain', 'bollard', 'kiosk'].includes(kind);
+  });
   const plazaArea = plazaStats?.reduce((total, plaza) => total + plaza.area, 0) ?? 0;
   const occupiedArea = plazaStats?.reduce((total, plaza) => total + plaza.occupiedArea, 0) ?? 0;
   return <>
@@ -115,8 +121,60 @@ export function StreetFurnitureLegend({ items, highlight, onHighlight, plazaStat
       <span>{plazaStats.filter(plaza => plaza.itemCount).length}/{plazaStats.length} furnished plazas</span>
       <span>{items.filter(item => item.context === 'plaza').length} plaza furniture items</span>
       <span>{(100 * occupiedArea / plazaArea).toFixed(1)}% plaza footprint coverage</span>
+      {plazaStats.some(plaza => plaza.operatingArea !== undefined) && <span>
+        {(100 * plazaStats.reduce((total, plaza) => total + (plaza.operatingArea ?? plaza.occupiedArea), 0) / plazaArea).toFixed(1)}% occupied with seated users and bicycles
+      </span>}
     </div>}
   </>;
+}
+
+const plazaZoneLabels = {
+  facade: 'Facade', streetTransition: 'Street transition', activity: 'Activity', focal: 'Focal',
+  openSpace: 'Reserved open space', circulation: 'Reserved circulation', occupancy: 'Furniture in use',
+  unlinked: 'Entrance without a reserved sidewalk route',
+};
+
+export function PlazaDesignOverlay({ semantics, overlays }) {
+  const { plazaDesigns, streetFurniture } = semantics;
+  const zones = useMemo(() => {
+    const result = {};
+    for (const design of plazaDesigns) {
+      for (const [kind, shape] of Object.entries(design.zones)) {
+        result[kind] = (result[kind] ?? '') + geometryPath(shape);
+      }
+    }
+    result.occupancy = streetFurniture.filter(item => item.context === 'plaza' && item.occupiedGeometry)
+      .map(item => geometryPath(item.occupiedGeometry)).join('');
+    return result;
+  }, [plazaDesigns, streetFurniture]);
+  if (!overlays.plazaArchetypes && !overlays.plazaZones && !overlays.plazaCirculation) return null;
+  return <g className="mg-plaza-design-overlay" pointerEvents="none">
+    {overlays.plazaZones && ['facade', 'streetTransition', 'activity', 'focal', 'openSpace'].map(kind =>
+      <Footprint key={kind} className={'mg-design-zone mg-design-' + kind} d={zones[kind] ?? ''} />)}
+    {overlays.plazaCirculation && <>
+      <Footprint className="mg-design-zone mg-design-circulation" d={zones.circulation ?? ''} />
+      <Footprint className="mg-design-zone mg-design-occupancy" d={zones.occupancy ?? ''} />
+      <path className="mg-design-route" d={plazaDesigns.flatMap(design => design.circulationRoutes).map(linePath).join('')} />
+      {plazaDesigns.flatMap(design => (design.unlinkedEntranceAnchors ?? []).map(([x, y], i) =>
+        <circle key={design.plazaId + '-' + i} cx={x} cy={y} r="0.55" className="mg-design-unlinked" />))}
+    </>}
+    {overlays.plazaArchetypes && plazaDesigns.map(design => <text key={design.plazaId}
+      className="mg-design-label" x={design.labelAt[0]} y={design.labelAt[1]} textAnchor="middle">
+      {design.archetype.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ')}
+    </text>)}
+  </g>;
+}
+
+export function PlazaDesignLegend({ overlays }) {
+  const kinds = [
+    ...(overlays.plazaZones ? ['facade', 'streetTransition', 'activity', 'focal', 'openSpace'] : []),
+    ...(overlays.plazaCirculation ? ['circulation', 'occupancy', 'unlinked'] : []),
+  ];
+  return kinds.length ? <div className="agent-metrics" aria-label="Plaza design legend">
+    {kinds.map(kind => <span key={kind} className="mg-road-legend">
+      <i className={'mg-key mg-design-key mg-design-' + kind} />{plazaZoneLabels[kind]}
+    </span>)}
+  </div> : null;
 }
 
 function Layer({ name, d, outlined }) {

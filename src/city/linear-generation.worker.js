@@ -41,14 +41,15 @@ self.onmessage = async ({ data }) => {
       session = await engine.createMapCheckpoints(data.seed, data.settings, report);
       result = { city: session.terrain };
     } else if (stage === 2) {
-      const local = pick(data.settings, ['minorSpacing', 'minorTest', 'minorLookahead', 'collideEarly', 'smallParks']);
+      const local = { ...pick(data.settings, ['minorSpacing', 'minorTest', 'minorLookahead', 'collideEarly', 'smallParks']),
+        designRadialCenters: !!data.designedPlazas };
       const key = JSON.stringify(local);
       if (!streetCity || key !== streetSourceKey) {
         streetCity = await session.streets(local, report);
         streetSourceKey = key;
       } else report({ message: 'Reusing the generated street graph', roads: streetCity.roads });
       report({ message: 'Assigning lane configurations and road widths' });
-      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings });
+      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas });
       result = { city: streetCity, streets: streets.preview() };
     } else if (stage === 3) {
       buildingCity = await session.buildings(pick(data.settings, ['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']), report);

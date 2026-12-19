@@ -434,6 +434,22 @@ form > label:first-child select { width: 100%; }
 .mg-furniture-fountain { --fixture: #50a2bf; }
 .mg-furniture-bollard { --fixture: #414a50; }
 .mg-furniture-kiosk { --fixture: #bf985c; }
+.mg-furniture-planter { --fixture: #6f8a4a; }
+.mg-furniture-sign { --fixture: #3e5166; }
+
+.mg-design-facade { --design-color: #617f9b; }
+.mg-design-streetTransition { --design-color: #d7903c; }
+.mg-design-activity { --design-color: #d65d52; }
+.mg-design-focal { --design-color: #9d69cb; }
+.mg-design-openSpace { --design-color: #64a973; }
+.mg-design-circulation { --design-color: #1983d3; }
+.mg-design-occupancy { --design-color: #c84e54; }
+.mg-design-unlinked { --design-color: #bd3633; }
+.mapgenerator .mg-design-zone { fill: var(--design-color); fill-opacity: 0.36; stroke: var(--design-color); stroke-width: 0.25; }
+.mg-design-key { background: var(--design-color); }
+.mapgenerator .mg-design-route { stroke: #175fa3; stroke-width: 0.25; fill: none; stroke-dasharray: 0.7 0.5; }
+.mapgenerator .mg-design-unlinked { fill: #bd3633; stroke: #fff; stroke-width: 0.12; }
+.mapgenerator .mg-design-label { font-size: 2.2px; fill: #213647; stroke: #f8f5eb; stroke-width: 0.55; paint-order: stroke; font-weight: 600; }
 
 .mg-furniture-key { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 6px; }
 .mg-furniture-key button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; }

@@ -48,13 +48,13 @@ function travel(width, direction, key, index, count) {
   ] };
 }
 
-function makeProfile(kind, shape, id, water, preferences, random) {
+function makeProfile(kind, shape, id, water, preferences, random, preserveClosedLoops) {
   const oneWay = kind === 'oneway';
   const count = oneWay ? (random() < 0.4 ? 2 : 1) : lanesPerDirection[kind];
   const width = oneWay && count === 1 || random() < 0.36 ? laneDimensions.wide : laneDimensions.travel;
   // Retain the standard 2.5 m median and allow a 3.05 m boulevard variant that fits a turn pocket.
   const median = hasMedian(kind) ? (random() < 0.35 ? laneDimensions.turn : laneDimensions.median) : 0;
-  const chance = kind === 'coastal' || !intersection(shape, water).isEmpty() ? 0 :
+  const chance = preserveClosedLoops && shape.isClosed() || kind === 'coastal' || !intersection(shape, water).isEmpty() ? 0 :
     kind === 'minor' || oneWay ? preferences.localParking : preferences.avenueParking;
   const lane = (type, width, direction, key) => ({ key, type, width, direction, permittedTurns: [] });
   const forward = Array.from({ length: count }, (_, i) => travel(width, 1, 'f' + i, i, count));
@@ -152,11 +152,11 @@ function sectionLanes(profile, pocket) {
   return lanes;
 }
 
-export function planExpandedStreets(streets, bounds, water, seed, settings = {}) {
+export function planExpandedStreets(streets, bounds, water, seed, settings = {}, preserveClosedLoops = false) {
   const preferences = { ...expandedDefaults, ...settings };
   const random = seededRandom(seed + ':expanded-street-configurations');
   const profiles = Object.entries(streets).flatMap(([kind, routes]) => routes.map((shape, index) =>
-    ({ ...makeProfile(kind, shape, kind + ':' + index, water, preferences, random), index })));
+    ({ ...makeProfile(kind, shape, kind + ':' + index, water, preferences, random, preserveClosedLoops), index })));
   const coordinates = Object.fromEntries(Object.entries(streets).map(([kind, routes]) => [kind, routes.map(route => route.getCoordinates())]));
   const junctions = intersectionLegs(coordinates, subtract(bounds, water), 0.75).filter(j => j.approaches.length >= 3);
   planPockets(profiles, junctions, preferences.turningFrequency, random);

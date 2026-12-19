@@ -7,9 +7,10 @@ import { streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
 import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
 import { placePlazaFurniture } from '../src/city/semantics/plaza-furniture.js';
+import { placeDesignedPlazaFurniture } from '../src/city/semantics/designed-plaza-furniture.js';
 import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/city/semantics/index.js';
 import { planExpandedStreets, laneDimensions } from '../src/city/semantics/expanded-streets.js';
-import { defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
+import { createMapCheckpoints, defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
 
 const coords = (...points) => points.map(([x, y]) => ({ x, y }));
 const rect = (l, t, r, b) => coords([l, t], [r, t], [r, b], [l, b]);
@@ -990,4 +991,92 @@ test('landmarks are seeded occasional features of large open plazas', () => {
   const sample = Array.from({ length: 12 }, (_, seed) => landmarks(seed));
   assert(sample.every(items => items.length <= 1));
   assert(sample.filter(items => items.length).length < sample.length / 3);
+});
+
+test('the designed plaza pass reserves door-to-sidewalk corridors before clustered furniture and its occupied space', () => {
+  const box = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const plaza = { id: 1, use: 'plaza', shape: box(0, 3, 30, 21), streetSidewalk: box(0, 0, 30, 3) };
+  const buildings = [{ shape: box(0, 21, 30, 30), use: 'mixed-use',
+    doors: [{ threshold: [6, 21], outward: [0, -1], plazaId: 1, serves: ['commercial'] },
+      { threshold: [24, 21], outward: [0, -1], plazaId: 1, serves: ['commercial'] }] }];
+  const input = { seed: 'commercial design', plazas: [plaza], plazaSurface: plaza.shape,
+    pedestrian: union([plaza.shape, plaza.streetSidewalk]), buildings, curbs: [line([[0, 0], [30, 0]])], streetFurniture: [] };
+  const result = placeDesignedPlazaFurniture(input);
+  const { designs: [design], items, stats: [stats] } = result;
+  assert.deepEqual(writeFurniture(items), writeFurniture(placeDesignedPlazaFurniture(input).items));
+  assert.deepEqual(design, placeDesignedPlazaFurniture(input).designs[0]);
+  assert.notDeepEqual(writeFurniture(items), writeFurniture(placeDesignedPlazaFurniture({ ...input, seed: 'other' }).items));
+  assert(['commercial-terrace', 'public-square', 'pocket-plaza', 'pedestrian-thoroughfare'].includes(design.archetype));
+  assert.equal(design.entranceAnchors.length, 2);
+  assert(design.circulationRoutes.length >= 2);
+  assert.deepEqual(Object.keys(design.zones).sort(), ['activity', 'circulation', 'facade', 'focal', 'openSpace', 'streetTransition']);
+  const reserved = union([reader.read(design.zones.circulation), reader.read(design.zones.openSpace)]);
+  const occupied = union(items.map(item => item.occupiedShape));
+  assert(intersection(occupied, reserved).getArea() < 1e-5);
+  assert(stats.coverage <= 0.15 && stats.operatingCoverage >= stats.coverage);
+  assert(items.some(item => item.kind === 'tree'));
+  assert(items.some(item => item.kind === 'bench' && item.placement === 'wall'));
+  assert(items.some(item => item.group.startsWith('dining-')));
+  assert(items.filter(item => ['tableSet', 'bikeRack'].includes(item.kind))
+    .every(item => item.occupiedShape.getArea() > item.shape.getArea()));
+  const clear = polygons(subtract(input.pedestrian, occupied).buffer(-0.75));
+  for (const at of design.entranceAnchors) {
+    assert(clear.some(component => component.covers(point(at)) && design.portals.some(portal => component.covers(point(portal)))));
+  }
+  for (const item of items) {
+    assert(plaza.shape.covers(item.occupiedShape));
+    assert(items.every(other => other === item || intersection(item.occupiedShape, other.occupiedShape).getArea() < 1e-6));
+  }
+});
+
+test('eligible radial fields reserve a street-stage park and disk before building subdivision', async () => {
+  const session = await createMapCheckpoints('100', streetGenerationSettings({ ...defaults, width: 1000, height: 750 }, true));
+  const original = await session.streets();
+  assert.equal(original.radialCenters, undefined);
+  const designed = await session.streets({ designRadialCenters: true });
+  assert.equal(designed.radialCenters.length, 1);
+  const center = designed.radialCenters[0];
+  assert(center.radius >= 30 && center.radius - center.parkRadius >= 16);
+  assert(center.approaches.length >= 3);
+  assert.equal(center.paths.length, 2);
+  const disk = polygon(center.outer.map(({ x, y }) => [x, y]));
+  const interior = disk.buffer(-0.05);
+  for (const route of Object.values(designed.roads).flat()) {
+    assert(intersection(line(route.map(({ x, y }) => [x, y])), interior).getLength() < 0.001);
+  }
+  const buildings = await session.buildings();
+  assert(buildings.buildings.every(footprint =>
+    intersection(polygon(footprint.map(({ x, y }) => [x, y])), interior).getArea() < 0.001));
+  assert.deepEqual(await session.streets({ designRadialCenters: true }), designed);
+});
+
+test('a radial park is surrounded by a public plaza with park entrances and robot routes', () => {
+  const center = { x: 60, y: 60 };
+  const circle = r => Array.from({ length: 49 }, (_, i) => ({
+    x: 60 + r * Math.cos(2 * Math.PI * (i % 48) / 48), y: 60 + r * Math.sin(2 * Math.PI * (i % 48) / 48),
+  }));
+  const outer = circle(30), park = circle(14);
+  const city = {
+    width: 120, height: 120, seed: 'radial park', blockInset: 0,
+    roads: { minor: [outer, coords([60, 0], [60, 30]), coords([90, 60], [120, 60]),
+      coords([60, 90], [60, 120]), coords([0, 60], [30, 60])] },
+    parks: { large: [park], small: [] }, water: { sea: [], river: [] },
+    blocks: [rect(0, 0, 60, 60), rect(60, 0, 120, 60), rect(60, 60, 120, 120), rect(0, 60, 60, 120)],
+    buildings: [rect(8, 8, 23, 23), rect(97, 8, 112, 23), rect(97, 97, 112, 112), rect(8, 97, 23, 112)],
+    radialCenters: [{ center, radius: 30, parkRadius: 14, outer, park,
+      paths: [coords([42, 60], [78, 60]), coords([60, 42], [60, 78])], approaches: coords([60, 30], [90, 60], [60, 90], [30, 60]) }],
+  };
+  const stages = createPedestrianStages(city, { expandedSettings: { localParking: 0, avenueParking: 0 }, designedPlazas: true });
+  assert(reader.read(stages.preview().radialPlazas).getArea() > 500);
+  const ground = stages.buildings().ground();
+  assert(ground.preview().plazaCandidates.some(space => space.use === 'plaza' && space.publicReserve));
+  const result = buildPedestrianSemantics(ground.furniture());
+  const plaza = result.plazaCandidates.find(space => space.publicReserve);
+  assert(plaza.robotAccessible);
+  assert.equal(plaza.furniture.archetype, 'public-square');
+  assert(result.parkEntrances.filter(entrance => entrance.robotAccessible).length >= 2);
+  assert(result.crossings.some(crossing => crossing.robotAccessible &&
+    crossing.ends.some(end => reader.read(plaza.geometry).isWithinDistance(point(end.probe), 4))));
+  assert.deepEqual(result.validation.overlappingSurfaces, []);
+  assert.deepEqual(result.validation.invalidPolygons, []);
 });

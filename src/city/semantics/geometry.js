@@ -9,7 +9,24 @@ const writer = new jsts.io.GeoJSONWriter();
 const factory = new jsts.geom.GeometryFactory();
 const { UnaryUnionOp } = jsts.operation.union;
 const millimeter = new jsts.geom.PrecisionModel(1000);
-const reduce = geometry => jsts.precision.GeometryPrecisionReducer.reduce(geometry, millimeter);
+function reduce(geometry) {
+  try {
+    return jsts.precision.GeometryPrecisionReducer.reduce(geometry, millimeter);
+  } catch (error) {
+    if (!areaShape(geometry)) throw error;
+    // JSTS's precision reducer can fail while validating nearly collapsed interior rings.
+    // Normalize the rounded rings through the polygon overlay engine at the same 1 mm precision.
+    const raw = write(geometry);
+    const polygons = raw.type === 'Polygon' ? [raw.coordinates] : raw.coordinates;
+    const rounded = polygons.map(rings => rings.map(ring =>
+      ring.map(at => at.map(value => Math.round(value * 1000) / 1000))));
+    const normalized = clipping.union(rounded);
+    if (!normalized.length) return empty;
+    return reader.read(normalized.length === 1
+      ? { type: 'Polygon', coordinates: normalized[0] }
+      : { type: 'MultiPolygon', coordinates: normalized });
+  }
+}
 const isCollection = shape => shape.getGeometryType() === 'GeometryCollection';
 const members = shape => Array.from({ length: shape.getNumGeometries() }, (_, i) => shape.getGeometryN(i));
 const areaShape = shape => ['Polygon', 'MultiPolygon'].includes(shape.getGeometryType());

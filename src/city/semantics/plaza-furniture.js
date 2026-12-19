@@ -14,7 +14,7 @@ function shuffled(values, random) {
     .sort((a, b) => a.order - b.order).map(({ value }) => value);
 }
 
-function frontageSites(shape, streetSidewalk, findBuilding, findCurb, random) {
+export function frontageSites(shape, streetSidewalk, findBuilding, findCurb, random) {
   return edges(shape.getBoundary()).flatMap((edge, edgeIndex) => {
     const length = edge.getLength();
     if (length < 0.75) return [];
@@ -57,7 +57,7 @@ function activitySites(shape, core, frontages, area, random) {
     .map(center => ({ at: center, tangent, inward, role: 'activity' })));
 }
 
-function footprint(kind, site, profile, random) {
+export function plazaFurnitureFootprint(kind, site, profile, random) {
   let { length, width, round } = streetFurnitureStyles[kind] ?? {};
   let canopyDiameter, planter, parts;
   if (kind === 'tree') {
@@ -69,6 +69,12 @@ function footprint(kind, site, profile, random) {
   } else if (kind === 'tableSet') {
     length = 2.14;
     width = profile === 'neighborhood' ? 0.95 : 2.14;
+  } else if (kind === 'planter') {
+    length = 1.65;
+    width = 0.7;
+  } else if (kind === 'sign') {
+    length = width = 0.18;
+    round = true;
   } else if (kind === 'bollard') {
     length = width = 0.22;
     round = true;
@@ -113,7 +119,7 @@ function footprint(kind, site, profile, random) {
 
 // Each connected component of the pre-existing clearance geometry must remain connected.
 // The expanded obstacle is the forbidden center-position region for the pedestrian or robot.
-function retainRoutes(clearance, obstacle) {
+export function retainRoutes(clearance, obstacle) {
   const next = [];
   for (const { radius, components } of clearance) {
     const forbidden = obstacle.buffer(radius + 0.005);
@@ -205,7 +211,7 @@ export function placePlazaFurniture({ seed, plazas, plazaSurface, pedestrian, bu
       if ((counts[kind] ?? 0) >= caps[kind] || occupiedArea >= area * targetCoverage) return false;
       while (queues[kind].length) {
         const site = queues[kind].shift();
-        const item = footprint(kind, site, profile, random);
+        const item = plazaFurnitureFootprint(kind, site, profile, random);
         const { shape: body, center, reservation, service } = item;
         const size = body.getArea();
         if (occupiedArea + size > area * 0.15 + 1e-6 || !shape.covers(body) || !walk.covers(body)) continue;

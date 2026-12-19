@@ -26,7 +26,7 @@ function routeMeasure(shape) {
 
 // Use pairs of neighborhood streets between two shared, two-way connectors.
 // Each pair provides a return route without turning a cul-de-sac into a one-way trap.
-export function neighborhoodOneWays(streets, bounds, water, seed) {
+export function neighborhoodOneWays(streets, bounds, water, seed, preserveClosedLoops = false) {
   const routes = Object.entries(streets).flatMap(([kind, items]) => items.map(shape => ({
     kind, shape, ...routeMeasure(shape), connections: new Map(),
   })));
@@ -52,7 +52,7 @@ export function neighborhoodOneWays(streets, bounds, water, seed) {
     }
   }
   const local = routes.map((route, id) => ({ ...route, id }))
-    .filter(route => route.kind === 'minor' && route.length >= 32 && route.connections.size >= 2 &&
+    .filter(route => route.kind === 'minor' && (!preserveClosedLoops || !route.shape.isClosed()) && route.length >= 32 && route.connections.size >= 2 &&
       intersection(route.shape, water).isEmpty());
   const find = spatialIndex(local, route => route.shape);
   const random = seededRandom(seed + ':one-way-neighborhoods');
