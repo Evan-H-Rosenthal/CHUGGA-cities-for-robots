@@ -30,7 +30,8 @@ function App() {
   const [tractMode, setTractMode] = useState('combined');
   const [randomSeed, requestRandomSeed] = useState(null);
   const expandedStreets = selection === 'mapgenerator-expanded';
-  const composedPlazas = selection === 'mapgenerator-designed-plazas';
+  const upstreamCivic = selection === 'mapgenerator-upstream-civic';
+  const composedPlazas = upstreamCivic || selection === 'mapgenerator-designed-plazas';
   const designedPlazas = composedPlazas || selection === 'mapgenerator-designed-plazas-checkpoint';
   const linearGeneration = selection === 'mapgenerator-linear' || designedPlazas;
   const metricStreets = selection === 'mapgenerator-metric' || expandedStreets;
@@ -65,6 +66,7 @@ function App() {
               <option value="mapgenerator-metric">ProbableTrain MapGenerator · Metric streets</option>
               <option value="mapgenerator-expanded">ProbableTrain MapGenerator · Expanded Street Configuration</option>
               <option value="mapgenerator-linear">ProbableTrain MapGenerator · Linear Generation Steps</option>
+              <option value="mapgenerator-upstream-civic">ProbableTrain MapGenerator · Upstream Civic Centers</option>
               <option value="mapgenerator-designed-plazas">ProbableTrain MapGenerator · Designed Plazas</option>
               <option value="mapgenerator-designed-plazas-checkpoint">ProbableTrain MapGenerator · Designed Plazas (individual placement checkpoint)</option>
             </optgroup>
@@ -120,7 +122,7 @@ function App() {
         )}
       </form>
       {isMapGenerator ? (
-        linearGeneration ? <LinearGenerationExperiment key={selection} seed={seed} designedPlazas={designedPlazas} composedPlazas={composedPlazas} /> :
+        linearGeneration ? <LinearGenerationExperiment key={selection} seed={seed} designedPlazas={designedPlazas} composedPlazas={composedPlazas} upstreamCivic={upstreamCivic} /> :
           <MapGeneratorExperiment seed={seed} metricStreets={metricStreets} expandedStreets={expandedStreets} />
       ) : urban ? (
         <UrbanExperiment key={selection} experiment={urban} seed={seed} />

@@ -1301,3 +1301,47 @@ test('radial infill preserves existing footprints, water setbacks, and deliberat
   assert(blocks[1].shape.covers(result[0].shape));
   assert.equal(fillVacantRadialBlocks(sites, existing, 'infill', 1, 10).length, 0);
 });
+
+
+test('upstream civic infrastructure reserves rings and portals before native road growth and replays deterministically', async () => {
+  const settings = streetGenerationSettings({ ...defaults, width: 500, height: 500, radials: 2 }, true);
+  const session = await createMapCheckpoints('100', {
+    ...settings, designRadialCenters: true, upstreamCivicCenters: true,
+  });
+  assert.equal(session.terrain.civicReservations.length, 2);
+  for (const reservation of session.terrain.civicReservations) {
+    assert(reservation.portals.length >= 3);
+    assert(reservation.transition.length >= 64);
+  }
+  const city = await session.streets();
+  assert.deepEqual(city, await session.streets());
+  assert(city.radialCenters.every(center => center.upstream && center.repairedEndpoints >= 2));
+  assert(city.civicDiagnostics.connectedPortals >= 8);
+  assert.equal(city.civicDiagnostics.disconnectedRoads.length, 0);
+  assert.equal(city.civicDiagnostics.fragments.length, 0);
+  const roads = Object.values(city.roads).flat().map(route => line(route.map(({ x, y }) => [x, y])));
+  for (const center of city.radialCenters) {
+    const interior = polygon(center.outer.map(({ x, y }) => [x, y])).buffer(-0.05);
+    assert(roads.every(route => intersection(route, interior).getLength() < 0.001));
+    assert(center.approaches.every(approach => roads.filter(route =>
+      route.isWithinDistance(point([approach.x, approach.y]), 0.001)).length >= 2));
+  }
+  const stages = createPedestrianStages(city, { metricStreets: true, expandedSettings: {},
+    designedPlazas: true, composedPlazas: true });
+  const preview = stages.preview();
+  assert(preview.radialBuildable.blockCount > 0);
+  assert.equal(preview.civicDiagnostics.uncoveredCenterlines.length, 0);
+  assert(Array.isArray(preview.civicDiagnostics.surfaceOverlaps));
+  assert(Array.isArray(preview.civicDiagnostics.invalidJunctions));
+  assert(preview.civicDiagnostics.approaches.every(a => a.maxTurn <= 55));
+});
+
+test('upstream civic mode preserves non-radial native road and building generation', async () => {
+  const settings = streetGenerationSettings({ ...defaults, width: 500, height: 500, radials: 0 }, true);
+  const baseline = await generateMap('42', { ...settings, designRadialCenters: true });
+  const upstream = await generateMap('42', { ...settings, designRadialCenters: true, upstreamCivicCenters: true });
+  assert.deepEqual(upstream.roads, baseline.roads);
+  assert.deepEqual(upstream.blocks, baseline.blocks);
+  assert.deepEqual(upstream.buildings, baseline.buildings);
+  assert.deepEqual(upstream.parks, baseline.parks);
+});

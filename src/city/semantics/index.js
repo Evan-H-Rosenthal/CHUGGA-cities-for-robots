@@ -21,6 +21,7 @@ import { planIntersectionTraffic } from './intersection-traffic.js';
 import { neighborhoodOneWays } from './one-way.js';
 import { normalizeRadialStreets } from './radial-streets.js';
 import { radialBuildingSites, fillVacantRadialBlocks, describeRadialSites } from './radial-blocks.js';
+import { inspectCivicSurfaces } from './civic-diagnostics.js';
 import { finalizeExpandedStreets, laneDimensions, planExpandedStreets } from './expanded-streets.js';
 import { describeBuildingEntrances, planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
@@ -192,6 +193,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
         .map(path => intersection(streetBuffer(path, parkPathWidth / 2), reserve)));
     })));
     const preliminary = expanded && finalizeExpandedStreets(expanded, bounds, water, expanded.junctions, [], empty, pavement, widthAt);
+    const civicDiagnostics = inspectCivicSurfaces(city.civicDiagnostics, radialRecords, expanded, pavement, bounds);
     return {
       pavement: write(cleanArea(pavement)),
       byKind: Object.fromEntries(roadShapes.map(([kind, shapes]) => [kind, write(cleanArea(union(shapes)))])),
@@ -199,6 +201,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       finalBlocks: write(union(blockRecords.map(record => record.shape))),
       ...(designedPlazas && { radialPlazas: write(masked(radialDisk, union([pavement, originalOutline, water]), 0)) }),
       ...(radialSiteSummary && { radialBuildable: radialSiteSummary }),
+      ...(civicDiagnostics && { civicDiagnostics }),
       ...(preliminary && { layout: preliminary.displayed, median: write(preliminary.median) }),
     };
   }

@@ -12,6 +12,7 @@ import Vector from './vector';
 import { trimJunctionOvershoot } from './junctions';
 import { extractBlocks } from './blocks';
 import { reserveRadialCenters, excludeRoundaboutParks, planRadialCenters, excludeRadialBuildings } from './radial-centers';
+import { createCivicInfrastructure, finishCivicInfrastructure } from './civic-infrastructure';
 
 const numeric = (key, label, initial, min, max, step = 1) => ({ key, label, initial, min, max, step });
 const toggle = (key, label, initial) => ({ key, label, initial });
@@ -147,8 +148,9 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
     const protectedRoads = [...(water?.allStreamlinesSimple ?? []), ...(water?.riverSecondaryRoad?.length ? [water.riverSecondaryRoad] : [])];
     const repairCircularRings = !!overrides.repairCircularRings;
     const rebuildRadialGraph = !!overrides.rebuildRadialGraph;
+    const upstreamCivicCenters = !!overrides.upstreamCivicCenters;
     const reservedCenters = overrides.designRadialCenters
-        ? reserveRadialCenters(bases, waterExclusions, protectedRoads, width, height, true, repairCircularRings, rebuildRadialGraph) : null;
+        ? reserveRadialCenters(bases, waterExclusions, protectedRoads, width, height, true, repairCircularRings || upstreamCivicCenters, rebuildRadialGraph || upstreamCivicCenters) : null;
     if (reservedCenters) {
         const fields = field.getBasisFields();
         const reservedByIndex = new Map(reservedCenters.map(plan => [plan.baseIndex, plan]));
@@ -164,12 +166,23 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
             }
         }
     }
+    const civic = upstreamCivicCenters && reservedCenters?.length
+        ? createCivicInfrastructure(reservedCenters, field, width, height, waterExclusions, protectedRoads, config.step) : null;
+    const civicReservations = civic?.districts.map(district => ({
+        center: point(district.center), radius: district.radius, accessRadius: district.accessRadius,
+        transitionRadius: district.transitionRadius, outerCollector: district.outerCollector,
+        park: district.park.map(point), circularRoad: district.outer.map(point),
+        plaza: { type: "Polygon", coordinates: [district.plazaBoundary, district.park].map(route => route.map(p => [p.x, p.y])) },
+        reservation: district.reserved.map(point), transition: district.transition.map(point),
+        portals: district.portals.map(portal => ({ node: point(portal.node), tip: point(portal.tip) })),
+    }));
     progress?.({ message: 'Selecting large parks from the primary road graph', terrain: terrainSnapshot([]) });
 
     // Keep the generated grids for subsequent hierarchy levels, as in RoadGUI.
-    async function network(params, previous, animate, onProgress?: (roads: Vector[][]) => void) {
+    async function network(params, previous, animate, onProgress?: (roads: Vector[][]) => void, prioritizeCivic = false) {
         const generator = new StreamlineGenerator(integrator, origin, dimensions, params);
         for (const existing of previous) if (existing) generator.addExistingStreamlines(existing);
+        if (civic) generator.addCivicInfrastructure(civic, prioritizeCivic);
         const finished = generator.createAllStreamlines(animate);
         let count = 0;
         while (generator.update()) {
@@ -183,7 +196,7 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
     const major = await network({ ...minor, dsep: config.majorSpacing, dtest: config.majorTest, dlookahead: config.majorLookahead, collideEarly: 0 }, [water, main], true);
     field.ignoreRiver = false;
 
-    const majorNetwork = major.allStreamlinesSimple.concat(main.allStreamlinesSimple);
+    const majorNetwork = major.allStreamlinesSimple.concat(main.allStreamlinesSimple, ...(civic?.fixed ?? []));
     const candidates = excludeRoundaboutParks(parksFrom(field, majorNetwork, config.step), reservedCenters ?? []);
     function chooseBigParks(options) {
         if (options.length <= config.bigParks) return options;
@@ -214,7 +227,8 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
       return {
         schema: 1, seed: String(seed), units: 'meters', width, height, settings: terrainConfig,
         origin: { x: 0, y: 0 }, generationBounds: { origin: point(origin), width: dimensions.x, height: dimensions.y },
-        tensor: tensorSnapshot(), parks: { large: lines(parks), small: [] },
+        tensor: tensorSnapshot(), parks: { large: lines([...parks, ...(civic?.districts.map(district => district.park) ?? [])]), small: [] },
+        ...(civicReservations && { civicReservations }),
         water: { coastline: (water?.coastline ?? []).map(point), sea: (water?.seaPolygon ?? []).map(point),
             river: (water?.riverPolygon ?? []).map(point) },
         roads: { main: [], major: [], minor: [], coastal: [], riverbank: [] },
@@ -231,10 +245,15 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
         field.parks = [...bigParks];
         const preliminary = { main: lines(main.allStreamlinesSimple), major: lines(major.allStreamlinesSimple),
             minor: [], coastal: lines(coastal), riverbank: lines(riverbank) };
+        if (civic) {
+            preliminary.main.push(...lines(civic.fixed[0]));
+            preliminary.major.push(...lines(civic.fixed[1]));
+            preliminary.minor.push(...lines(civic.fixed[2]));
+        }
         report?.({ message: 'Integrating neighborhood streets', roads: preliminary });
         const local = await network({ ...minor, dsep: config.minorSpacing, dtest: config.minorTest,
             dlookahead: config.minorLookahead, collideEarly: config.collideEarly }, [water, main, major], true,
-            report ? roads => report({ message: 'Integrating neighborhood streets', roads: { ...preliminary, minor: lines(roads) } }) : undefined);
+            report ? roads => report({ message: 'Integrating neighborhood streets', roads: { ...preliminary, minor: [...preliminary.minor, ...lines(roads)] } }) : undefined, !!civic);
 
         const mainRoads = main.allStreamlinesSimple;
         const majorRoads = major.allStreamlinesSimple;
@@ -252,7 +271,16 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
             routes.slice(localStart, coastalStart), routes.slice(coastalStart, riverbankStart), routes.slice(riverbankStart)];
         radialCenters = [];
         const designRoundabouts = overrides.designRadialCenters ?? !!reservedCenters;
-        if (designRoundabouts) {
+        let civicDiagnostics;
+        if (civic) {
+            report?.({ message: 'Reconciling civic approach centerlines and noding junctions' });
+            const design = finishCivicInfrastructure(groups, civic);
+            groups = design.groups;
+            radialCenters = design.centers;
+            civicDiagnostics = design.diagnostics;
+            bigParks = excludeRoundaboutParks(bigParks, radialCenters);
+            smallParks = excludeRoundaboutParks(smallParks, radialCenters);
+        } else if (designRoundabouts && !upstreamCivicCenters) {
             report?.({ message: 'Building civic roundabouts and connecting approaches' });
             const design = planRadialCenters(bases, groups, waterExclusions, width, height, reservedCenters, !!overrides.repairCircularRings || repairCircularRings, !!overrides.rebuildRadialGraph || rebuildRadialGraph);
             groups = design.groups;
@@ -276,9 +304,11 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
                 approaches: center.approaches.map(point),
                 ...(center.smoothApproaches && { smoothApproaches: true }),
                 ...(center.rebuiltGraph && { rebuiltGraph: true, outerCollector: center.outerCollector, repairedEndpoints: center.repairedEndpoints }),
+                ...(center.upstream && { upstream: true, accessRadius: center.accessRadius }),
                 ...(center.observedRadius !== undefined && { observedRadius: center.observedRadius }),
             })) }),
             blocks: lines(blocks.map(block => block.shell)), blockHoles: blocks.map(block => lines(block.holes)),
+            ...(civicDiagnostics && { civicDiagnostics }),
             development: { trimmedEnds },
         };
         return streetCity;
@@ -321,7 +351,7 @@ export async function generateMap(seed: string, overrides = {}) {
     active = true;
     try {
         const session = await createMapCheckpoints(seed, overrides);
-        await session.streets({ designRadialCenters: (overrides as any).designRadialCenters, repairCircularRings: (overrides as any).repairCircularRings, rebuildRadialGraph: (overrides as any).rebuildRadialGraph });
+        await session.streets({ designRadialCenters: (overrides as any).designRadialCenters, repairCircularRings: (overrides as any).repairCircularRings, rebuildRadialGraph: (overrides as any).rebuildRadialGraph, upstreamCivicCenters: (overrides as any).upstreamCivicCenters });
         return await session.buildings();
     } finally {
         active = false;

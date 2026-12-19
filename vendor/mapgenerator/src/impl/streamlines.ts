@@ -15,6 +15,14 @@ interface StreamlineIntegration {
     valid: boolean;
 }
 
+interface CivicConstraints {
+    portals: { tip: Vector; seed: Vector; major: boolean }[];
+    samples: Vector[][];
+    blocked(point: Vector): boolean;
+    canConnect(start: Vector, end: Vector): boolean;
+    suppressTangent(point: Vector, direction: Vector): boolean;
+}
+
 export interface StreamlineParams {
     [key: string]: any;
     dsep: number;  // Streamline seed separating distance
@@ -53,6 +61,22 @@ export default class StreamlineGenerator {
     protected streamlinesDone = true;
     protected resolve: () => void;
     protected lastStreamlineMajor = true;
+    // Optional fixed civic network. Its physical separation is independent of
+    // the 200 m arterial collision parameter, which applies to peer roads.
+    protected civicGrid: GridStorage | null = null;
+    protected civic: CivicConstraints | null = null;
+    protected civicSeeds: Vector[][] = [[], []];
+
+    addCivicInfrastructure(infrastructure: CivicConstraints, prioritizeSeeds = false): void {
+        if (!infrastructure?.samples.length) return;
+        this.civic = infrastructure;
+        this.civicGrid = new GridStorage(this.worldDimensions, this.origin, 16);
+        for (const route of infrastructure.samples) this.civicGrid.addPolyline(route);
+        if (prioritizeSeeds) {
+            this.civicSeeds = [true, false].map(major => infrastructure.portals
+                .filter(portal => portal.major === major).map(portal => portal.seed));
+        }
+    }
 
     public allStreamlines: Vector[][] = [];
     public streamlinesMajor: Vector[][] = [];
@@ -161,6 +185,9 @@ export default class StreamlineGenerator {
     getBestNextPoint(point: Vector, previousPoint: Vector, streamline: Vector[]): Vector {
         const nearbyPoints = this.majorGrid.getNearbyPoints(point, this.params.dlookahead);
         nearbyPoints.push(...this.minorGrid.getNearbyPoints(point, this.params.dlookahead));
+        const civicAnchors = this.civic ? this.civic.portals.map(portal => portal.tip)
+            .filter(at => at.distanceToSquared(point) <= Math.min(65, this.params.dlookahead) ** 2) : [];
+        nearbyPoints.push(...civicAnchors);
         const direction = point.clone().sub(previousPoint);
 
         let closestSample = null;
@@ -168,6 +195,7 @@ export default class StreamlineGenerator {
 
         for (const sample of nearbyPoints) {
             if (!sample.equals(point) && !sample.equals(previousPoint)) {// && !streamline.includes(sample)) {
+                if (this.civic && !this.civic.canConnect(point, sample)) continue;
                 const differenceVector = sample.clone().sub(point);
                 if (differenceVector.dot(direction) < 0) {
                     // Backwards
@@ -195,7 +223,9 @@ export default class StreamlineGenerator {
         // If trying to find intersections in the simplified graph
         // prevent ends getting pulled away from simplified lines
         if (closestSample !== null) {
-            closestSample = closestSample.clone().add(direction.setLength(this.params.simplifyTolerance * 4));
+            const fixedAnchor = civicAnchors.includes(closestSample);
+            const extended = closestSample.clone().add(direction.setLength(this.params.simplifyTolerance * 4));
+            closestSample = fixedAnchor || (this.civic && !this.civic.canConnect(point, extended)) ? closestSample.clone() : extended;
         }
 
         return closestSample;
@@ -309,6 +339,11 @@ export default class StreamlineGenerator {
      * Tries this.candidateSeeds first, then samples using this.samplePoint
      */
     protected getSeed(major: boolean): Vector {
+        const civicSeeds = this.civicSeeds[major ? 0 : 1];
+        while (civicSeeds.length) {
+            const seed = civicSeeds.shift();
+            if (this.isValidSample(major, seed, this.paramsSq.dsep)) return seed;
+        }
         // Candidate seeds first
         if (this.SEED_AT_ENDPOINTS && this.candidateSeeds(major).length > 0) {
             while (this.candidateSeeds(major).length > 0) {
@@ -338,6 +373,8 @@ export default class StreamlineGenerator {
         if (bothGrids) {
             gridValid = gridValid && this.grid(!major).isValidSample(point, dSq);
         }
+        if (this.civic && (this.civic.blocked(point) ||
+            !this.civicGrid.isValidSample(point, Math.min(dSq, dSq === this.paramsSq.dsep ? 144 : 49)))) return false;
         return this.integrator.onLand(point) && gridValid;
     }
 
@@ -432,14 +469,15 @@ export default class StreamlineGenerator {
             //     params.streamline.push(Vector.zeroVector());
             // }
 
-            if (this.pointInBounds(nextPoint)
+            const suppressed = this.civic?.suppressTangent(nextPoint, nextDirection);
+            if (!suppressed && this.pointInBounds(nextPoint)
                 && this.isValidSample(major, nextPoint, this.paramsSq.dtest, collideBoth)
                 && !this.streamlineTurned(params.seed, params.originalDir, nextPoint, nextDirection)) {
                 params.previousPoint = nextPoint;
                 params.previousDirection = nextDirection;
             } else {
-                // One more step
-                params.streamline.push(nextPoint);
+                // One more step, except into reserved civic ground.
+                if (!suppressed && (!this.civic || !this.civic.blocked(nextPoint))) params.streamline.push(nextPoint);
                 params.valid = false;
             }
         }

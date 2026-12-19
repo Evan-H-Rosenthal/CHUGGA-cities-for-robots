@@ -158,6 +158,26 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
     </g>)}
     {overlays.radialBuildable && checkpoint?.streets?.radialBuildable && <Footprint className="mg-radial-buildable"
       d={geometryPath(checkpoint.streets.radialBuildable.geometry)} />}
+    {overlays.civicDiagnostics && city.civicReservations?.map((reservation, index) => <g key={index} pointerEvents="none">
+      <path className="mg-civic-reservation" d={rings([reservation.transition ?? reservation.reservation])} />
+      {!checkpoint?.streets && reservation.plaza && <Footprint className="mg-plaza" d={geometryPath(reservation.plaza)} />}
+      {!checkpoint?.streets && reservation.circularRoad && <path className="mg-civic-portal" d={line(reservation.circularRoad)} />}
+      {reservation.portals.map(({ node, tip }, i) => <path key={i} className="mg-civic-portal"
+        d={line([node, tip])} />)}
+    </g>)}
+    {overlays.civicDiagnostics && checkpoint?.streets?.civicDiagnostics && <g pointerEvents="none">
+      {checkpoint.streets.civicDiagnostics.approaches.map((approach, i) =>
+        <path key={i} className="mg-civic-approach" d={line(approach.geometry)} />)}
+      {checkpoint.streets.civicDiagnostics.surfaceOverlaps.map((overlap, i) =>
+        <Footprint key={i} className="mg-civic-overlap" d={geometryPath(overlap.geometry)} />)}
+      {checkpoint.streets.civicDiagnostics.uncoveredCenterlines.map((gap, i) =>
+        <path key={i} className="mg-civic-gap" d={geometryPath(gap.geometry)} />)}
+      {['dangling', 'fragments', 'tightApproaches', 'disconnectedRoads', 'invalidJunctions'].flatMap(kind =>
+        checkpoint.streets.civicDiagnostics[kind].map((issue, i) => {
+          const at = issue.at ?? issue;
+          return <circle key={kind + i} className={'mg-civic-issue mg-civic-' + kind} cx={at.x} cy={at.y} r="2.2" />;
+        }))}
+    </g>}
     {overlays.blocks && <Footprint className="mg-blocks" d={semantics?.finalBlocks ? geometryPath(semantics.finalBlocks) :
       checkpoint?.streets ? geometryPath(checkpoint.streets.finalBlocks) : paths.blocks} />}
     {semantics && showingDiagnostics && (!checkpoint || semantics.connectivity) && <PedestrianOverlays semantics={semantics} overlays={overlays} />}

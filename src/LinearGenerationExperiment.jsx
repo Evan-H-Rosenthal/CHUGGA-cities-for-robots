@@ -20,7 +20,7 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false }) {
   const [fields, setFields] = useState([]);
   const [draft, setDraft] = useState(null);
   const [streetSettings, setStreetSettings] = useState(expandedDefaults);
@@ -108,7 +108,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -223,6 +223,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       <fieldset className="agent-fields mg-overlays">
         <legend>Map overlays</legend>
         {overlayControl(['tensor', 'Tensor fields'], completed >= 1)}
+        {upstreamCivic && overlayControl(['civicDiagnostics', 'Civic street diagnostics'], completed >= 1)}
         {overlayControl(['blocks', 'Blocks'], completed >= 2)}
         {composedPlazas && overlayControl(['radialBuildable', 'Buildable radial parcels'], completed >= 2)}
         {semanticOverlays.map(([key, label]) => overlayControl([key, label],
@@ -257,12 +258,34 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
           {city.radialCenters?.length ?? 0} roundabouts{(city.radialCenters?.length ?? 0) < city.settings.radials ? ' / ' + city.settings.radials + ' requested' : ''}
         </span>}
         {composedPlazas && checkpoint.streets?.radialBuildable && <span>
-          {checkpoint.streets.radialBuildable.blockCount} buildable radial parcels, {Math.round(checkpoint.streets.radialBuildable.area).toLocaleString()} m�
+          {checkpoint.streets.radialBuildable.blockCount} buildable radial parcels, {Math.round(checkpoint.streets.radialBuildable.area).toLocaleString()} m²
         </span>}
         {completed >= 3 && <span>{inspectedBuildings?.length ?? 0} building footprints</span>}
         {completed >= 4 && <span>{semantics?.metricRoads.stalls?.length ?? 0} street parking spaces</span>}
         {completed >= 5 && <span>{semantics?.streetFurniture.length ?? 0} furniture items</span>}
       </div>}
+      {upstreamCivic && checkpoint.streets?.civicDiagnostics && <details className="mg-geometry-checks" open={overlays.civicDiagnostics || undefined}>
+        <summary>Civic street diagnostics</summary>
+        <div className="agent-metrics">
+          <span>{checkpoint.streets.civicDiagnostics.connectedPortals}/{checkpoint.streets.civicDiagnostics.reservedPortals} planned approaches connected</span>
+          <span>{checkpoint.streets.civicDiagnostics.additionalJunctions} additional junctions</span>
+          <span>{checkpoint.streets.civicDiagnostics.disconnectedRoads.length} disconnected groups</span>
+          <span>{checkpoint.streets.civicDiagnostics.dangling.length} dangling endpoints</span>
+          <span>{checkpoint.streets.civicDiagnostics.fragments.length} short fragments</span>
+          <span>{checkpoint.streets.civicDiagnostics.invalidJunctions.length} junction issues</span>
+          <span>{checkpoint.streets.civicDiagnostics.surfaceOverlaps.length} surface overlaps ({Math.round(checkpoint.streets.civicDiagnostics.surfaceOverlaps.reduce((sum, overlap) => sum + overlap.area, 0))} m2)</span>
+          <span>{checkpoint.streets.civicDiagnostics.uncoveredCenterlines.length} uncovered centerlines</span>
+          <span>{checkpoint.streets.civicDiagnostics.trimmedTails} trimmed tails</span>
+          <span>{checkpoint.streets.civicDiagnostics.tightApproaches.length} tight approach curves</span>
+          <span>{Math.round(Math.max(0, ...checkpoint.streets.civicDiagnostics.approaches.map(a => a.maxTurn)))} deg max sampled approach turn</span>
+          {checkpoint.streets.civicDiagnostics.approaches.some(a => a.minRadius !== null) && <span>
+            {Math.min(...checkpoint.streets.civicDiagnostics.approaches.map(a => a.minRadius ?? Infinity)).toFixed(1)} m minimum sampled curve radius
+          </span>}
+        </div>
+        {overlays.civicDiagnostics && <div className="agent-metrics"><span>Red: junction issue or overlap</span>
+          <span>Orange: dangling endpoint, fragment or tight curve</span><span>Purple: disconnected group</span><span>Blue: reserved approach</span>
+          <span>Green: validated approach curve</span></div>}
+      </details>}
       {selectedBuilding && <div className="agent-metrics">
         <strong>Building {selectedBuilding.id} · {selectedBuilding.use} · {Math.round(selectedBuilding.area)} m²</strong>
         <span>{selectedBuilding.entrances.length} entrances</span>

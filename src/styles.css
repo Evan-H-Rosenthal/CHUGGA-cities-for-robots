@@ -501,3 +501,13 @@ form > label:first-child select { width: 100%; }
 .mg-design-key.mg-design-module { background: #7952af; }
 
 .mapgenerator .mg-design-module-label { font-size: 0.95px; fill: #442572; stroke: #f8f5eb; stroke-width: 0.22; paint-order: stroke; }
+
+.mapgenerator .mg-civic-reservation { fill: none; stroke: #275db0; stroke-width: 0.45; stroke-dasharray: 2 1; }
+.mapgenerator .mg-civic-portal { fill: none; stroke: #275db0; stroke-width: 0.7; }
+.mapgenerator .mg-civic-approach { fill: none; stroke: #22865f; stroke-width: 0.75; }
+.mapgenerator .mg-civic-overlap { fill: #e3444480; stroke: #b01a25; stroke-width: 0.35; }
+.mapgenerator .mg-civic-gap { stroke: #b01a25; stroke-width: 1.1; fill: none; }
+.mapgenerator .mg-civic-issue { stroke: #fff; stroke-width: 0.35; }
+.mapgenerator .mg-civic-invalidJunctions { fill: #c72c35; }
+.mapgenerator .mg-civic-dangling, .mapgenerator .mg-civic-fragments, .mapgenerator .mg-civic-tightApproaches { fill: #e68b27; }
+.mapgenerator .mg-civic-disconnectedRoads { fill: #8c55bc; }
