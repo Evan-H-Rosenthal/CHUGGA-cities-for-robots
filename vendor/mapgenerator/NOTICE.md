@@ -17,3 +17,5 @@ Unpack [source.tar.gz](source.tar.gz). In the extracted `mapgenerator-source` di
 The corresponding-source archive contains MapGenerator source, modifications, build instructions, and the pinned engine dependency distributions. Dependency notices are in their original packages in the archive and in the `notices/` directory. JSTS is used under its EDL option. The standalone builder uses esbuild.
 
 The composed Designed Plazas mode also admits smaller civic roundabouts and checks angular coverage of actual road segments for additional circular tensor hubs. It expands very small loops where needed for a metric two-lane ring, a park and pedestrian plaza, and reserves the disk before block/building generation. All repairs respect protected waterways and coastal roads.
+
+The composed mode also joins two-leg terminal collector bends into continuous routes using tangent quadratic curves. The incoming road classification is retained through the bend, while multi-leg junctions retain their original nodes.

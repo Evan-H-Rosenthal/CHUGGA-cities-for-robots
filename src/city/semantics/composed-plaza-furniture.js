@@ -38,7 +38,8 @@ function completeModule(proposal, context, seed) {
     const random = seededRandom(seed + ':fixture:' + i);
     const item = occupiedItem(spec, palette, profile, random);
     if (!shape.covers(item.reservation) || !walk.covers(item.reservation)) return null;
-    if (item.occupiedShape.intersects(protectedSpace) || item.reservation.intersects(circulation)) return null;
+    if (item.occupiedShape.intersects(protectedSpace) ||
+      (item.kind !== 'bollard' && item.reservation.intersects(circulation))) return null;
     if (findProtected(item.reservation).some(obstacle => obstacle.intersects(item.reservation))) return null;
     if ([...items, ...earlier].some(other => other.reservation.intersects(item.reservation))) return null;
     if (item.kind === 'trashBin' && [...adjacentStreet, ...earlier, ...items].some(other =>
@@ -191,10 +192,13 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     const palette = selectPalette(design.archetype, random);
     const profile = compact ? 'neighborhood' : design.archetype === 'public-square' ? 'public' : 'mixed';
     const clearance = [0.75, robotRadius].map(radius => ({ radius, components: polygons(walk.buffer(-radius)) }));
-    const options = { circular: !!plaza.publicReserve,
+    const vehicleEntries = findCrossings(neighborhood, 4).flatMap(crossing => (crossing.ends ?? [])
+      .filter(end => end.ramp && shape.isWithinDistance(point(end.curb), 4))
+      .map(end => ({ curb: end.curb, towardCrossing: end.ramp.towardCrossing })));
+    const options = { circular: !!plaza.publicReserve, vehicleEntries,
       kiosk: area >= 180 && ['public-square', 'commercial-terrace'].includes(design.archetype) && random() < 0.28,
-      landmark: area >= 280 && ['public-square', 'office-forecourt'].includes(design.archetype) && random() < 0.09
-        ? (random() < 0.5 ? 'fountain' : 'sculpture') : null };
+      landmark: area >= 125 && design.context.depth >= 5 && design.archetype !== 'pedestrian-thoroughfare' && random() < 0.16
+        ? (area >= 185 && random() < 0.5 ? 'fountain' : 'sculpture') : null };
     const context = { shape, walk, protectedSpace: union([design.zones.circulation, design.zones.openSpace]),
       circulation: design.zones.circulation, earlier, adjacentStreet, findProtected, palette, profile, clearance,
       existingArea: intersection(shape, existing).getArea() };
@@ -207,10 +211,19 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     const baseOpen = usableOpenSpace(openGround, []);
     const alternatives = compositionPrograms(design, options).map((program, index) => {
       const composition = assemble(program, context, library, index);
-      return { ...composition, index, score: scoreComposition(openGround, design, architecture, program, composition.modules,
-        composition.clearance, clearance, baseOpen) };
+      const score = scoreComposition(openGround, design, architecture, program, composition.modules,
+        composition.clearance, clearance, baseOpen);
+      if (options.circular && composition.modules.length) {
+        const activation = Math.min(1, composition.modules.reduce((sum, module) =>
+          sum + (module.type === 'tree-row' ? module.items.filter(item => item.kind === 'tree').length : 1), 0) / 15);
+        score.publicActivation = activation;
+        score.total = 0.88 * score.total + 12 * activation;
+      }
+      return { ...composition, index, score };
     });
-    const selected = [...alternatives].sort((a, b) => b.score.total - a.score.total || a.index - b.index)[0];
+    const landmarkCompositions = options.landmark ? alternatives.filter(candidate => candidate.modules.some(module => module.type === 'landmark-ensemble')) : [];
+    const eligible = landmarkCompositions.length ? landmarkCompositions : alternatives;
+    const selected = [...eligible].sort((a, b) => b.score.total - a.score.total || a.index - b.index)[0];
     const records = [];
     for (const [i, module] of selected.modules.entries()) {
       const moduleId = plaza.id + '-module-' + (i + 1);

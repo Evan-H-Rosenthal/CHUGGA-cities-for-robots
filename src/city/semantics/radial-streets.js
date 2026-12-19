@@ -59,7 +59,7 @@ export function normalizeRadialStreets(streets, centers) {
         const reversed = line(cleanPoints(route.getCoordinates()).reverse());
         roundabouts.push(reversed);
         configurations.set(reversed, 'roundabout');
-      } else if (isCircumferential(route, centers)) {
+      } else if ((!centers.some(record => record.smoothApproaches) || kind === 'minor') && isCircumferential(route, centers)) {
         normalized.minor.push(route);
         configurations.set(route, 'circumferential');
       } else {

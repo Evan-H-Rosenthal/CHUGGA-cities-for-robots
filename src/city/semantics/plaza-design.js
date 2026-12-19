@@ -225,7 +225,7 @@ export function analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, build
   const available = cleanArea(subtract(shape, union([circulation.corridors, openSpace])));
   const core = cleanArea(intersection(available, shape.buffer(-1.7)));
   const focalParts = polygons(core).sort((a, b) => b.getArea() - a.getArea());
-  const focalAt = area >= 260 && focalParts[0]?.getArea() >= 16 ? xy(focalParts[0].getInteriorPoint().getCoordinate()) : null;
+  const focalAt = area >= (architecture ? 125 : 260) && focalParts[0]?.getArea() >= (architecture ? 8 : 16) ? xy(focalParts[0].getInteriorPoint().getCoordinate()) : null;
   const focal = focalAt ? cleanArea(intersection(available, point(focalAt).buffer(3.1))) : emptyArea();
   const activityGround = cleanArea(subtract(available, focal));
   const anchors = [];

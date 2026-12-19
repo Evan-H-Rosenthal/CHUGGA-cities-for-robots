@@ -240,28 +240,72 @@ function snapEntry(entry, at) {
     else entry.piece[entry.piece.length - 1] = at;
 }
 
-// Close approaches from the old tensor graph join a short, consistent collector
-// outside the circulatory roadway. Only its representative connects to the ring.
-function connectCluster(cluster, center, transitionRadius, groups) {
+// Trim both legs of a degree-two corner and join them with a tangent quadratic.
+function smoothJoin(first, second) {
+    const corner = first.at(-1);
+    const trim = Math.min(9, Math.sqrt(first.at(-2).distanceToSquared(corner)) * 0.45,
+        routeShape(second).getLength() * 0.42);
+    if (trim < 1) return first.concat(second.slice(1));
+    const a = corner.clone().add(first.at(-2).clone().sub(corner).normalize().multiplyScalar(trim));
+    let remaining = trim, index = 1;
+    while (index < second.length - 1 && remaining > Math.sqrt(second[index].distanceToSquared(second[index - 1]))) {
+        remaining -= Math.sqrt(second[index].distanceToSquared(second[index - 1]));
+        index++;
+    }
+    const b = second[index - 1].clone().add(second[index].clone().sub(second[index - 1]).normalize().multiplyScalar(remaining));
+    const curve = Array.from({ length: 9 }, (_, i) => {
+        const t = i / 8, u = 1 - t;
+        return new Vector(u * u * a.x + 2 * u * t * corner.x + t * t * b.x,
+            u * u * a.y + 2 * u * t * corner.y + t * t * b.y);
+    });
+    return first.slice(0, -1).concat(curve, second.slice(index));
+}
+
+// Close approaches join a short collector outside the circulatory roadway.
+// Only the representative connects directly to the ring.
+function connectCluster(cluster, center, transitionRadius, groups, smooth = false) {
     const { entry, members } = cluster;
     const nodes = [entry];
+    const shared = new Set();
     for (const member of [...members].sort((a, b) => b.priority - a.priority)) {
         if (member === entry) continue;
         const near = nodes.find(node => node.at.distanceToSquared(member.at) < 6 ** 2);
-        if (near) snapEntry(member, near.at);
+        if (near) { snapEntry(member, near.at); shared.add(near); }
         else nodes.push(member);
     }
     nodes.sort((a, b) => signedGap(a.angle, entry.angle) - signedGap(b.angle, entry.angle));
     if (nodes.length > 1) {
         const collector = [nodes[0].at];
+        const arcs = [];
         for (let i = 1; i < nodes.length; i++) {
             const from = nodes[i - 1], to = nodes[i];
             const gap = signedGap(to.angle, from.angle);
             const steps = Math.max(1, Math.ceil(Math.abs(gap) * transitionRadius / 3));
-            for (let j = 1; j < steps; j++) collector.push(atAngle(center, transitionRadius, from.angle + gap * j / steps));
-            collector.push(to.at);
+            const arc = [from.at];
+            for (let j = 1; j < steps; j++) arc.push(atAngle(center, transitionRadius, from.angle + gap * j / steps));
+            arc.push(to.at);
+            arcs.push(arc);
+            collector.push(...arc.slice(1));
         }
-        groups[2].push(collector);
+        if (!smooth) { groups[2].push(collector); return; }
+        // At a terminal collector bend there are only two legs. Keep the
+        // incoming road's class and lane configuration through the entire bend.
+        const used = new Set();
+        for (const [index, node] of [[0, nodes[0]], [arcs.length - 1, nodes.at(-1)]]) {
+            if (node === entry || shared.has(node) || used.has(index)) continue;
+            const source = groups[node.kind];
+            if (!source.includes(node.piece) || node.piece.length < 2) continue;
+            const probe = factory.createPoint(coordinate(node.at));
+            if (groups.flat().some(route => route !== node.piece && route.length > 1 &&
+                routeShape(route).isWithinDistance(probe, 0.08))) continue;
+            const terminal = index === 0 && node === nodes[0];
+            const arc = terminal ? arcs[index] : [...arcs[index]].reverse();
+            const incoming = node.start ? [...node.piece].reverse() : node.piece;
+            const joined = smoothJoin(incoming, arc);
+            node.piece.splice(0, node.piece.length, ...(node.start ? joined.reverse() : joined));
+            used.add(index);
+        }
+        for (let i = 0; i < arcs.length; i++) if (!used.has(i)) groups[2].push(arcs[i]);
     }
 }
 
@@ -303,7 +347,7 @@ export function planRadialCenters(bases, roads, exclusions, width, height, reser
         const bearings = clusters.map(cluster => cluster.entry.angle);
         const ring = circle(center, radius, bearings);
         for (const cluster of clusters) {
-            connectCluster(cluster, center, transitionRadius, groups);
+            connectCluster(cluster, center, transitionRadius, groups, repairSmallRings);
             const { entry } = cluster;
             const target = atAngle(center, radius, entry.angle);
             if (entry.start) entry.piece.unshift(target);
@@ -319,6 +363,7 @@ export function planRadialCenters(bases, roads, exclusions, width, height, reser
             atAngle(center, sign * (parkRadius + 4), bearing)));
         centers.push({ center, radius, transitionRadius, fieldSize, parkRadius, outer: ring, park, paths,
             approaches: bearings.map(bearing => atAngle(center, radius, bearing)), roundabout: true,
+            ...(repairSmallRings && { smoothApproaches: true }),
             ...(plan.observedRadius !== undefined && { observedRadius: plan.observedRadius }) });
         obstacles.push(polygon(circle(center, transitionRadius)));
     }

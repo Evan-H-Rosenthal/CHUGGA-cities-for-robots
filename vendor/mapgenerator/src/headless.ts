@@ -273,6 +273,7 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
                 transitionRadius: center.transitionRadius, fieldSize: center.fieldSize, roundabout: center.roundabout,
                 outer: center.outer.map(point), park: center.park.map(point), paths: lines(center.paths),
                 approaches: center.approaches.map(point),
+                ...(center.smoothApproaches && { smoothApproaches: true }),
                 ...(center.observedRadius !== undefined && { observedRadius: center.observedRadius }),
             })) }),
             blocks: lines(blocks.map(block => block.shell)), blockHoles: blocks.map(block => lines(block.holes)),

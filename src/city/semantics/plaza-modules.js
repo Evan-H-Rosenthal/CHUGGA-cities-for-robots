@@ -152,7 +152,7 @@ function amenityStations(architecture, design, kiosk) {
     })));
 }
 
-function framingArrangements(design, architecture) {
+function framingArrangements(design, architecture, vehicleEntries = []) {
   const entryPoints = [
     ...design.circulation.portals.map(at => ({ at, role: 'street' })),
     ...design.circulation.doorAnchors.map(at => ({ at, role: 'wall' })),
@@ -169,19 +169,32 @@ function framingArrangements(design, architecture) {
     }).sort((a, b) => a.distance - b.distance);
     return choices[0]?.distance < 4 ? [choices[0].frame] : [];
   }).slice(0, 8);
-  return [true, false].flatMap((planters, variant) => frames.map(frame => ({
-    type: 'entrance-framing', variant: planters ? 'paired-planters' : 'paired-bollards',
-    sites: planters ? [-2.15, 2.15].map(u => item('planter', frame, u, 1.5, frame.tangent))
-      : [-1.7, 1.7].map(u => item('bollard', frame, u, 0.45)),
-    axis: frame.tangent, alignment: 1, suitability: 0.95, rank: 2 - variant,
-  })));
+  const planters = frames.map(frame => ({
+    type: 'entrance-framing', variant: 'paired-planters',
+    sites: [-2.15, 2.15].map(u => item('planter', frame, u, 1.5, frame.tangent)),
+    axis: frame.tangent, alignment: 1, suitability: 0.95, rank: 1,
+  }));
+  // A curb ramp is the point where vehicles could mount the pedestrian realm.
+  // Four posts across its extended axis leave 1.64 m clear between each pair.
+  const barriers = vehicleEntries.flatMap(({ curb, towardCrossing }) => {
+    const inward = towardCrossing.map(value => -value);
+    const tangent = [-inward[1], inward[0]];
+    return [3.2, 4.1].map(setback => {
+      const frame = { at: offset(curb, inward, setback), tangent, inward, role: 'street' };
+      return { type: 'entrance-framing', variant: 'vehicle-barrier-at-ramp',
+        sites: [-2.79, -0.93, 0.93, 2.79].map(u => item('bollard', frame, u, 0)),
+        axis: tangent, alignment: 1, suitability: 1, rank: 3 };
+    });
+  });
+  return [...barriers, ...planters];
 }
 
 function landmarkEnsembles(design, architecture, landmark) {
-  if (!design.focalAt || !landmark) return [];
-  const frames = [{ ...architecture.frame, at: design.focalAt, role: 'activity' },
-    { tangent: architecture.frame.inward, inward: architecture.frame.tangent.map(v => -v), at: design.focalAt, role: 'activity' }];
-  const spacing = landmark === 'fountain' ? 4.4 : 3.4;
+  if (!landmark) return [];
+  const centers = [design.focalAt, ...design.anchors.map(anchor => anchor.at)].filter(Boolean).slice(0, 4);
+  const frames = centers.flatMap(at => [{ ...architecture.frame, at, role: 'activity' },
+    { tangent: architecture.frame.inward, inward: architecture.frame.tangent.map(v => -v), at, role: 'activity' }]);
+  const spacing = landmark === 'fountain' ? 4.0 : 3.1;
   return [true, false].flatMap((benches, variant) => frames.map(frame => ({
     type: 'landmark-ensemble', variant: landmark + (benches ? '-with-seating' : '-with-planters'),
     sites: [item(landmark, frame, 0, 0),
@@ -197,7 +210,7 @@ export function moduleProposals(type, architecture, design, palette, options) {
     'dining-terrace': diningTerraces,
     'seating-island': seatingIslands,
     'amenity-station': (a, d) => amenityStations(a, d, options.kiosk),
-    'entrance-framing': (a, d) => framingArrangements(d, a),
+    'entrance-framing': (a, d) => framingArrangements(d, a, options.vehicleEntries),
     'landmark-ensemble': (a, d) => landmarkEnsembles(d, a, options.landmark),
   }[type](architecture, design, palette);
   return proposals.sort((a, b) => b.rank - a.rank || b.suitability - a.suitability);
@@ -206,19 +219,19 @@ export function moduleProposals(type, architecture, design, palette, options) {
 export function compositionPrograms(design, options) {
   const { archetype, context: { area, uses } } = design;
   const big = area >= 200;
-  const publicRow = options.circular || area >= 420 ? ['tree-row', 'tree-row'] : ['tree-row'];
+  const publicRow = Array.from({ length: options.circular ? Math.min(5, Math.max(3, Math.floor(area / 260))) : area >= 420 ? 2 : 1 }, () => 'tree-row');
   const programs = {
     'residential-courtyard': [['seating-island', 'amenity-station'], ['tree-row', 'seating-island'], ['entrance-framing', 'amenity-station'], ['tree-row']],
     'commercial-terrace': [['dining-terrace', 'tree-row', 'amenity-station'], ['tree-row', 'dining-terrace'], ['dining-terrace', 'entrance-framing'], ['amenity-station']],
     'office-forecourt': [['tree-row', 'entrance-framing', 'amenity-station'], ['tree-row', 'seating-island'], ['entrance-framing', 'amenity-station'], ['seating-island']],
     'public-square': [[...publicRow, 'seating-island', ...(uses.commercial > 0.1 ? ['dining-terrace'] : []), 'entrance-framing'],
-      ['seating-island', ...publicRow], [...publicRow, 'amenity-station'], ['seating-island', 'entrance-framing']],
+      ['seating-island', ...publicRow, ...(options.circular ? ['seating-island', 'amenity-station'] : [])], [...publicRow, 'amenity-station'], options.circular ? [...publicRow, 'seating-island', 'entrance-framing'] : ['seating-island', 'entrance-framing']],
     'pocket-plaza': [['seating-island'], [uses.commercial > 0.2 ? 'dining-terrace' : 'tree-row'], ['amenity-station'], ['entrance-framing']],
     'pedestrian-thoroughfare': [['tree-row', 'amenity-station'], ['entrance-framing', 'tree-row'], ['amenity-station'], ['entrance-framing']],
   }[archetype];
   return programs.slice(0, 4).map((program, i) => {
     const selected = big ? program : program.slice(0, 2);
-    return options.landmark && i === 0 ? ['landmark-ensemble', ...selected] : selected;
+    return options.landmark && i <= 1 ? ['landmark-ensemble', ...selected] : selected;
   });
 }
 

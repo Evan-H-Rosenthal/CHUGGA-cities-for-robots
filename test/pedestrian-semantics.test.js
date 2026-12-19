@@ -1180,6 +1180,7 @@ test('composed plazas select whole aligned modules and consistently styled fixtu
   assert.equal(design.axes.entrance.length, 2);
   assert(design.composition.alternatives.length <= 4);
   assert(design.modules.some(module => module.type === 'dining-terrace'));
+  assert(items.every(item => item.kind !== 'bollard')); // No vehicle-access ramp in this plaza.
   assert(design.modules.length >= 2);
   assert.equal(stats.itemCount, items.length);
   assert.equal(stats.moduleCount, design.modules.length);
@@ -1222,4 +1223,24 @@ test('composed plaza experiment replaces compact radial hubs with circular parks
     designedPlazas: true, composedPlazas: true }).preview();
   assert.equal(preview.layout.configurations.filter(profile => profile.radialConfiguration === 'roundabout').length, 3);
   assert(reader.read(preview.radialPlazas).getArea() > 0);
+});
+
+
+test('radial collector bends preserve the arterial class and smooth the terminal junction', async () => {
+  const settings = streetGenerationSettings(defaults, true);
+  const session = await createMapCheckpoints('1896344065', {
+    ...settings, designRadialCenters: true, repairCircularRings: true,
+  });
+  const city = await session.streets();
+  const center = city.radialCenters[0];
+  assert(center.smoothApproaches);
+  // The original major road at the northeast terminal now continues through
+  // the collector's corner, with intermediate curve samples and one road class.
+  const road = city.roads.major.find(route => route[0].x > 1000 &&
+    Math.abs(Math.hypot(route.at(-1).x - center.center.x, route.at(-1).y - center.center.y) - center.transitionRadius) < 0.15 &&
+    route.at(-1).y < center.center.y && route.length >= 12);
+  assert(road);
+  const interior = polygon(center.outer.map(({ x, y }) => [x, y])).buffer(-0.05);
+  assert(Object.values(city.roads).flat().every(route =>
+    intersection(line(route.map(({ x, y }) => [x, y])), interior).getLength() < 0.001));
 });
