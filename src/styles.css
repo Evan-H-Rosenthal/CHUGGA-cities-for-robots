@@ -339,6 +339,11 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-metric-oneway,
 .mg-metric-profile .mg-key-oneway { fill: #a1a6aa; background: #a1a6aa; }
 .mapgenerator .mg-oneway-arrow { fill: none; stroke: #fff; stroke-width: 0.22; stroke-linecap: round; stroke-linejoin: round; }
+.mapgenerator .mg-street-parking-stalls { fill: #b2b8bb; fill-opacity: 0.12; stroke: #e9ecea; stroke-width: 0.15; }
+.mapgenerator .mg-reference-car { fill: #a24f42; stroke: #303b40; stroke-width: 0.08; }
+.mapgenerator .mg-reference-window { fill: #c7ddd9; }
+.mapgenerator .mg-reference-person { fill: #f2db7b; stroke: #3e3d37; stroke-width: 0.06; }
+.mapgenerator .mg-reference-robot { fill: #f4f4ee; stroke: #2d454c; stroke-width: 0.07; }
 .mapgenerator :is(.mg-metric-major, .mg-metric-riverbank) { fill: var(--metric-major); }
 .mapgenerator .mg-metric-main { fill: var(--metric-main); }
 .mapgenerator :is(.mg-centerline, .mg-lane-divider) { stroke-width: 0.12; stroke-linecap: butt; }

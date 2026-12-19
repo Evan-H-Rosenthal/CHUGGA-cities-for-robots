@@ -28,7 +28,8 @@ function App() {
   const [agentMode, setAgentMode] = useState('combined');
   const [tractMode, setTractMode] = useState('combined');
   const [randomSeed, requestRandomSeed] = useState(null);
-  const metricStreets = selection === 'mapgenerator-metric';
+  const expandedStreets = selection === 'mapgenerator-expanded';
+  const metricStreets = selection === 'mapgenerator-metric' || expandedStreets;
   const isMapGenerator = selection === 'mapgenerator' || metricStreets;
   const urban = urbanExperiments.find(experiment => experiment.id === selection);
   const isTract = selection === tractExperiment.id;
@@ -58,6 +59,7 @@ function App() {
             <optgroup label="Imported generator">
               <option value="mapgenerator">ProbableTrain MapGenerator</option>
               <option value="mapgenerator-metric">ProbableTrain MapGenerator · Metric streets</option>
+              <option value="mapgenerator-expanded">ProbableTrain MapGenerator · Expanded Street Configuration</option>
             </optgroup>
             <optgroup label="City experiments">
               {[...cityExperiments, agentExperiment, tractExperiment].map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
@@ -111,7 +113,7 @@ function App() {
         )}
       </form>
       {isMapGenerator ? (
-        <MapGeneratorExperiment seed={seed} metricStreets={metricStreets} />
+        <MapGeneratorExperiment seed={seed} metricStreets={metricStreets} expandedStreets={expandedStreets} />
       ) : urban ? (
         <UrbanExperiment key={selection} experiment={urban} seed={seed} />
       ) : isAgent ? (

@@ -1,6 +1,7 @@
 export const originalRoadWidths = { minor: 2, major: 4, riverbank: 4, main: 5, coastal: 5 };
 export const laneWidth = 3.05;
 export const oneWayWidth = 3.4;
+export const expandedDefaults = { localParking: 0.45, avenueParking: 0.22, turningFrequency: 0.65 };
 export const sidewalkWidth = 2.25;
 export const lanesPerDirection = { minor: 1, major: 2, riverbank: 2, main: 2, coastal: 1 };
 export const medianWidth = 1.8;

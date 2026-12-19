@@ -47,7 +47,7 @@ function spanStations(route, span) {
     .sort((a, b) => a - b);
 }
 
-export function pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings, grass, pavement, roadGround, walking }) {
+export function pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, buildings, grass, pavement, roadGround, walking, widthFor }) {
   if (river.isEmpty()) return [];
   const onBank = containsPoint(subtract(subtract(bounds, sea), river));
   const findBlocked = spatialIndex(polygons(union([buildings, grass])));
@@ -138,7 +138,8 @@ export function pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, b
       const spans = lines(intersection(road, river)).filter(span => span.getLength() > 0.5);
       if (!spans.length) continue;
       const trace = measureRoute(road.getCoordinates().map(xy));
-      const ownRoad = streetBuffer(road, roadWidths[kind] / 2);
+      const width = widthFor?.(kind, index) ?? roadWidths[kind];
+      const ownRoad = streetBuffer(road, width / 2);
       for (const [spanIndex, span] of spans.entries()) {
         if (intersection(span, pavement).getLength() < span.getLength() * 0.98) continue;
         const [a, b] = spanStations(trace, span);
@@ -149,7 +150,7 @@ export function pedestrianBridges({ roadLines, roadWidths, river, sea, bounds, b
         const downstream = trace.slice(b, Math.min(trace.length, b + maxApproach));
         const source = line([...upstream.slice(0, -1), ...channel.slice(0, -1), ...downstream]);
         for (const side of [-1, 1]) {
-          const offset = side * (roadWidths[kind] / 2 + pathWidth / 2 + 0.25);
+          const offset = side * (width / 2 + pathWidth / 2 + 0.25);
           const parallel = offsetLine(source, offset);
           const route = measureRoute(parallel.getCoordinates().map(xy));
           const aligned = [route.stations[upstream.length - 1], route.stations[upstream.length + channel.length - 2]];

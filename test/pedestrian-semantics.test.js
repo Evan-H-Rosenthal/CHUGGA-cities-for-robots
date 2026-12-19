@@ -7,6 +7,7 @@ import { streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
 import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
 import { buildPedestrianSemantics, derivePedestrianGeometry } from '../src/city/semantics/index.js';
+import { planExpandedStreets, laneDimensions } from '../src/city/semantics/expanded-streets.js';
 
 const coords = (...points) => points.map(([x, y]) => ({ x, y }));
 const rect = (l, t, r, b) => coords([l, t], [r, t], [r, b], [l, b]);
@@ -500,6 +501,72 @@ test('metric furniture groups benches, racks and companions in broad sidewalk po
     assert(items.every(other => item === other || !item.shape.intersects(other.bypass)));
   }
   assert.deepEqual(writeFurniture(items), writeFurniture(placeStreetFurniture(input).items));
+});
+
+test('expanded street compositions reserve consistent metric widths and directional turn pockets', () => {
+  const bounds = polygon([[0, 0], [250, 0], [250, 250], [0, 250]]);
+  const empty = polygon([]);
+  const streets = {
+    main: [50, 150, 210].map(y => line([[0, y], [250, y]])),
+    major: [50, 130, 200].map(x => line([[x, 0], [x, 250]])),
+    minor: [90, 180].map(y => line([[0, y], [250, y]])),
+    oneway: [line([[0, 115], [250, 115]])],
+  };
+  const configuration = seed => planExpandedStreets(streets, bounds, empty, seed,
+    { localParking: 1, avenueParking: 1, turningFrequency: 1 });
+  const plans = Array.from({ length: 4 }, (_, i) => configuration('composition-' + i));
+  const strategies = new Set(plans.flatMap(plan => plan.profiles.flatMap(profile => profile.pockets.map(pocket => pocket.strategy))));
+  assert.deepEqual(strategies, new Set(['convert-travel', 'median-pocket', 'parking-pocket']));
+  for (const plan of plans) {
+    for (const profile of plan.profiles) {
+      assert.equal(profile.lanes.filter(lane => lane.type === 'parking').length, 2);
+      for (const section of profile.sections) {
+        assert(Math.abs(section.lanes.reduce((sum, lane) => sum + lane.width, 0) - profile.width) < 1e-7);
+        assert(section.lanes.filter(lane => lane.type === 'travel').every(lane => lane.width >= laneDimensions.travel - 1e-7));
+        assert(section.lanes.filter(lane => lane.type === 'turn').every(lane => lane.width >= laneDimensions.turn - 1e-7 && lane.permittedTurns.length === 1));
+      }
+    }
+  }
+  const disabled = planExpandedStreets(streets, bounds, empty, 'composition-0',
+    { localParking: 0, avenueParking: 0, turningFrequency: 0 });
+  assert(disabled.profiles.every(profile => !profile.pockets.length && profile.lanes.every(lane => lane.type !== 'parking')));
+});
+
+test('expanded parking spaces avoid crosswalks and turn lanes with actual carriageway widths', () => {
+  const city = {
+    width: 180, height: 180, seed: 'expanded-grid', blockInset: 0,
+    roads: { main: [coords([0, 90], [180, 90])], major: [coords([90, 0], [90, 180])] },
+    blocks: [rect(0, 0, 90, 90), rect(90, 0, 180, 90), rect(0, 90, 90, 180), rect(90, 90, 180, 180)],
+    buildings: [], parks: { large: [], small: [] }, water: { sea: [], river: [] },
+  };
+  const options = { expandedSettings: { localParking: 1, avenueParking: 1, turningFrequency: 1 } };
+  const model = derivePedestrianGeometry(city, options);
+  const result = buildPedestrianSemantics(model);
+  const layout = result.metricRoads;
+  const crossing = reader.read(result.surfaces.crossing);
+  const turn = union(layout.lanes.filter(lane => lane.type === 'turn').map(lane => reader.read(lane.geometry)));
+  const parking = union(layout.lanes.filter(lane => lane.type === 'parking').map(lane => reader.read(lane.geometry)));
+  assert(intersection(parking, crossing).getArea() < 1e-7 && intersection(parking, turn).getArea() < 1e-7);
+  const laneIds = new Set(layout.lanes.map(lane => lane.id));
+  assert(result.intersectionTraffic.flatMap(junction => junction.approaches)
+    .flatMap(approach => [...approach.incoming, ...approach.outgoing]).every(lane => laneIds.has(lane.laneId)));
+  assert(layout.stalls.length > 4);
+  const road = reader.read(layout.pavement);
+  for (const stall of layout.stalls) {
+    const shape = reader.read(stall.geometry);
+    assert.equal(stall.width, 2.44);
+    assert.equal(stall.length, 6);
+    assert(Math.abs(shape.getArea() - 2.44 * 6) < 1e-6);
+    assert(intersection(shape, crossing).getArea() < 1e-7 && intersection(shape, turn).getArea() < 1e-7);
+    assert(subtract(shape, road).getArea() < 0.001);
+    assert(intersection(shape, model.traversable).getArea() < 1e-7);
+  }
+  const main = layout.configurations.find(config => config.kind === 'main');
+  const crossSection = line([[30, 64], [30, 116]]);
+  assert(Math.abs(intersection(road, crossSection).getLength() - main.width) < 1e-7);
+  assert.deepEqual(result.validation.overlappingSurfaces, []);
+  assert.deepEqual(layout, derivePedestrianGeometry(city, options).geometry.metricRoads);
+  assert.equal(derivePedestrianGeometry(city, { metricStreets: true }).geometry.metricRoads.configurations, undefined);
 });
 
 test('a regular vacant lot gets a two-lane driveway and a sidewalk conflict zone', () => {

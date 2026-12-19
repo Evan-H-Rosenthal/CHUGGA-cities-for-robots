@@ -1,5 +1,6 @@
 import { hasMedian, laneWidth, lanesPerDirection, medianWidth, metricRoadWidths } from '../mapgenerator-profiles.js';
-import { cleanPoints, line, localPolygons, spatialIndex, polygons } from './geometry.js';
+import { cleanPoints, line, localPolygons, spatialIndex, polygons, point, union } from './geometry.js';
+import { approachLaneSection } from './expanded-streets.js';
 
 const add = (a, b, scale = 1) => [a[0] + b[0] * scale, a[1] + b[1] * scale];
 const delta = (a, b) => add(a, b, -1);
@@ -57,11 +58,32 @@ function planApproach(leg, id, junction, crossings) {
       Math.abs(cross(leg.direction, delta(crossing.center, junction))) < 2
       ? [projection + crossing.width / 2 + 0.65] : [];
   });
-  const desiredStop = paint.length ? Math.max(...paint) : metricRoadWidths[kind] / 2 + 2;
+  const profile = leg.profile;
+  const desiredStop = paint.length ? Math.max(...paint) : (profile?.widthForCrossing ?? metricRoadWidths[kind]) / 2 + 2;
   const short = limit < desiredStop + 2;
   const stop = frameAt(leg, Math.min(desiredStop, limit));
   const arrow = frameAt(leg, Math.min(desiredStop + 4.2, limit));
   const atOffset = (frame, offset) => add(frame.at, right(frame.outward), offset);
+  if (profile) {
+    const station = leg.station + leg.sign * Math.min(desiredStop, limit);
+    const composition = approachLaneSection(profile, station, leg.sign);
+    const laneData = (lane, i, dir) => ({
+      id: id + '-' + dir + (i + 1), laneId: lane.id, index: i + 1,
+      type: lane.type, width: lane.width, offset: lane.offset * leg.sign,
+      permittedTurns: lane.permittedTurns,
+      at: atOffset(stop, lane.offset * leg.sign), arrowAt: atOffset(arrow, lane.offset * leg.sign),
+    });
+    const incoming = composition.incoming.filter(lane => lane.ground && !lane.ground.isEmpty()).map((lane, i) => laneData(lane, i, 'in'));
+    const outgoing = composition.outgoing.filter(lane => lane.ground && !lane.ground.isEmpty()).map((lane, i) => laneData(lane, i, 'out'));
+    const blocked = [...incoming, ...outgoing].some(lane =>
+      ![...composition.incoming, ...composition.outgoing].find(item => item.id === lane.laneId).ground.covers(point(lane.at)));
+    const left = leg.sign > 0 ? profile.left : -profile.right;
+    const rightEdge = leg.sign > 0 ? profile.right : -profile.left;
+    const stopOffsets = incoming.flatMap(lane => [lane.offset - lane.width / 2, lane.offset + lane.width / 2]);
+    return { id, kind, bearing: bearing(leg.direction), outward: stop.outward, arrowOutward: arrow.outward,
+      short: short || blocked, incoming, outgoing, left, right: rightEdge,
+      stopLine: short || blocked || !incoming.length ? null : [atOffset(stop, Math.min(...stopOffsets)), atOffset(stop, Math.max(...stopOffsets))] };
+  }
   const laneData = (i, direction) => {
     const offset = oneWay ? 0 : (halfMedian + laneWidth * (i + 0.5)) * (direction === 'in' ? -1 : 1);
     return {
@@ -88,7 +110,8 @@ function proposeMovements(approaches, pavement, findMedian) {
     return exits.flatMap(exit => {
       const { target, angle } = exit;
       const turn = exit === straight && Math.abs(angle) <= Math.PI / 5 ? 'through' : angle < 0 ? 'left' : 'right';
-      const from = turn === 'through' ? source.incoming : [turn === 'left' ? source.incoming[0] : source.incoming.at(-1)];
+      const from = source.incoming[0]?.permittedTurns ? source.incoming.filter(lane => lane.permittedTurns.includes(turn)) :
+        turn === 'through' ? source.incoming : [turn === 'left' ? source.incoming[0] : source.incoming.at(-1)];
       return from.map(lane => {
         const to = turn === 'left' ? target.outgoing[0] : turn === 'right' ? target.outgoing.at(-1)
           : target.outgoing[Math.min(lane.index, target.outgoing.length) - 1];
@@ -113,13 +136,13 @@ function proposeMovements(approaches, pavement, findMedian) {
 function placeMasts(poles, junction, legs, approaches) {
   const options = poles.flatMap(pole => legs.flatMap((leg, i) => {
     const mount = approaches[i];
-    const radius = metricRoadWidths[leg.kind] / 2;
+    const radius = leg.profile ? leg.profile.widthForCrossing / 2 : metricRoadWidths[leg.kind] / 2;
     const distanceAlong = dot(delta(pole.center, junction), leg.direction);
     if (distanceAlong < -0.5 || distanceAlong > Math.min(leg.limit + 1.5, radius + 9)) return [];
     const frame = frameAt(leg, Math.max(0, distanceAlong));
     const normal = right(frame.outward);
     const lateral = dot(delta(pole.center, frame.at), normal);
-    const curbGap = Math.abs(lateral) - radius;
+    const curbGap = Math.abs(lateral) - (leg.profile ? (lateral > 0 ? mount.right : -mount.left) : radius);
     if (curbGap < -0.7 || curbGap > 2.6) return [];
     const farSide = mount.kind === 'oneway' ? !mount.incoming.length : lateral > 0;
     const aims = farSide ? approaches.filter(target => target.incoming.length && target !== mount &&
@@ -155,7 +178,8 @@ function placeMasts(poles, junction, legs, approaches) {
     const heads = [];
     for (const lane of target.incoming) {
       const index = Math.min(lane.index, Math.max(mount.incoming.length, mount.outgoing.length));
-      const offset = mount.kind === 'oneway' ? 0 :
+      const actual = mount.left !== undefined && (farSide ? mount.outgoing : mount.incoming)[index - 1];
+      const offset = actual ? actual.offset : mount.kind === 'oneway' ? 0 :
         ((hasMedian(mount.kind) ? medianWidth / 2 : 0) + laneWidth * (index - 0.5)) * Math.sign(lateral);
       const head = heads.find(head => head.index === index);
       if (head) head.laneIds.push(lane.id);
@@ -168,7 +192,7 @@ function placeMasts(poles, junction, legs, approaches) {
   });
 }
 
-export function planIntersectionTraffic(junctions, roads, crossings, furniture, pavement, median) {
+export function planIntersectionTraffic(junctions, roads, crossings, furniture, pavement, median, expanded, parking) {
   const routes = Object.values(roads).flat().map(measureRoute);
   const prepared = junctions.map(junction => junction.legs.map(leg => {
     const route = routes[leg.route];
@@ -177,12 +201,12 @@ export function planIntersectionTraffic(junctions, roads, crossings, furniture, 
     const unit = delta(route.coordinates[leg.step], start).map(value => value / span);
     const station = route.stations[leg.step - 1] + clamp(dot(delta(leg.at, start), unit), 0, span);
     route.junctionStations.push({ junction, station });
-    return { ...leg, route, station };
+    return { ...leg, route, station, profile: expanded?.profiles[leg.route] };
   }).sort((a, b) => bearing(a.direction) - bearing(b.direction)));
   const crossingsAt = groupByJunction(crossings);
   const polesAt = groupByJunction(furniture.filter(item => item.kind === 'trafficLight'));
   const findRoad = localPolygons(pavement, 30);
-  const findMedian = spatialIndex(polygons(median));
+  const findMedian = spatialIndex(polygons(parking ? union([median, parking]) : median));
   return junctions.map((junction, i) => {
     const id = i + 1;
     const key = junction.at.join();

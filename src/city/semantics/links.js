@@ -138,10 +138,10 @@ export function intersectionLegs(roads, paved, joinTolerance) {
           junction.directions.push(direction);
         }
       }
-      for (const { kind, direction } of [leg, other]) {
+      for (const { kind, direction, route } of [leg, other]) {
         if (!junction.axes.some(axis => axis.kind === kind &&
             Math.abs(axis.direction[0] * direction[0] + axis.direction[1] * direction[1]) > 0.985)) {
-          junction.axes.push({ kind, direction });
+          junction.axes.push({ kind, direction, route });
         }
       }
       for (const [segment, endpoint] of ends) {
@@ -207,8 +207,8 @@ function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, 
   }
 }
 
-export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthAt, isAvenue, crossesBlockedGround) {
-  const maxSpan = widthAt ? 28 : 8;
+export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthAt, isAvenue, crossesBlockedGround, routeWidths) {
+  const maxSpan = routeWidths ? 38 : widthAt ? 28 : 8;
   const findRoad = localPolygons(pavement, widthAt ? maxSpan + 3 : undefined);
   const findPedestrian = spatialIndex(polygons(pedestrian));
   const findPaths = spatialIndex(polygons(paths));
@@ -269,7 +269,8 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthA
     for (const direction of directions) {
       const setbacks = widthAt ? axes.flatMap(axis => {
         const sine = Math.abs(axis.direction[0] * direction[1] - axis.direction[1] * direction[0]);
-        return sine >= 0.4 && metricRoadWidths[axis.kind] ? [metricRoadWidths[axis.kind] / (2 * sine)] : [];
+        const width = routeWidths?.[axis.route] ?? metricRoadWidths[axis.kind];
+        return sine >= 0.4 && width ? [width / (2 * sine)] : [];
       }) : [];
       const start = Math.max(...(setbacks.length ? setbacks : [widthAt ? widthAt(at) / 2 : 0])) + 1.65;
       const offsets = widthAt ? (allArms ? [start, start + 0.75, start + 1.5, start + 2.25, start + 3, start + 4.5, start + 6] :
@@ -283,7 +284,8 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthA
         candidateLegs++;
         for (const offset of offsets) {
           const center = advance(at, direction, sign * offset);
-          const crossing = linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds, widthAt ? 21 : maxSpan);
+          const crossing = linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds,
+            routeWidths ? 30 : widthAt ? 21 : maxSpan);
           if (!crossing || crossesBlockedGround?.(crossing.strip) ||
               (offset === 0 && crossing.ends.every(end => end.kind === 'pedestrian'))) continue;
           if (conflicts(crossing)) {

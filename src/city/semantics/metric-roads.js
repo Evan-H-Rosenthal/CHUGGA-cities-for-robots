@@ -1,8 +1,8 @@
 import { hasMedian, laneWidth, lanesPerDirection, medianWidth, metricRoadWidths, sidewalkWidth } from '../mapgenerator-profiles.js';
 import { cleanArea, intersection, lines, offsetLine, point, polygons, spatialIndex, xy, streetBuffer, subtract, union, write } from './geometry.js';
 
-export function reserveStreetCorridors(buildings, streets, widths) {
-  const corridors = Object.entries(streets).flatMap(([kind, routes]) =>
+export function reserveStreetCorridors(buildings, streets, widths, explicitCorridors) {
+  const corridors = explicitCorridors ?? Object.entries(streets).flatMap(([kind, routes]) =>
     routes.map(route => streetBuffer(route, widths[kind] / 2 + sidewalkWidth + 0.005)));
   const find = spatialIndex(corridors);
   return buildings.flatMap(record => {

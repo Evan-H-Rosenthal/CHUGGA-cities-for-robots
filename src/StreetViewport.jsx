@@ -18,13 +18,17 @@ function localPoint(svg, event) {
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
 }
 
-export function MapViewport({ width, height, mode, baseline, children, onSelect, maxZoom = 18 }) {
+export function MapViewport({ width, height, mode, baseline, children, onSelect, maxZoom = 18, metricScale = false }) {
   const clipId = useId();
   const viewport = useRef(null);
   const pointers = useRef(new Map());
   const clickOrigin = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
+  const targetMeters = width * 0.14 / view.zoom;
+  const magnitude = 10 ** Math.floor(Math.log10(targetMeters));
+  const barMeters = [5, 2, 1].find(value => value * magnitude <= targetMeters) * magnitude;
+  const barLength = barMeters * view.zoom;
 
   useEffect(() => {
     const svg = viewport.current;
@@ -116,6 +120,11 @@ export function MapViewport({ width, height, mode, baseline, children, onSelect,
           {children}
         </g>
       </g>
+      {metricScale && <g transform={`translate(6 ${height - 12})`} className="mg-metric-scale" pointerEvents="none">
+        <rect x="-3" y="-14" width={barLength + 6} height="20" rx="1" fill="#f7f7f3" fillOpacity="0.9" />
+        <path d={`M0 2V-3H${barLength}V2M${barLength / 2} -3V1`} fill="none" stroke="#242b2c" strokeWidth="1.2" />
+        <text x={barLength / 2} y="-6" fontSize="9" textAnchor="middle" fill="#242b2c">{barMeters} m</text>
+      </g>}
     </svg>
   );
 }

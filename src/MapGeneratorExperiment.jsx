@@ -3,7 +3,8 @@ import { Footprint } from './Footprint.jsx';
 import { MapViewport } from './StreetViewport.jsx';
 import { CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend } from './PedestrianSemanticsMap.jsx';
 import { IntersectionTrafficOverlay, TrafficInspector } from './IntersectionTrafficOverlay.jsx';
-import { lanesPerDirection, metricRoadWidths, originalRoadWidths, streetGenerationSettings } from './city/mapgenerator-profiles.js';
+import { expandedDefaults, lanesPerDirection, metricRoadWidths, originalRoadWidths, streetGenerationSettings } from './city/mapgenerator-profiles.js';
+import { ScaleReferences } from './ScaleReferences.jsx';
 import { contains } from './city/urban/geometry.js';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
 
@@ -45,6 +46,8 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
     center: geometryPath(layout.markings.center),
     separators: geometryPath(layout.markings.separators),
     oneWayArrows: geometryPath(layout.markings.oneWayArrows),
+    turnArrows: layout.markings.turns ? geometryPath(layout.markings.turns) : '',
+    parking: (layout.stalls ?? []).map(stall => geometryPath(stall.geometry)).join(''),
     median: geometryPath(median),
     canopies: trees.map(([x, y]) => `M${x-1.65} ${y}a1.65 1.65 0 1 0 3.3 0a1.65 1.65 0 1 0 -3.3 0Z`).join(''),
     trunks: trees.map(([x, y]) => `M${x-0.2} ${y}a0.2 0.2 0 1 0 0.4 0a0.2 0.2 0 1 0 -0.4 0Z`).join(''),
@@ -71,6 +74,8 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
       <path className="mg-lane-divider mg-lane-divider-edge" d={paths.separators} />
       <path className="mg-lane-divider" d={paths.separators} />
       <path className="mg-oneway-arrow" d={paths.oneWayArrows} />
+      {paths.turnArrows && <path className="mg-oneway-arrow" d={paths.turnArrows} />}
+      {paths.parking && <path className="mg-street-parking-stalls" fillRule="evenodd" d={paths.parking} />}
     </g>
     <Footprint className="mg-median" d={paths.median} />
     <path className="mg-tree-canopy" d={paths.canopies} />
@@ -83,7 +88,7 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
   </>;
 }
 
-function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSelect, furnitureHighlight, metricStreets, trafficSelection }) {
+function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSelect, furnitureHighlight, metricStreets, expandedStreets, trafficSelection }) {
   const minorMask = useId();
   const minorExclusion = useMemo(() =>
     semantics ? geometryPath(semantics.minorRoadExclusion) : '', [semantics]);
@@ -110,7 +115,7 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
   const bridgeDecks = useMemo(() => semantics ? geometryPath(semantics.bridgeDecks) : '', [semantics]);
   const roadStyles = Object.entries(metricStreets ? metricRoadWidths : originalRoadWidths);
   const mask = minorExclusion ? 'url(#' + minorMask + ')' : undefined;
-  return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline onSelect={onSelect} maxZoom={48}>
+  return <MapViewport key={city.width + 'x' + city.height} width={city.width} height={city.height} mode="mapgenerator" baseline onSelect={onSelect} maxZoom={48} metricScale={expandedStreets}>
     {mask && <defs>
       <mask id={minorMask} maskUnits="userSpaceOnUse" x="0" y="0" width={city.width} height={city.height}>
         <rect width={city.width} height={city.height} fill="white" />
@@ -134,11 +139,12 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
       <path className="mg-driveway" fillRule="evenodd" d={geometryPath(lot.driveway.crossing)} />
       <path className="mg-parking-lane" d={line(lot.driveway.centerline.map(([x, y]) => ({ x, y })))} />
     </g>)}
-    {overlays.blocks && <Footprint className="mg-blocks" d={paths.blocks} />}
+    {overlays.blocks && <Footprint className="mg-blocks" d={semantics?.finalBlocks ? geometryPath(semantics.finalBlocks) : paths.blocks} />}
     {semantics && showingDiagnostics && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
     {semantics && <StreetFurniture items={semantics.streetFurniture} highlight={furnitureHighlight} />}
     {overlays.traffic && semantics?.intersectionTraffic &&
       <IntersectionTrafficOverlay junctions={semantics.intersectionTraffic} selection={trafficSelection} />}
+    {expandedStreets && overlays.scaleReferences && semantics?.expandedStreetConfiguration && <ScaleReferences semantics={semantics} />}
     {overlays.tensor && <>
       <path className="mg-field-major" d={paths.field.major} strokeWidth="0.9" />
       <path className="mg-field-minor" d={paths.field.minor} strokeWidth="0.85" />
@@ -149,11 +155,13 @@ function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics, onSele
   </MapViewport>;
 }
 
-export default function MapGeneratorExperiment({ seed, metricStreets }) {
+export default function MapGeneratorExperiment({ seed, metricStreets, expandedStreets }) {
   const [groups, setGroups] = useState([]);
   const [draft, setDraft] = useState(null);
   const [applied, setApplied] = useState(null);
   const [roomierBlocks, setRoomierBlocks] = useState(true);
+  const [streetDraft, setStreetDraft] = useState(expandedDefaults);
+  const [streetSettings, setStreetSettings] = useState(expandedDefaults);
   const [cityResult, setCity] = useState(null);
   const useRoomierBlocks = metricStreets && roomierBlocks;
   const generation = useMemo(() => applied && ({
@@ -161,7 +169,9 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
   }), [applied, useRoomierBlocks]);
   const city = cityResult?.generation === generation ? cityResult.city : null;
   const [analysisResult, setSemantics] = useState(null);
-  const semantics = analysisResult?.city === city && analysisResult?.metricStreets === metricStreets ? analysisResult?.value : null;
+  const activeStreetSettings = expandedStreets ? streetSettings : null;
+  const semantics = analysisResult?.city === city && analysisResult?.metricStreets === metricStreets &&
+    analysisResult?.streetSettings === activeStreetSettings ? analysisResult?.value : null;
   const [robot, setRobot] = useState(robotDefaults);
   const [semanticBusy, setSemanticBusy] = useState(true);
   const [semanticError, setSemanticError] = useState('');
@@ -181,6 +191,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
   function generate(settings) {
     const appliedSeed = seed.trim() ? seed : String(crypto.getRandomValues(new Uint32Array(1))[0]);
     appliedRobot.current = validRobot(robot) ? robot : appliedRobot.current;
+    if (expandedStreets) setStreetSettings(streetDraft);
     setApplied({ seed: appliedSeed, settings });
   }
 
@@ -238,7 +249,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
     semanticWorker.current = analysis;
     analysis.onmessage = ({ data }) => {
       if (semanticWorker.current !== analysis) return;
-      if (data.semantics) setSemantics({ city, metricStreets, value: data.semantics });
+      if (data.semantics) setSemantics({ city, metricStreets, streetSettings: activeStreetSettings, value: data.semantics });
       setSemanticError(data.error ?? '');
       setSemanticBusy(false);
     };
@@ -247,18 +258,18 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
       setSemanticError(event.message || 'Semantic geometry worker failed');
       setSemanticBusy(false);
     };
-    analysis.postMessage({ city, metricStreets, robot: appliedRobot.current });
+    analysis.postMessage({ city, metricStreets, expandedSettings: activeStreetSettings, robot: appliedRobot.current });
     return () => {
       analysis.terminate();
       if (semanticWorker.current === analysis) semanticWorker.current = null;
     };
-  }, [city, metricStreets]);
+  }, [city, metricStreets, activeStreetSettings]);
 
   function download() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(semantics ? { ...city, semantics } : city, null, 2)], { type: 'application/json' }));
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = metricStreets ? 'mapgenerator-metric-geometry.json' : 'mapgenerator-geometry.json';
+    anchor.download = expandedStreets ? 'mapgenerator-expanded-geometry.json' : metricStreets ? 'mapgenerator-metric-geometry.json' : 'mapgenerator-geometry.json';
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -342,6 +353,14 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
               Download geometry JSON
             </button>
           </div>
+          {expandedStreets && <fieldset className="agent-fields mg-settings">
+            <legend>Street configuration</legend>
+            {[['localParking', 'Local parking per side (%)'], ['avenueParking', 'Avenue parking per side (%)'],
+              ['turningFrequency', 'Turning lane frequency (%)']].map(([key, label]) =>
+              <label key={key}>{label}<input type="number" min="0" max="100" step="5"
+                value={Math.round(streetDraft[key] * 100)}
+                onChange={event => setStreetDraft(current => ({ ...current, [key]: Math.max(0, Math.min(1, Number(event.target.value) / 100)) }))} /></label>)}
+          </fieldset>}
           <details className="agent-settings">
             <summary>Advanced layout settings</summary>
             {groups.map(({ label, fields }) => <fieldset className="agent-fields mg-settings" key={label}>
@@ -356,6 +375,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
           <legend>Map overlays</legend>
           {semanticOverlays.map(overlayControl)}
           {metricStreets && overlayControl(['traffic', 'Traffic layout'])}
+          {expandedStreets && overlayControl(['scaleReferences', 'Scale references'])}
         </fieldset>
         <div className="mg-secondary">
           <details className="agent-settings">
@@ -379,7 +399,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
         {error && <p role="alert">{error}</p>}
         {city && <MapGeneratorMap city={city} overlays={overlays} semantics={semantics} showingDiagnostics={showingDiagnostics}
           onSelect={inspectBuildings || traffic ? selectOnMap : undefined} furnitureHighlight={furnitureHighlight}
-          metricStreets={metricStreets} trafficSelection={trafficSelection} />}
+          metricStreets={metricStreets} expandedStreets={expandedStreets} trafficSelection={trafficSelection} />}
       </div>
       <footer className="agent-status">
         {busy && <div role="status">Generating MapGenerator geometry…</div>}
@@ -406,9 +426,15 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
             {city.development && <span>{city.development.singleBuilding} single-building lots · {city.development.vacant} intentional vacancies</span>}
             {(overlays.roads || metricStreets) && (metricStreets ? ['main', 'major', 'minor', 'oneway'] : ['main', 'major', 'minor']).map(kind =>
               <span className="mg-road-legend" key={kind}><i className={'mg-key mg-key-' + kind} />
-                {kind === 'oneway' ? 'One-way · 1 lane · ' + metricRoadWidths[kind] + ' m' :
+                {expandedStreets ? (kind === 'oneway' ? 'One-way · 1–2 lanes' : kind[0].toUpperCase() + kind.slice(1)) :
+                kind === 'oneway' ? 'One-way · 1 lane · ' + metricRoadWidths[kind] + ' m' :
                   kind[0].toUpperCase() + kind.slice(1) + (metricStreets ? ` · ${lanesPerDirection[kind]}+${lanesPerDirection[kind]} lanes · ${metricRoadWidths[kind]} m` : '')}</span>)}
             {city.settings.water && (!city.water.sea.length || !city.water.river.length) && <span>Upstream water trace incomplete</span>}
+          </>}
+          {expandedStreets && semantics?.metricRoads.stalls && <>
+            <span>{semantics.metricRoads.stalls.length} parking spaces</span>
+            <span>{semantics.metricRoads.configurations.flatMap(config => config.pockets).length} turn-lane approaches</span>
+            {overlays.scaleReferences && <span>Scale references · car 4.6 × 1.8 m · pedestrian 0.55 m · robot {semantics.robot.length} × {semantics.robot.width} m</span>}
           </>}
           <span><a href="https://github.com/ProbableTrain/MapGenerator">MapGenerator by ProbableTrain and contributors</a></span>
           <span><a href={new URL('COPYING.LESSER', root).href}>LGPL-3.0-only</a></span>
