@@ -369,6 +369,11 @@ test('a four-lane avenue gets one ordinary crossing at a junction', () => {
   assert.equal(avenue.length, 1);
   assert.deepEqual(avenue[0].junction, [50, 50]);
   assert.equal(Math.abs(avenue[0].ends[0].curb[1] - avenue[0].ends[1].curb[1]), 14);
+  const twoAvenues = { major: [coords([0, 50], [100, 50]), coords([50, 0], [50, 100])] };
+  const wide = union([rectShape(0, 43.9, 100, 56.1), rectShape(43.9, 0, 56.1, 100)]);
+  const all = roadCrossings(twoAvenues, wide, subtract(bounds, wide), polygon([]), bounds, () => 12.2, kind => kind === 'major');
+  assert.equal(all.crossings.length, 4);
+  assert(all.crossings.every(crossing => crossing.kind === 'avenue'));
 });
 
 test('two main avenues get a full-intersection scramble with four accessible corners', () => {
@@ -424,6 +429,8 @@ test('metric signal arms span incoming lane groups and multi-leg junctions propo
   city.blocks = [rect(31, 31, 50, 50), rect(50, 31, 69, 50), rect(31, 50, 50, 69), rect(50, 50, 69, 69)];
   const semantics = () => buildPedestrianSemantics(derivePedestrianGeometry(city, { metricStreets: true }));
   const ordinary = semantics();
+  assert.equal(ordinary.crossings.length, 4);
+  assert(ordinary.crossings.every(crossing => crossing.robotAccessible));
   const [junction] = ordinary.intersectionTraffic;
   const poleIds = ordinary.streetFurniture.filter(item => item.kind === 'trafficLight').map(item => item.id);
   assert.equal(junction.approaches.length, 4);
@@ -448,6 +455,51 @@ test('metric signal arms span incoming lane groups and multi-leg junctions propo
     if (move.turn === 'right') assert.equal(move.fromLaneId, from.incoming.at(-1).id);
   }
   assert.deepEqual(complex, semantics().intersectionTraffic[0]);
+});
+
+test('paired neighborhood one-ways retain two-way connectors and directional lane access', () => {
+  const city = {
+    width: 150, height: 150, seed: 'neighborhood', blockInset: 0,
+    roads: {
+      major: [20, 130].map(x => coords([x, 0], [x, 150])),
+      minor: [coords([0, 50], [150, 50]), coords([0, 90], [150, 90]), coords([20, 115], [70, 115])],
+    },
+    blocks: [], buildings: [], parks: { large: [], small: [] }, water: { sea: [], river: [] },
+  };
+  const result = buildPedestrianSemantics(derivePedestrianGeometry(city, { metricStreets: true }));
+  const routes = result.metricRoads.oneWayRoutes;
+  assert.equal(routes.length, 2);
+  assert.equal(result.roadWidths.oneway, 3.4);
+  assert.equal(result.roadWidths.minor, 6.1);
+  const east = routes.map(({ coordinates }) => coordinates.at(-1)[0] > coordinates[0][0]);
+  assert.notEqual(east[0], east[1]);
+  assert(routes.every(({ coordinates }) => Math.abs(coordinates.at(-1)[0] - coordinates[0][0]) === 110));
+  assert(result.metricRoads.markings.oneWayArrows.coordinates.length > 0);
+  const approaches = result.intersectionTraffic.flatMap(junction => junction.approaches).filter(a => a.kind === 'oneway');
+  assert.equal(approaches.length, 4);
+  assert.equal(approaches.filter(a => a.incoming.length === 1 && !a.outgoing.length).length, 2);
+  assert.equal(approaches.filter(a => !a.incoming.length && a.outgoing.length === 1).length, 2);
+  const local = reader.read(result.metricRoads.byKind.minor);
+  assert(local.covers(reader.read({ type: 'Point', coordinates: [60, 115] })));
+});
+
+test('metric furniture groups benches, racks and companions in broad sidewalk pockets', () => {
+  const curb = line([[0, 0], [180, 0]]);
+  const sidewalks = polygon([[0, 0], [180, 0], [180, 9], [0, 9]]);
+  const input = {
+    seed: 'cluster-pockets', sidewalks, curbs: [curb], junctions: [], widthAt: () => 6.1,
+    crossings: [], buildings: [{ use: 'mixed-use', doors: [{ threshold: [90, 9], outward: [0, -1] }] }],
+    entrances: [], bridges: [],
+  };
+  const { items } = placeStreetFurniture(input);
+  const clusters = items.filter(item => item.clusterId);
+  assert(clusters.some(item => item.kind === 'bench' || item.kind === 'bikeRack'));
+  assert(new Set(clusters.map(item => item.kind)).size > 1);
+  for (const item of items) {
+    assert(sidewalks.covers(item.shape) && sidewalks.covers(item.bypass));
+    assert(items.every(other => item === other || !item.shape.intersects(other.bypass)));
+  }
+  assert.deepEqual(writeFurniture(items), writeFurniture(placeStreetFurniture(input).items));
 });
 
 test('a regular vacant lot gets a two-lane driveway and a sidewalk conflict zone', () => {

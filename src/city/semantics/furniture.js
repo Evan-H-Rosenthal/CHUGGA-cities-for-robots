@@ -65,24 +65,28 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     return neighbors;
   };
 
-  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false } = {}) {
+  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false } = {}) {
     const { length, width, spacing, round } = styles[kind];
     const metricSignal = widthAt && kind === 'trafficLight';
-    const sameKindSpacing = metricSignal ? 1.8 : spacing;
+    const sameKindSpacing = metricSignal ? 1.8 : widthAt && kind === 'bench' ? 12 :
+      widthAt && kind === 'bikeRack' ? 14 : spacing;
     const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
     const nearby = neighboring(at, Math.max(spacing + (infill ? 4 : 1), 7));
-    const setbacks = infill ? [2.1, 2.7, 3.3]
+    const setbacks = infill ? (widthAt ? [2.1, 2.7, 3.3, 4.1, 5.1] : [2.1, 2.7, 3.3])
       : kind === 'trafficLight' ? (metricSignal ? [0.19, 0.3, 0.45, 0.65] : [0.21, 0.3, 0.45]) : [width / 2 + 0.18, width / 2 + 0.35];
     for (const sign of [1, -1]) {
       const normal = [-tangent[1] * sign, tangent[0] * sign];
       for (const setback of setbacks) {
         const center = offset(at, normal, setback);
         if (acceptsCenter && !acceptsCenter(center)) continue;
-        if (nearby.some(item => distance(center, item.center) < (item.kind === kind ? sameKindSpacing : infill ? 5 : 2.4))) continue;
         const centerPoint = point(center);
         const findGround = kind === 'trafficLight' ? findSignalGround : findSidewalk;
         const ground = findGround(centerPoint).find(part => part.has(centerPoint));
         if (!ground) continue;
+        if (nearby.some(item => {
+          const separateFrontage = widthAt && (kind === 'bench' || kind === 'bikeRack') && item.ground !== ground;
+          return distance(center, item.center) < (item.kind === kind && !separateFrontage ? sameKindSpacing : infill && !cluster ? 5 : 2.4);
+        })) continue;
         const shape = round ? centerPoint.buffer(width / 2) : rectangle(center, tangent, normal, length, width);
         const findCrossings = kind === 'trafficLight' ? findSignalKeepout : findCrossingKeepout;
         if ([...findKeepout(shape), ...findCrossings(shape)].some(protectedArea => protectedArea.intersects(shape))) continue;
@@ -99,7 +103,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
             (curbLane && item.shape.intersects(curbLane)) || (item.curbLane && item.curbLane.intersects(shape)))) continue;
         const item = {
           id: placed.length + 1, kind, center, bearingRadians: Math.atan2(tangent[1], tangent[0]),
-          length, width, shape, bypass, curbLane,
+          length, width, shape, bypass, curbLane, ground,
           ...(junction ? { junction, corner } : {}),
           ...(crosswalk ? { crosswalk } : {}),
           ...(infill ? { placement: 'wide-sidewalk' } : {}),
@@ -196,31 +200,72 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
 
   const frontageSamples = new Set();
   const infillSamples = [];
+  const frontage = [];
+  function placeFrontage({ at, curb, nearCorner, nearActivity }) {
+    if (random() < (widthAt ? 0.25 : 0.36)) return;
+    const choices = nearCorner ? ['streetlight', 'trashBin', 'hydrant']
+      : nearActivity ? ['tree', 'streetlight', 'bench', 'trashBin', 'bikeRack', 'hydrant']
+        : ['tree', 'tree', 'streetlight', 'bench', 'trashBin', 'hydrant'];
+    if (widthAt && !nearCorner) choices.push('bench', nearActivity ? 'bikeRack' : 'bench');
+    const first = Math.floor(random() * choices.length);
+    for (let attempt = 0; attempt < choices.length; attempt++) {
+      if (place(choices[(first + attempt) % choices.length], curb, at)) break;
+    }
+  }
   for (const curb of curbs) {
     const length = curb.getLength();
     if (length < 1) continue;
     const a = xy(curb.getStartPoint().getCoordinate());
     const tangent = direction(a, xy(curb.getEndPoint().getCoordinate()));
-    const count = Math.max(1, Math.ceil(length / 8));
+    const count = Math.max(1, Math.ceil(length / (widthAt ? 6 : 8)));
     for (let i = 0; i < count; i++) {
       const at = offset(a, tangent, (i + 0.25 + random() * 0.5) * length / count);
-      const key = at.map(value => Math.floor(value / 5)).join(',');
+      const key = at.map(value => Math.floor(value / (widthAt ? 4 : 5))).join(',');
       if (frontageSamples.has(key)) continue;
       frontageSamples.add(key);
       const probe = point(at);
       const nearCorner = findJunctions(probe, 5).some(junction => junction.isWithinDistance(probe, 5));
       const nearActivity = findActivity(probe, 18).some(entrance => entrance.isWithinDistance(probe, 18));
       if (!nearCorner) infillSamples.push({ at, curb, nearActivity });
-      if (random() < 0.36) continue;
-      const choices = nearCorner ? ['streetlight', 'trashBin', 'hydrant']
-        : nearActivity ? ['tree', 'streetlight', 'bench', 'trashBin', 'bikeRack', 'hydrant']
-          : ['tree', 'tree', 'streetlight', 'bench', 'trashBin', 'hydrant'];
-      const first = Math.floor(random() * choices.length);
-      for (let attempt = 0; attempt < choices.length; attempt++) {
-        if (place(choices[(first + attempt) % choices.length], curb, at)) break;
+      const sample = { at, curb, nearCorner, nearActivity };
+      if (widthAt) frontage.push(sample);
+      else placeFrontage(sample);
+    }
+  }
+  const clusterAnchors = [];
+  if (widthAt) {
+    for (const { at, curb, nearActivity } of infillSamples) {
+      if (random() < 0.35 || clusterAnchors.some(anchor => distance(anchor, at) < 14)) continue;
+      const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
+      const normal = [-tangent[1], tangent[0]];
+      const side = [1, -1].find(sign => {
+        const p = point(offset(at, normal, 3.3 * sign));
+        return findSidewalk(p).some(part => part.has(p));
+      });
+      if (!side) continue;
+      const acceptsCenter = center => along(center, at, normal) * side > 0;
+      const options = { infill: true, cluster: true, acceptsCenter };
+      const initial = placed.length;
+      const anchorKind = nearActivity && random() < 0.5 ? 'bikeRack' : 'bench';
+      if (!place(anchorKind, curb, at, options)) {
+        options.infill = false;
+        if (!place(anchorKind, curb, at, options)) continue;
+      }
+      const companions = anchorKind === 'bikeRack' ? ['bench', 'trashBin'] : nearActivity ? ['bikeRack', 'trashBin'] : ['trashBin', 'tree'];
+      for (const [i, kind] of companions.entries()) {
+        for (const step of [3.2 + i * 1.4, -3.2 - i * 1.4, 5.5, -5.5]) {
+          const site = offset(at, tangent, step);
+          if (!curb.isWithinDistance(point(site), 0.02)) continue;
+          if (place(kind, curb, site, options)) break;
+        }
+      }
+      clusterAnchors.push(at);
+      if (placed.length > initial + 1) {
+        for (const item of placed.slice(initial)) item.clusterId = clusterAnchors.length;
       }
     }
   }
+  frontage.forEach(placeFrontage);
   for (const { at, curb, nearActivity } of infillSamples) {
     const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
     const hasDepth = [-1, 1].some(sign => {
@@ -238,5 +283,5 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
 }
 
 export function writeFurniture(items) {
-  return items.map(({ shape, bypass, curbLane, ...item }) => ({ ...item, geometry: write(shape) }));
+  return items.map(({ shape, bypass, curbLane, ground, ...item }) => ({ ...item, geometry: write(shape) }));
 }

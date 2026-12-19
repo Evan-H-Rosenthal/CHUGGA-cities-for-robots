@@ -49,9 +49,31 @@ export function metricRoadDisplay(streets, byKind, pavement, junctions, crossing
     ...crossings.map(({ shape }) => shape.buffer(0.2)),
   ];
   const findIntersection = spatialIndex(interruptions);
-  const center = [], separators = [];
+  const center = [], separators = [], oneWayArrows = [];
   for (const [kind, routes] of Object.entries(streets)) {
     for (const route of routes) {
+      if (kind === 'oneway') {
+        let station = 9;
+        const points = route.getCoordinates().map(xy);
+        for (let i = 1; i < points.length; i++) {
+          const [x, y] = points[i - 1], [endX, endY] = points[i];
+          const length = Math.hypot(endX - x, endY - y);
+          while (station < length) {
+            const tangent = [(endX - x) / length, (endY - y) / length];
+            const at = [x + tangent[0] * station, y + tangent[1] * station];
+            const p = point(at);
+            if (bounds.covers(p) && !findIntersection(p, 2.5).some(shape => shape.isWithinDistance(p, 2.5))) {
+              const project = (s, d) => [at[0] + tangent[0] * s - tangent[1] * d,
+                at[1] + tangent[1] * s + tangent[0] * d];
+              oneWayArrows.push([project(-1.1, 0), project(1.1, 0)],
+                [project(0.35, -0.55), project(1.1, 0), project(0.35, 0.55)]);
+            }
+            station += 18;
+          }
+          station -= length;
+        }
+        continue;
+      }
       const conflicts = findIntersection(route, lanesPerDirection[kind] * laneWidth);
       const junctionMask = union(conflicts.filter(shape =>
         route.isWithinDistance(shape, lanesPerDirection[kind] * laneWidth)));
@@ -80,6 +102,8 @@ export function metricRoadDisplay(streets, byKind, pavement, junctions, crossing
     markings: {
       center: { type: 'MultiLineString', coordinates: center },
       separators: { type: 'MultiLineString', coordinates: separators },
+      oneWayArrows: { type: 'MultiLineString', coordinates: oneWayArrows },
     },
+    oneWayRoutes: (streets.oneway ?? []).map(write),
   };
 }

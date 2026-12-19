@@ -42,7 +42,10 @@ function groupByJunction(items) {
 
 function planApproach(leg, id, junction, crossings) {
   const { kind, limit } = leg;
-  const lanes = lanesPerDirection[kind];
+  const oneWay = kind === 'oneway';
+  const lanes = oneWay ? 1 : lanesPerDirection[kind];
+  const incoming = oneWay && leg.sign > 0 ? 0 : lanes;
+  const outgoing = oneWay && leg.sign < 0 ? 0 : lanes;
   const halfMedian = hasMedian(kind) ? medianWidth / 2 : 0;
   const paint = crossings.flatMap(crossing => {
     if (crossing.kind === 'scramble') {
@@ -60,24 +63,25 @@ function planApproach(leg, id, junction, crossings) {
   const arrow = frameAt(leg, Math.min(desiredStop + 4.2, limit));
   const atOffset = (frame, offset) => add(frame.at, right(frame.outward), offset);
   const laneData = (i, direction) => {
-    const offset = (halfMedian + laneWidth * (i + 0.5)) * (direction === 'in' ? -1 : 1);
+    const offset = oneWay ? 0 : (halfMedian + laneWidth * (i + 0.5)) * (direction === 'in' ? -1 : 1);
     return {
-      id: id + '-' + direction + (i + 1), index: i + 1, width: laneWidth,
+      id: id + '-' + direction + (i + 1), index: i + 1, width: oneWay ? metricRoadWidths.oneway : laneWidth,
       at: atOffset(stop, offset), arrowAt: atOffset(arrow, offset),
     };
   };
   return {
     id, kind, bearing: bearing(leg.direction), outward: stop.outward, arrowOutward: arrow.outward, short,
-    stopLine: short ? null : [atOffset(stop, -metricRoadWidths[kind] / 2 + 0.2), atOffset(stop, -halfMedian - 0.13)],
-    incoming: Array.from({ length: lanes }, (_, i) => laneData(i, 'in')),
-    outgoing: Array.from({ length: lanes }, (_, i) => laneData(i, 'out')),
+    stopLine: short || !incoming ? null : [atOffset(stop, -metricRoadWidths[kind] / 2 + 0.2),
+      atOffset(stop, oneWay ? metricRoadWidths[kind] / 2 - 0.2 : -halfMedian - 0.13)],
+    incoming: Array.from({ length: incoming }, (_, i) => laneData(i, 'in')),
+    outgoing: Array.from({ length: outgoing }, (_, i) => laneData(i, 'out')),
   };
 }
 
 function proposeMovements(approaches, pavement, findMedian) {
-  return approaches.flatMap(source => {
+  return approaches.filter(source => source.incoming.length).flatMap(source => {
     const travel = source.outward.map(value => -value);
-    const exits = approaches.filter(target => target !== source).map(target => ({
+    const exits = approaches.filter(target => target !== source && target.outgoing.length).map(target => ({
       target, angle: Math.atan2(cross(travel, target.outward), dot(travel, target.outward)),
     }));
     const straight = exits.reduce((best, exit) => Math.abs(exit.angle) < Math.abs(best.angle) ? exit : best, { angle: Infinity });
@@ -117,8 +121,9 @@ function placeMasts(poles, junction, legs, approaches) {
     const lateral = dot(delta(pole.center, frame.at), normal);
     const curbGap = Math.abs(lateral) - radius;
     if (curbGap < -0.7 || curbGap > 2.6) return [];
-    const farSide = lateral > 0;
-    const aims = farSide ? approaches.filter(target => target !== mount && dot(leg.direction, target.outward) < -0.8) : [mount];
+    const farSide = mount.kind === 'oneway' ? !mount.incoming.length : lateral > 0;
+    const aims = farSide ? approaches.filter(target => target.incoming.length && target !== mount &&
+      dot(leg.direction, target.outward) < -0.8) : [mount].filter(target => target.incoming.length);
     return aims.map(target => ({
       pole, target, mount, farSide, normal, lateral, mountDirection: frame.outward,
       score: Math.abs(curbGap - 0.25) + (farSide ? (1 + dot(leg.direction, target.outward)) * 3 : 1),
@@ -149,8 +154,9 @@ function placeMasts(poles, junction, legs, approaches) {
     const { mount, target, normal, lateral, farSide, mountDirection } = option;
     const heads = [];
     for (const lane of target.incoming) {
-      const index = Math.min(lane.index, mount.incoming.length);
-      const offset = ((hasMedian(mount.kind) ? medianWidth / 2 : 0) + laneWidth * (index - 0.5)) * Math.sign(lateral);
+      const index = Math.min(lane.index, Math.max(mount.incoming.length, mount.outgoing.length));
+      const offset = mount.kind === 'oneway' ? 0 :
+        ((hasMedian(mount.kind) ? medianWidth / 2 : 0) + laneWidth * (index - 0.5)) * Math.sign(lateral);
       const head = heads.find(head => head.index === index);
       if (head) head.laneIds.push(lane.id);
       else heads.push({ index, at: add(pole.center, normal, offset - lateral), facing: target.outward, laneIds: [lane.id] });

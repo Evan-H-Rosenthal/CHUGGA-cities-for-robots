@@ -44,6 +44,7 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
     colors: Object.entries(layout.byKind).map(([kind, shape]) => [kind, geometryPath(shape)]),
     center: geometryPath(layout.markings.center),
     separators: geometryPath(layout.markings.separators),
+    oneWayArrows: geometryPath(layout.markings.oneWayArrows),
     median: geometryPath(median),
     canopies: trees.map(([x, y]) => `M${x-1.65} ${y}a1.65 1.65 0 1 0 3.3 0a1.65 1.65 0 1 0 -3.3 0Z`).join(''),
     trunks: trees.map(([x, y]) => `M${x-0.2} ${y}a0.2 0.2 0 1 0 0.4 0a0.2 0.2 0 1 0 -0.4 0Z`).join(''),
@@ -69,6 +70,7 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
       <path className="mg-centerline" d={paths.center} />
       <path className="mg-lane-divider mg-lane-divider-edge" d={paths.separators} />
       <path className="mg-lane-divider" d={paths.separators} />
+      <path className="mg-oneway-arrow" d={paths.oneWayArrows} />
     </g>
     <Footprint className="mg-median" d={paths.median} />
     <path className="mg-tree-canopy" d={paths.canopies} />
@@ -402,9 +404,10 @@ export default function MapGeneratorExperiment({ seed, metricStreets }) {
             {metricStreets && <span>{city.settings.minorSpacing} m local street spacing</span>}
             <span>{city.blocks.length} blocks · {semantics?.buildings.length ?? city.buildings.length} footprints</span>
             {city.development && <span>{city.development.singleBuilding} single-building lots · {city.development.vacant} intentional vacancies</span>}
-            {(overlays.roads || metricStreets) && ['main', 'major', 'minor'].map(kind =>
+            {(overlays.roads || metricStreets) && (metricStreets ? ['main', 'major', 'minor', 'oneway'] : ['main', 'major', 'minor']).map(kind =>
               <span className="mg-road-legend" key={kind}><i className={'mg-key mg-key-' + kind} />
-                {kind[0].toUpperCase() + kind.slice(1)}{metricStreets && ` · ${lanesPerDirection[kind]}+${lanesPerDirection[kind]} lanes · ${metricRoadWidths[kind]} m`}</span>)}
+                {kind === 'oneway' ? 'One-way · 1 lane · ' + metricRoadWidths[kind] + ' m' :
+                  kind[0].toUpperCase() + kind.slice(1) + (metricStreets ? ` · ${lanesPerDirection[kind]}+${lanesPerDirection[kind]} lanes · ${metricRoadWidths[kind]} m` : '')}</span>)}
             {city.settings.water && (!city.water.sea.length || !city.water.river.length) && <span>Upstream water trace incomplete</span>}
           </>}
           <span><a href="https://github.com/ProbableTrain/MapGenerator">MapGenerator by ProbableTrain and contributors</a></span>

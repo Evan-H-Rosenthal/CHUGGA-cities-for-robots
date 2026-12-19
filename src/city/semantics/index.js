@@ -1,4 +1,4 @@
-import { isAvenue, laneWidth, medianWidth, lanesPerDirection, metricRoadWidths, originalRoadWidths, sidewalkWidth } from '../mapgenerator-profiles.js';
+import { isAvenue, laneWidth, medianWidth, lanesPerDirection, metricRoadWidths, oneWayWidth, originalRoadWidths, sidewalkWidth } from '../mapgenerator-profiles.js';
 import { avenueMedians, metricRoadDisplay, reserveStreetCorridors } from './metric-roads.js';
 
 import {
@@ -15,6 +15,7 @@ import {
 import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
 import { placeStreetFurniture, writeFurniture } from './furniture.js';
 import { planIntersectionTraffic } from './intersection-traffic.js';
+import { neighborhoodOneWays } from './one-way.js';
 import { planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
@@ -126,9 +127,10 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
   // Clip the interiors of individual parks so roads along shared park edges remain streets.
   const parkInteriors = metricStreets ? originalParks.flatMap(({ shape }) => polygons(shape.buffer(-0.35))) : [];
   const findParkInterior = spatialIndex(parkInteriors);
-  const streetLines = metricStreets ? Object.fromEntries(Object.entries(roadLines).map(([kind, routes]) => [
+  const clippedStreets = metricStreets ? Object.fromEntries(Object.entries(roadLines).map(([kind, routes]) => [
     kind, routes.flatMap(route => lines(subtract(route, union(findParkInterior(route))))),
   ])) : roadLines;
+  const streetLines = metricStreets ? neighborhoodOneWays(clippedStreets, bounds, water, city.seed) : roadLines;
   const parkTraces = metricStreets ? [
     ...roadLines.minor,
     ...Object.entries(roadLines).filter(([kind]) => kind !== 'minor').flatMap(([, routes]) =>
@@ -257,9 +259,11 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
     coastalSidewalk: metricStreets ? masked(sidewalks, union([drivewayCrossing, greenMask]), 0) : sidewalks,
     parkSidewalk,
     plaza: masked(plaza, drivewayCrossing, 0), greenspace, parkingLot: parkingLots, drivewayCrossing, median,
-    road: masked(road, union([crossing, median])), crossing, parkPath: paths, parkGrass,
+    road: metricStreets ? masked(masked(road, crossing, 0), median) : masked(road, union([crossing, median])),
+    crossing, parkPath: paths, parkGrass,
     parkFence,
-    fencedLot: fenced, waterfront, shoreline, building: remainingBuildings, water,
+    fencedLot: fenced, waterfront: metricStreets ? masked(waterfront, road, 0) : waterfront,
+    shoreline, building: remainingBuildings, water,
   };
   const { items: furniture, trafficSignals } = placeStreetFurniture({
     seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
@@ -299,7 +303,7 @@ export function derivePedestrianGeometry(city, { metricStreets = false } = {}) {
         hasPaths: intersection(shape, paths).getArea() > areaTolerance })),
       roadWidths, parkPathWidth,
       ...(metricStreets && {
-        streetProfile: { laneWidth, lanesPerDirection, sidewalkWidth, medianWidth },
+        streetProfile: { laneWidth, lanesPerDirection, sidewalkWidth, medianWidth, oneWayWidth },
         roadJunctionCount: roadJunctions.length,
         metricRoads: metricRoadDisplay(streetLines, Object.fromEntries(roadShapes.map(([kind, shapes]) => [kind, union(shapes)])),
           pavement, roadJunctions, crossings, widthAt, bounds, water),

@@ -74,7 +74,7 @@ export function parkNetwork(minor, reserve, pedestrian, bounds, width = parkPath
   return { centerlines, entrances, paths };
 }
 
-function intersectionLegs(roads, paved, joinTolerance) {
+export function intersectionLegs(roads, paved, joinTolerance) {
   const segments = [];
   let route = 0;
   for (const [kind, points] of Object.entries(roads).flatMap(([kind, routes]) => routes.map(points => [kind, points]))) {
@@ -234,7 +234,13 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthA
     placed.get(cell).push(crossing);
   }
   let candidateLegs = 0;
-  for (const { at, directions, approaches, axes } of junctions) {
+  const avenueIntersection = ({ axes, approaches }) => isAvenue && approaches.length >= 3 &&
+    axes.filter(axis => isAvenue(axis.kind)).some(axis => axes.some(other => isAvenue(other.kind) &&
+      Math.abs(axis.direction[0] * other.direction[1] - axis.direction[1] * other.direction[0]) >= 0.4));
+  const ordered = isAvenue ? [...junctions].sort((a, b) => Number(avenueIntersection(b)) - Number(avenueIntersection(a))) : junctions;
+  for (const junction of ordered) {
+    const { at, directions, approaches, axes } = junction;
+    const allArms = avenueIntersection(junction);
     const mainAxes = axes.filter(axis => axis.kind === 'main');
     if (isAvenue && approaches.length === 4 && mainAxes.length === 2) {
       const bearings = approaches.map(([x, y]) => Math.atan2(y, x)).sort((a, b) => a - b);
@@ -266,7 +272,8 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthA
         return sine >= 0.4 && metricRoadWidths[axis.kind] ? [metricRoadWidths[axis.kind] / (2 * sine)] : [];
       }) : [];
       const start = Math.max(...(setbacks.length ? setbacks : [widthAt ? widthAt(at) / 2 : 0])) + 1.65;
-      const offsets = widthAt ? [start, start + 1.5, start + 3] : [4, 6, 8, 2.8, 0];
+      const offsets = widthAt ? (allArms ? [start, start + 0.75, start + 1.5, start + 2.25, start + 3, start + 4.5, start + 6] :
+        [start, start + 1.5, start + 3]) : [4, 6, 8, 2.8, 0];
       const acrossAvenue = isAvenue && axes.some(axis => isAvenue(axis.kind) &&
         Math.abs(axis.direction[0] * direction[0] + axis.direction[1] * direction[1]) > 0.985);
       let avenueCrossing = false;
@@ -279,9 +286,12 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthA
           const crossing = linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds, widthAt ? 21 : maxSpan);
           if (!crossing || crossesBlockedGround?.(crossing.strip) ||
               (offset === 0 && crossing.ends.every(end => end.kind === 'pedestrian'))) continue;
-          if (conflicts(crossing)) break;
+          if (conflicts(crossing)) {
+            if (allArms) continue;
+            break;
+          }
           registerCrossing(crossing, at, acrossAvenue ? 'avenue' : undefined);
-          avenueCrossing = acrossAvenue;
+          avenueCrossing = acrossAvenue && !allArms;
           break;
         }
       }
