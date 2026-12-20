@@ -183,7 +183,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
     {semantics && showingDiagnostics && (!checkpoint || semantics.connectivity) && <PedestrianOverlays semantics={semantics} overlays={overlays} />}
     {checkpoint && !semantics?.connectivity && (semantics?.buildings || previewBuildings) &&
       <BuildingOverlays buildings={semantics?.buildings ?? previewBuildings} overlays={overlays} />}
-    {semantics?.plazaDesigns && (overlays.plazaArchetypes || overlays.plazaZones || overlays.plazaCirculation || overlays.plazaAxes || overlays.plazaModules || overlays.plazaComposition) &&
+    {semantics?.plazaDesigns && (overlays.plazaArchetypes || overlays.plazaZones || overlays.plazaCirculation || overlays.plazaAxes || overlays.plazaModules || overlays.plazaComposition || overlays.civicSectors) &&
       <PlazaDesignOverlay semantics={semantics} overlays={overlays} />}
     {semantics && <StreetFurniture items={checkpoint?.furnitureProgress ?? semantics.streetFurniture} highlight={furnitureHighlight} />}
     {overlays.traffic && semantics?.intersectionTraffic &&

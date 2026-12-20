@@ -186,7 +186,7 @@ Useful directions to discuss include:
 
 ## Composed plaza planner
 
-Select **ProbableTrain MapGenerator · Designed Plazas** for the new planner. The individual-placement checkpoint is also available in the dropdown. Both use the staged generation interface.
+Select **ProbableTrain MapGenerator Â· Designed Plazas** for the new planner. The individual-placement checkpoint is also available in the dropdown. Both use the staged generation interface.
 
 The new planner first joins adjacent boundary pieces into continuous street and facade frontages, derives architectural and entrance axes, and retains the existing functional zones and reserved circulation routes. A seeded palette determines the tree well shape and size, table shape, material and fixture colors for the entire plaza. Canopy diameter is the only randomized dimension within a formal tree row.
 
@@ -196,12 +196,12 @@ Each archetype evaluates up to four alternative module programs. Commercial terr
 
 At step five the optional overlays show continuous frontages, dominant and entrance axes, module boundaries, and each palette and composition score. The exported geometry retains individual module membership, all evaluated program scores, the selected palette and occupied-use geometry. These are available for inspecting and comparing arrangements.
 
-In the composed planner, bollards are proposed as a four-post vehicle barrier across the inward extension of an actual curb ramp near a plaza. Ordinary facade and street frontage framing uses planters. A barrier must preserve the pedestrian corridor and pass the existing clearance checks. Landmark opportunities now include broad plazas from 125 m², with fountains considered from 185 m² and a seeded low selection probability. Radial public plazas evaluate longer programs of coordinated tree rows, seating and amenities, with a public-space activation component in the composition score.
+In the composed planner, bollards are proposed as a four-post vehicle barrier across the inward extension of an actual curb ramp near a plaza. Ordinary facade and street frontage framing uses planters. A barrier must preserve the pedestrian corridor and pass the existing clearance checks. Landmark opportunities now include broad plazas from 125 mÂ², with fountains considered from 185 mÂ² and a seeded low selection probability. Radial public plazas evaluate longer programs of coordinated tree rows, seating and amenities, with a public-space activation component in the composition score.
 
 
-## Proposed circular civic plaza composition
+## Circular civic plaza composition design
 
-This is a design proposal for future implementation. The existing plaza furniture stage continues to use the composed planner.
+This is the design proposal that guided the dedicated circular grammar in **Upstream Civic Centers**. The general composed planner continues to serve ordinary plazas and the previous checkpoint.
 
 1. Compute the usable annular polygon from the real park fence, pedestrian surfaces, curb limits, entrance locations and fixed obstacles. Reserve a continuous 2.5-3.5 m promenade, with wider clear paths where crossing arrivals or park gates require them.
 2. Establish a primary tree circle at a radius that fits all wells and the promenade. Choose an integer tree count so arc-length spacing is approximately 5-7 m, with a seeded starting angle aligned to a major approach. Omit stations that conflict with access corridors, keeping every other station on the same angular grid. A second tree circle is optional for a sufficiently wide annulus, with the same angular rhythm.
@@ -211,3 +211,37 @@ This is a design proposal for future implementation. The existing plaza furnitur
 6. Generate a bounded set of whole-ring alternatives by varying tree count, phase, seating cadence and kiosk spacing. Reuse the existing atomically validated modules. Score the continuity of the promenade, circumferential regularity, functional completeness, available open area and preservation of existing robot-clear connections. Prefer complete, balanced arrangements. Resize or omit a conflicting sector as a group while maintaining the global rhythm.
 
 Initial exploration should aim for a visibly active civic space, with a 10-20% physical footprint target only where the actual annulus and occupied-use envelopes support this. The robot clearance requirement and entrance access remain hard constraints. The result should include a deterministic palette, tree station list, sector boundaries, module membership, access corridors and composition scores for inspection and eventual manual editing.
+
+
+## Circular civic plaza implementation and baseline audit
+
+The prior planner was measured on six actual annuli from the Upstream Civic Centers generator before changing its program or circulation strategy. The audit counted first rejection reasons when testing complete modules and cumulative composition candidates.
+
+| Seed / size | Radial plaza area (m2) | Fixtures | Physical coverage | Occupied-use coverage |
+|---|---:|---:|---:|---:|
+| 7 / 350 x 350 | 949 | 10 | 2.11% | 2.24% |
+| 7 / 350 x 350 | 761 | 8 | 1.75% | 1.91% |
+| 7 / 350 x 350 | 767 | 3 | 0.51% | 0.67% |
+| 100 / 500 x 500 | 1449 | 22 | 2.45% | 2.74% |
+| 100 / 500 x 500 | 1360 | 19 | 2.14% | 2.27% |
+| 42 / 1000 x 750 | 2931 | 36 | 1.83% | 2.12% |
+
+Across the six sites the baseline tested 358 module proposals and retained 89 valid proposals for its libraries. The predominant rejection reasons were 325 cumulative module conflicts and 218 conflicts with reserved circulation or open space. It recorded 25 conflicts with entrances, crossings or existing obstacles, 22 centers outside the plaza, and four envelopes outside usable space. No coverage budget or clearance-component rejection occurred. The selected programs contained five to eight module positions. The 15% physical and 22% occupied-use caps therefore remain in force.
+
+The dedicated grammar protects the existing park-side and street-side sidewalks and extends their reserved bands into the measurable plaza polygon. Gates establish radial spines. Crossing landings connect to the nearest spine along the protected outer promenade, with additional spines for long walking gaps. Sharing these accesses avoids reserving a separate full-width stripe for every crosswalk. Tree stations retain the original angular grid even when an entrance or existing obstacle requires a gap. A sector is assembled using complete tree row segments and repeated activity modules. Wider sectors offer kiosk and dining variants with their occupied queue and chair envelopes. The gathering area occupies a contiguous sector outside the tree band. Three complete alternatives are evaluated with fixed palette, phase and circumference-based station spacing. Each accepted module passes the shared metric footprint, obstacle and clearance checks against the preceding modules. Broad annuli can include a second landscape band. The selected design stores both planned and installed station positions, radial corridors, sector use, alternative scores, budgets, coverage, and rejection counts. The stage-five circular plaza sector overlay and composition checks expose these results.
+
+
+### Evaluation of the dedicated grammar
+
+| Seed / plaza area (m2) | Baseline fixtures | Civic fixtures | Trees / stations | Kiosks | Physical / occupied-use coverage |
+|---|---:|---:|---:|---:|---:|
+| 7 / 949 | 10 | 24 | 12 / 14 | 1 | 4.51% / 5.58% |
+| 7 / 761 | 8 | 17 | 6 / 9 | 1 | 4.02% / 5.53% |
+| 7 / 767 | 3 | 18 | 8 / 11 | 1 | 3.69% / 4.57% |
+| 100 / 1449 | 22 | 38 | 18 / 21 | 2 | 5.28% / 6.60% |
+| 100 / 1360 | 19 | 36 | 20 / 22 | 2 | 5.40% / 6.51% |
+| 42 / 2931 | 36 | 92 | 48 / 50 | 4 | 5.94% / 7.25% |
+
+The six selected compositions left the physical and occupied-use budgets comfortably unexhausted. The largest plaza also included 14 table sets. All six furniture passes reported zero invalid polygons and overlapping semantic surfaces. The full robot clearance calculation confirmed all five civic plazas from seeds 7 and 100 remained accessible. The wide annulus regression fixture also exercises two landscape bands, kiosk queue occupancy, the formal tree grid, continuous reserved access, and deterministic replay.
+
+At Step 5, enable **Circular plaza sectors and tree grid** to inspect functional sectors and angular stations. Green dots denote installed tree stations. Dashed brown dots show omitted stations. The **Circular civic plaza composition checks** panel reports the selected coverage, radial links, fixture counts and rejection reasons. Each candidate's scores and audit are exported in its civic design record.

@@ -511,3 +511,15 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-civic-invalidJunctions { fill: #c72c35; }
 .mapgenerator .mg-civic-dangling, .mapgenerator .mg-civic-fragments, .mapgenerator .mg-civic-tightApproaches { fill: #e68b27; }
 .mapgenerator .mg-civic-disconnectedRoads { fill: #8c55bc; }
+
+.mapgenerator .mg-civic-sector { fill: var(--civic-sector); fill-opacity: 0.22; stroke: var(--civic-sector); stroke-width: 0.25; }
+.mg-civic-sector-kiosk { --civic-sector: #aa562f; }
+.mg-civic-sector-dining { --civic-sector: #cc982d; }
+.mg-civic-sector-seating { --civic-sector: #437bb3; }
+.mg-civic-sector-amenity { --civic-sector: #7b57a1; }
+.mg-civic-sector-gathering { --civic-sector: #188f9b; }
+.mg-civic-sector-landscape { --civic-sector: #4d8b52; }
+.mg-civic-sector-open { --civic-sector: #b0a8a1; }
+.mapgenerator .mg-civic-sector-label { font-size: 1.45px; fill: #233a39; stroke: #fcf9ee; stroke-width: 0.3; paint-order: stroke; }
+.mapgenerator .mg-civic-tree-installed { fill: #246c31; stroke: #fff; stroke-width: 0.15; }
+.mapgenerator .mg-civic-tree-omitted { fill: none; stroke: #985845; stroke-width: 0.2; stroke-dasharray: 0.3 0.18; }

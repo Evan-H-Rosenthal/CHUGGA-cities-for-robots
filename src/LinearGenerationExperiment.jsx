@@ -239,6 +239,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
             {overlayControl(['plazaAxes', 'Plaza architectural axes'], completed >= 5)}
             {overlayControl(['plazaModules', 'Furniture modules'], completed >= 5)}
             {overlayControl(['plazaComposition', 'Plaza palettes and composition scores'], completed >= 5)}
+            {upstreamCivic && overlayControl(['civicSectors', 'Circular plaza sectors and tree grid'], completed >= 5)}
           </>}
         </>}
       </fieldset>
@@ -293,6 +294,20 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       </div>}
       {semantics && completed >= 5 && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats} highlight={highlight} onHighlight={setHighlight} />}
       {designedPlazas && semantics?.plazaDesigns && <PlazaDesignLegend overlays={overlays} />}
+      {upstreamCivic && semantics?.plazaFurnitureStats?.some(plaza => plaza.civic) && <details className="mg-geometry-checks">
+        <summary>Circular civic plaza composition checks</summary>
+        {overlays.civicSectors && <div className="agent-metrics"><span>Green dots: installed tree stations</span><span>Dashed brown dots: omitted stations</span></div>}
+        {semantics.plazaFurnitureStats.filter(plaza => plaza.civic).map(plaza => <div key={plaza.plazaId} className="agent-metrics">
+          <strong>Plaza {plaza.plazaId}</strong>
+          <span>{plaza.treeCount}/{plaza.gridStations} tree stations</span>
+          <span>{plaza.itemCount} fixtures</span>
+          <span>{plaza.radialAccessCount} radial corridors for {plaza.gateCount} gates and {plaza.landingCount} crossing landings</span>
+          <span>{(plaza.coverage * 100).toFixed(1)}% footprint, {(plaza.operatingCoverage * 100).toFixed(1)}% occupied-use coverage</span>
+          <span>{plaza.audit.proposalsTested} placement checks</span>
+          {Object.entries(plaza.audit.rejections).sort((a, b) => b[1] - a[1]).map(([reason, count]) =>
+            <span key={reason}>{count} {reason.replaceAll('-', ' ')}</span>)}
+        </div>)}
+      </details>}
       {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
       <div className="agent-metrics">

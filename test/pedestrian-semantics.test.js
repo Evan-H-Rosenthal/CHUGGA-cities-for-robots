@@ -1345,3 +1345,54 @@ test('upstream civic mode preserves non-radial native road and building generati
   assert.deepEqual(upstream.buildings, baseline.buildings);
   assert.deepEqual(upstream.parks, baseline.parks);
 });
+
+
+test('circular civic grammar preserves access corridors and composes formal grids, kiosks and activity sectors', () => {
+  const center = [70, 70], roadwayRadius = 58, parkRadius = 36;
+  const disk = radius => point(center).buffer(radius, 40);
+  const shape = subtract(disk(roadwayRadius - 3.05 - 2.25), disk(parkRadius));
+  const streetSidewalk = subtract(disk(roadwayRadius - 3.05), disk(roadwayRadius - 3.05 - 2.25));
+  const pedestrian = subtract(disk(roadwayRadius - 3.05), disk(parkRadius - 2.15));
+  const at = (radius, angle) => [center[0] + radius * Math.cos(angle), center[1] + radius * Math.sin(angle)];
+  const angles = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+  const entrances = angles.map(angle => ({ sidewalkProbe: at(parkRadius, angle),
+    transition: line([at(parkRadius - 2.15, angle), at(parkRadius + 0.5, angle)]).buffer(1) }));
+  const crossings = angles.flatMap(angle => [-0.09, 0.09].map(shift => ({
+    ends: [{ probe: at(roadwayRadius - 3.4, angle + shift), curb: at(roadwayRadius - 3.05, angle + shift) }],
+    strip: line([at(roadwayRadius - 3.55, angle + shift), at(roadwayRadius + 3.05, angle + shift)]).buffer(1.1),
+  })));
+  const plaza = { id: 1, use: 'plaza', publicReserve: true, shape, streetSidewalk,
+    civicCenter: { center, parkRadius, roadwayRadius, approaches: angles.map(angle => at(roadwayRadius, angle)) } };
+  const input = { seed: 'wide organized civic plaza', plazas: [plaza], plazaSurface: shape, pedestrian,
+    buildings: [], curbs: [], streetFurniture: [], crossings, entrances };
+  const { items, designs: [design], stats: [stats] } = placeComposedPlazaFurniture(input);
+  assert(stats.civic);
+  assert.equal(design.civic.gateCount, 4);
+  assert.equal(design.civic.landingCount, 8);
+  assert.equal(design.civic.accessAxes.length, 4);
+  assert.equal(design.civic.alternatives.length, 3);
+  assert(design.civic.alternatives.some(candidate => candidate.gridBands === 2));
+  assert(design.civic.sectors.some(sector => sector.use === 'gathering'));
+  assert(items.some(item => item.kind === 'kiosk' && item.queueGeometry));
+  assert(items.some(item => item.kind === 'tableSet'));
+  assert(stats.treeCount >= 20);
+  assert(stats.coverage <= 0.15 && stats.operatingCoverage <= 0.22);
+  assert(stats.audit.proposalsTested > 0);
+  const clearance = reader.read(design.zones.circulation);
+  const occupied = union(items.map(item => item.occupiedShape));
+  assert(intersection(clearance, occupied).getArea() < 1e-5);
+  assert(intersection(reader.read(design.zones.openSpace), occupied).getArea() < 1e-5);
+  assert(items.every(item => shape.covers(item.occupiedShape)));
+  const treeStations = design.civic.grids.flatMap(grid => grid.stations.filter(station => station.installed));
+  assert.equal(treeStations.length, stats.treeCount);
+  for (const grid of design.civic.grids) {
+    assert(grid.spacing >= 5 && grid.spacing <= 7);
+    assert(grid.stations.every(station =>
+      Math.abs(Math.hypot(station.at[0] - center[0], station.at[1] - center[1]) - grid.radius) < 1e-5));
+  }
+  assert(items.filter(item => item.kind === 'kiosk').every(item => item.occupiedShape.covers(reader.read(item.queueGeometry))));
+  assert.equal(polygons(subtract(pedestrian, occupied).buffer(-0.75)).length, polygons(pedestrian.buffer(-0.75)).length);
+  const repeated = placeComposedPlazaFurniture(input);
+  assert.deepEqual(writeFurniture(items), writeFurniture(repeated.items));
+  assert.deepEqual(design.civic, repeated.designs[0].civic);
+});

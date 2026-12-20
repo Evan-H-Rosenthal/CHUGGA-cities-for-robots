@@ -150,8 +150,18 @@ export function PlazaDesignOverlay({ semantics, overlays }) {
       .map(item => geometryPath(item.occupiedGeometry)).join('');
     return result;
   }, [plazaDesigns, streetFurniture]);
-  if (!overlays.plazaArchetypes && !overlays.plazaZones && !overlays.plazaCirculation && !overlays.plazaAxes && !overlays.plazaModules && !overlays.plazaComposition) return null;
+  if (!overlays.plazaArchetypes && !overlays.plazaZones && !overlays.plazaCirculation && !overlays.plazaAxes && !overlays.plazaModules && !overlays.plazaComposition && !overlays.civicSectors) return null;
   return <g className="mg-plaza-design-overlay" pointerEvents="none">
+    {overlays.civicSectors && plazaDesigns.filter(design => design.civic).map(design => <g key={design.plazaId}>
+      {design.civic.sectors.map(sector => <g key={sector.id}>
+        <Footprint className={'mg-civic-sector mg-civic-sector-' + sector.use} d={geometryPath(sector.geometry)} />
+        {sector.area > 12 && <text className="mg-civic-sector-label" x={sector.labelAt[0]} y={sector.labelAt[1]} textAnchor="middle">{sector.use}</text>}
+      </g>)}
+      {design.civic.grids.flatMap(grid => grid.stations.map(station =>
+        <circle key={grid.name + station.index} cx={station.at[0]} cy={station.at[1]} r="0.45"
+          className={station.installed ? 'mg-civic-tree-installed' : 'mg-civic-tree-omitted'} />))}
+      <Footprint className="mg-design-zone mg-design-circulation" d={geometryPath(design.civic.radialCorridors)} />
+    </g>)}
     {overlays.plazaZones && ['facade', 'streetTransition', 'activity', 'focal', 'openSpace'].map(kind =>
       <Footprint key={kind} className={'mg-design-zone mg-design-' + kind} d={zones[kind] ?? ''} />)}
     {overlays.plazaCirculation && <>

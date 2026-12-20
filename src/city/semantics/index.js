@@ -324,8 +324,13 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const civicCandidates = radialRecords.flatMap(record => {
       const ground = cleanArea(intersection(record.shape, masked(radialPublic, union([parkSidewalk, parkFence]), 0)));
       const streetSidewalk = cleanArea(intersection(ground, intersection(pavement, record.shape.buffer(5)).buffer(sidewalkWidth)));
-      return polygons(masked(ground, streetSidewalk, 0)).filter(shape => shape.getArea() >= 32)
-        .map(shape => ({ shape, streetSidewalk, blockIndex: null, publicReserve: true, source: 'radial-center' }));
+      const parts = polygons(masked(ground, streetSidewalk, 0)).filter(shape => shape.getArea() >= 32);
+      // One civic composition and palette for the whole radial district, even
+      // if existing obstacles split its usable annulus into multiple pieces.
+      const sites = record.upstream && parts.length ? [cleanArea(union(parts))] : parts;
+      return sites.map(shape => ({ shape, streetSidewalk, blockIndex: null, publicReserve: true, source: 'radial-center',
+          ...(record.upstream && { civicCenter: { center: [record.center.x, record.center.y], parkRadius: record.parkRadius,
+            roadwayRadius: record.radius, approaches: record.approaches.map(at => [at.x, at.y]) } }) }));
     });
     const candidates = [...(curbs.length ? findPlazaCandidates(blockRecords, buildings, streetGround, curbs) : []), ...civicCandidates]
       .map((candidate, index) => ({ ...candidate, id: index + 1 }));
@@ -485,6 +490,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           const furnish = composedPlazas ? placeComposedPlazaFurniture : designedPlazas ? placeDesignedPlazaFurniture : placePlazaFurniture;
           plazaFurniture = furnish({
             seed: city.seed, plazas: plazaCandidates, plazaSurface: surfaces.plaza, pedestrian,
+            auditCircular: radialRecords.some(record => record.upstream),
             buildings: buildingPlans, curbs, streetFurniture, crossings,
             entrances: [...entrancesOnLand, ...parking.map(site => ({ transition: site.crossing }))], bridges,
             progress: report ? items => report({ message: 'Furnishing plazas', furniture: writeFurniture(items) }) : undefined,

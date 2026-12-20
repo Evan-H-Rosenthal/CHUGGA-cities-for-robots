@@ -1,5 +1,5 @@
 import { seededRandom } from '../../streets/geometry.js';
-import { angularBuffer, cleanArea, intersection, line, point, polygons, spatialIndex, subtract, union, write, xy } from './geometry.js';
+import { angularBuffer, cleanArea, empty, intersection, line, point, polygons, spatialIndex, subtract, union, write, xy } from './geometry.js';
 import { furnitureRectangle } from './furniture.js';
 import { occupiedFootprint } from './designed-plaza-furniture.js';
 import { plazaFurnitureFootprint, retainRoutes } from './plaza-furniture.js';
@@ -7,6 +7,7 @@ import { analyzePlaza, describePlazaDesign } from './plaza-design.js';
 import { architecturalFrontages, architecturalAxes } from './plaza-architecture.js';
 import { compositionPrograms, moduleProposals, programSuitability, selectPalette } from './plaza-modules.js';
 import { robotDefaults } from './robot.js';
+import { planCircularCivicPlaza } from './civic-plaza-furniture.js';
 
 const robotRadius = Math.hypot(robotDefaults.width, robotDefaults.length) / 2 + robotDefaults.margin;
 const offset = (at, vector, distance) => at.map((value, axis) => value + vector[axis] * distance);
@@ -20,33 +21,43 @@ const clamp = value => Math.max(0, Math.min(1, value));
 function occupiedItem(spec, palette, profile, random) {
   const { kind, site } = spec;
   const item = plazaFurnitureFootprint(kind, { ...site, at: site.center, role: 'activity' }, profile, random, palette);
-  const occupiedShape = cleanArea(occupiedFootprint(item, site));
+  const queue = kind === 'kiosk' && spec.queueDepth
+    ? furnitureRectangle(offset(site.center, site.inward, item.width / 2 + spec.queueDepth / 2 + 0.04),
+      site.tangent, site.inward, 1.5, spec.queueDepth) : null;
+  const occupiedShape = cleanArea(union([occupiedFootprint(item, site), ...(queue ? [queue] : [])]));
   // The parked bikes project beyond the rack. Leave a full access strip beyond them.
   const access = kind === 'bikeRack'
     ? furnitureRectangle(offset(site.center, site.inward, 1.565), site.tangent, site.inward, item.length, 1.2)
     : item.service;
   const reservation = cleanArea(union([item.reservation, occupiedShape.buffer(0.12), ...(access ? [access] : [])]));
   const { service, ...record } = item;
-  return { ...record, occupiedShape, reservation, placement: site.role, ...(access && { accessArea: write(access) }) };
+  return { ...record, occupiedShape, reservation, placement: site.role, ...(access && { accessArea: write(access) }),
+    ...(queue && { queueGeometry: write(queue) }) };
+}
+
+function reject(context, reason) {
+  if (context.audit) context.audit.rejections[reason] = (context.audit.rejections[reason] ?? 0) + 1;
+  return null;
 }
 
 function completeModule(proposal, context, seed) {
+  if (context.audit) context.audit.proposalsTested++;
   const { shape, walk, protectedSpace, circulation, findProtected, adjacentStreet, earlier, palette, profile, clearance } = context;
   const items = [];
   for (const [i, spec] of proposal.sites.entries()) {
-    if (!shape.covers(point(spec.site.center))) return null;
+    if (!shape.covers(point(spec.site.center))) return reject(context, 'center-outside-plaza');
     const random = seededRandom(seed + ':fixture:' + i);
     const item = occupiedItem(spec, palette, profile, random);
-    if (!shape.covers(item.reservation) || !walk.covers(item.reservation)) return null;
+    if (!shape.covers(item.reservation) || !walk.covers(item.reservation)) return reject(context, 'envelope-outside-walkable-plaza');
     if (item.occupiedShape.intersects(protectedSpace) ||
-      (item.kind !== 'bollard' && item.reservation.intersects(circulation))) return null;
-    if (findProtected(item.reservation).some(obstacle => obstacle.intersects(item.reservation))) return null;
-    if ([...items, ...earlier].some(other => other.reservation.intersects(item.reservation))) return null;
+      (item.kind !== 'bollard' && item.reservation.intersects(circulation))) return reject(context, 'reserved-circulation-or-open-space');
+    if (findProtected(item.reservation).some(obstacle => obstacle.intersects(item.reservation))) return reject(context, 'entrance-crossing-or-existing-obstacle');
+    if ([...items, ...earlier].some(other => other.reservation.intersects(item.reservation))) return reject(context, 'fixture-envelope-conflict');
     if (item.kind === 'trashBin' && [...adjacentStreet, ...earlier, ...items].some(other =>
-      other.kind === 'trashBin' && distance(item.center, other.center) < 13)) return null;
+      other.kind === 'trashBin' && distance(item.center, other.center) < 13)) return reject(context, 'bin-spacing');
     items.push(item);
   }
-  if (items.length < 2) return null;
+  if (items.length < (proposal.allowSingle ? 1 : 2)) return reject(context, 'incomplete-module');
   const occupied = cleanArea(union(items.map(item => item.occupiedShape)));
   const reservation = cleanArea(union(items.map(item => item.reservation)));
   // A module boundary reserves the arrangement's internal spacing as a unit.
@@ -54,12 +65,14 @@ function completeModule(proposal, context, seed) {
   const treeCenters = items.filter(item => item.kind === 'tree').map(item => item.center);
   const boundary = proposal.curved && treeCenters.length >= 2 ?
     cleanArea(union([reservation, line(treeCenters).buffer(0.42)])) : reservation.convexHull();
-  if (!shape.covers(boundary)) return null;
+  if (!shape.covers(boundary)) return reject(context, 'module-boundary-outside-plaza');
   const physicalArea = items.reduce((sum, item) => sum + item.shape.getArea(), 0);
-  if (physicalArea > shape.getArea() * 0.15 || occupied.getArea() > shape.getArea() * 0.22) return null;
-  if (!retainRoutes(clearance, occupied)) return null;
+  if (physicalArea > shape.getArea() * 0.15 || occupied.getArea() > shape.getArea() * 0.22) return reject(context, 'module-coverage-budget');
+  const nextClearance = context.deferClearance ? clearance : retainRoutes(clearance, occupied);
+  if (!nextClearance) return reject(context, 'robot-or-pedestrian-clearance');
+  if (context.audit) context.audit.proposalsAccepted++;
   return { type: proposal.type, variant: proposal.variant, items, occupied, reservation, boundary, physicalArea,
-    operatingArea: occupied.getArea(), axis: proposal.axis, alignment: proposal.alignment,
+    ...(context.civicComposition && { nextClearance }), operatingArea: occupied.getArea(), axis: proposal.axis, alignment: proposal.alignment,
     suitability: clamp(proposal.suitability), rank: proposal.rank };
 }
 
@@ -140,12 +153,12 @@ function assemble(program, context, library, preference) {
     const shift = preference % Math.max(1, ranked.length);
     const ordered = preference ? [...ranked.slice(shift), ...ranked.slice(0, shift)] : ranked;
     for (const module of ordered) {
-      if (physicalArea + module.physicalArea > area * 0.15 || operatingArea + module.operatingArea > area * 0.22) continue;
-      if (modules.some(other => other.boundary.intersects(module.boundary) || other.reservation.intersects(module.reservation))) continue;
+      if (physicalArea + module.physicalArea > area * 0.15 || operatingArea + module.operatingArea > area * 0.22) { reject(context, 'composition-coverage-budget'); continue; }
+      if (modules.some(other => other.boundary.intersects(module.boundary) || other.reservation.intersects(module.reservation))) { reject(context, 'module-conflict'); continue; }
       if (module.items.some(item => item.kind === 'trashBin' && modules.some(other => other.items.some(member =>
-        member.kind === 'trashBin' && distance(item.center, member.center) < 13)))) continue;
+        member.kind === 'trashBin' && distance(item.center, member.center) < 13)))) { reject(context, 'composition-bin-spacing'); continue; }
       const next = retainRoutes(clearance, module.occupied);
-      if (!next) continue;
+      if (!next) { reject(context, 'composition-clearance'); continue; }
       // Commit all members and clearance changes together.
       modules.push(module);
       clearance = next;
@@ -158,7 +171,7 @@ function assemble(program, context, library, preference) {
 }
 
 export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedestrian, buildings, curbs, streetFurniture,
-  crossings = [], entrances = [], bridges = [], progress }) {
+  crossings = [], entrances = [], bridges = [], progress, auditCircular = false }) {
   const findBuilding = spatialIndex(buildings, building => building.shape);
   const findCurb = spatialIndex(curbs);
   const findPlaza = spatialIndex(polygons(plazaSurface));
@@ -186,8 +199,11 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     const walk = cleanArea(subtract(intersection(neighborhood, union(findWalk(neighborhood))), existing));
     const adjacentBuildings = findBuilding(neighborhood, 4);
     const architecture = architecturalFrontages(shape, plaza, findBuilding, findCurb);
-    const design = analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, buildings: adjacentBuildings,
-      entrances, crossings: findCrossings(neighborhood, 4), random, architecture });
+    const civicMode = !!plaza.civicCenter;
+    const nearbyCrossings = findCrossings(neighborhood, 4);
+    let design = civicMode ? { archetype: 'public-square', context: { depth: 0 } } :
+      analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, buildings: adjacentBuildings,
+        entrances, crossings: nearbyCrossings, random, architecture });
     const compact = ['residential-courtyard', 'pocket-plaza', 'pedestrian-thoroughfare'].includes(design.archetype);
     const palette = selectPalette(design.archetype, random);
     const profile = compact ? 'neighborhood' : design.archetype === 'public-square' ? 'public' : 'mixed';
@@ -199,44 +215,57 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       kiosk: area >= 180 && ['public-square', 'commercial-terrace'].includes(design.archetype) && random() < 0.28,
       landmark: area >= 125 && design.context.depth >= 5 && design.archetype !== 'pedestrian-thoroughfare' && random() < 0.16
         ? (area >= 185 && random() < 0.5 ? 'fountain' : 'sculpture') : null };
-    const context = { shape, walk, protectedSpace: union([design.zones.circulation, design.zones.openSpace]),
-      circulation: design.zones.circulation, earlier, adjacentStreet, findProtected, palette, profile, clearance,
+    const context = { shape, walk, protectedSpace: civicMode ? empty : union([design.zones.circulation, design.zones.openSpace]),
+      circulation: civicMode ? empty : design.zones.circulation, earlier, adjacentStreet, findProtected, palette, profile, clearance,
       existingArea: intersection(shape, existing).getArea() };
-    const libraries = new Map();
-    const library = type => {
-      if (!libraries.has(type)) libraries.set(type, moduleLibrary(type, context, architecture, design, options, seed + ':' + plaza.id));
-      return libraries.get(type);
+    if (auditCircular && plaza.publicReserve && !civicMode) context.audit = {
+      rejections: {}, proposalsTested: 0, proposalsAccepted: 0,
+      reservedArea: context.protectedSpace.getArea(), physicalBudget: area * 0.15, operatingBudget: area * 0.22,
     };
-    const openGround = cleanArea(intersection(shape, walk));
-    const baseOpen = usableOpenSpace(openGround, []);
-    const alternatives = compositionPrograms(design, options).map((program, index) => {
-      const composition = assemble(program, context, library, index);
-      const score = scoreComposition(openGround, design, architecture, program, composition.modules,
-        composition.clearance, clearance, baseOpen);
-      if (options.circular && composition.modules.length) {
-        const activation = Math.min(1, composition.modules.reduce((sum, module) =>
-          sum + (module.type === 'tree-row' ? module.items.filter(item => item.kind === 'tree').length : 1), 0) / 15);
-        score.publicActivation = activation;
-        score.total = 0.88 * score.total + 12 * activation;
-      }
-      return { ...composition, index, score };
-    });
-    const landmarkCompositions = options.landmark ? alternatives.filter(candidate => candidate.modules.some(module => module.type === 'landmark-ensemble')) : [];
-    const eligible = landmarkCompositions.length ? landmarkCompositions : alternatives;
-    const selected = [...eligible].sort((a, b) => b.score.total - a.score.total || a.index - b.index)[0];
+    let alternatives, selected, civic;
+    if (civicMode) {
+      const result = planCircularCivicPlaza({ plaza, shape, walk, entrances, crossings: nearbyCrossings,
+        context, seed: seed + ':civic:' + plaza.id, validate: completeModule });
+      ({ design, alternatives, selected, civic } = result);
+    } else {
+      const libraries = new Map();
+      const library = type => {
+        if (!libraries.has(type)) libraries.set(type, moduleLibrary(type, context, architecture, design, options, seed + ':' + plaza.id));
+        return libraries.get(type);
+      };
+      const openGround = cleanArea(intersection(shape, walk));
+      const baseOpen = usableOpenSpace(openGround, []);
+      alternatives = compositionPrograms(design, options).map((program, index) => {
+        const composition = assemble(program, context, library, index);
+        const score = scoreComposition(openGround, design, architecture, program, composition.modules,
+          composition.clearance, clearance, baseOpen);
+        if (options.circular && composition.modules.length) {
+          const activation = Math.min(1, composition.modules.reduce((sum, module) =>
+            sum + (module.type === 'tree-row' ? module.items.filter(item => item.kind === 'tree').length : 1), 0) / 15);
+          score.publicActivation = activation;
+          score.total = 0.88 * score.total + 12 * activation;
+        }
+        return { ...composition, index, score };
+      });
+      const landmarkCompositions = options.landmark ? alternatives.filter(candidate => candidate.modules.some(module => module.type === 'landmark-ensemble')) : [];
+      const eligible = landmarkCompositions.length ? landmarkCompositions : alternatives;
+      selected = [...eligible].sort((a, b) => b.score.total - a.score.total || a.index - b.index)[0];
+    }
     const records = [];
     for (const [i, module] of selected.modules.entries()) {
       const moduleId = plaza.id + '-module-' + (i + 1);
       const itemIds = [];
       for (const item of module.items) {
         const placed = { ...item, id: streetFurniture.length + items.length + 1, context: 'plaza',
-          plazaId: plaza.id, archetype: design.archetype, group: moduleId, moduleId, moduleType: module.type };
+          plazaId: plaza.id, archetype: design.archetype, group: moduleId, moduleId, moduleType: module.type,
+          ...(civic && { sectorId: module.sectorId, band: module.band }) };
         items.push(placed);
         itemIds.push(placed.id);
       }
       records.push({ id: moduleId, type: module.type, variant: module.variant, axis: module.axis, itemIds,
         geometry: write(module.boundary), occupiedGeometry: write(module.occupied),
-        labelAt: xy(module.boundary.getInteriorPoint().getCoordinate()) });
+        labelAt: xy(module.boundary.getInteriorPoint().getCoordinate()),
+        ...(civic && { sectorId: module.sectorId, band: module.band }) });
       // Publish complete modules together, so the staged preview never shows a half installation.
       progress?.(items.slice(-module.items.length));
     }
@@ -244,12 +273,19 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       alternatives: alternatives.map(candidate => ({ index: candidate.index, program: candidate.program,
         moduleTypes: candidate.modules.map(module => module.type), score: candidate.score })) };
     designs.push({ ...describePlazaDesign(plaza, design), palette, axes: architecturalAxes(shape, architecture, design, adjacentBuildings, plaza),
-      modules: records, composition });
+      modules: records, composition, ...(civic && { civic }) });
     stats.push({ plazaId: plaza.id, profile: design.archetype, archetype: design.archetype, area,
       occupiedArea: selected.physicalArea, operatingArea: selected.operatingArea,
       coverage: selected.physicalArea / area, operatingCoverage: selected.operatingArea / area,
       itemCount: records.reduce((sum, module) => sum + module.itemIds.length, 0), moduleCount: records.length,
-      palette: palette.name, compositionScore: selected.score.total });
+      palette: palette.name, compositionScore: selected.score.total,
+      ...(context.audit && { audit: { ...context.audit, programLength: selected.program.length } }),
+      ...(civic && { civic: true, audit: civic.audit, treeCount: civic.grids.reduce((sum, grid) =>
+        sum + grid.stations.filter(station => station.installed).length, 0),
+        gridStations: civic.grids.reduce((sum, grid) => sum + grid.count, 0),
+        sectorUses: civic.sectors.map(sector => sector.use), reservedArea: civic.reservedArea,
+        physicalBudget: civic.physicalBudget, operatingBudget: civic.operatingBudget,
+        radialAccessCount: civic.accessAxes.length, gateCount: civic.gateCount, landingCount: civic.landingCount }) });
   }
   return { items, stats, designs };
 }
