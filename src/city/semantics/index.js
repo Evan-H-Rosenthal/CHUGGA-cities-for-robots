@@ -477,12 +477,14 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       function furnitureStage(report) {
         const surfaces = { ...groundSurfaces };
         report?.({ message: 'Placing street furniture' });
-        const { items: streetFurniture, trafficSignals } = placeStreetFurniture({
+        const { items: streetFurniture, trafficSignals, busRoutes } = placeStreetFurniture({
           seed: city.seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
           signalSidewalks: metricStreets ? masked(pedestrian, drivewayCrossing, 0) : undefined,
           signalCurbs: metricStreets ? roadEdges : undefined,
           junctions: roadJunctions, widthAt,
           parkingFrontage: expandedLayout?.parkingGround,
+          busNetwork: refinedUrban && expanded ? { profiles: expanded.profiles, bounds } : undefined,
+          busWalk: refinedUrban && expanded ? union([surfaces.pedestrian, surfaces.coastalSidewalk, surfaces.plaza, surfaces.parkSidewalk]) : undefined,
           crossings, buildings: buildingPlans, entrances: [...entrancesOnLand, ...parking.map(site => ({ transition: site.crossing }))], bridges,
           progress: report ? items => report({ message: 'Placing street furniture', furniture: writeFurniture(items) }) : undefined,
         });
@@ -528,6 +530,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           geometry: {
             ...groundGeometry(surfaces),
             streetFurniture: writeFurniture(furniture), trafficSignals,
+            ...(refinedUrban && expanded && { busRoutes }),
             ...(expanded && { plazaFurnitureStats: plazaFurniture.stats }),
             ...(designedPlazas && { plazaDesigns: plazaFurniture.designs ?? [] }),
             ...(metricStreets && {

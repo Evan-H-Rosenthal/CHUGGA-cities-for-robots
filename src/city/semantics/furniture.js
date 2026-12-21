@@ -1,5 +1,7 @@
 import { seededRandom } from '../../streets/geometry.js';
-import { angularBuffer, containsPoint, line, nearPoint, point, polygon, polygons, spatialIndex, write, xy } from './geometry.js';
+import { angularBuffer, containsPoint, line, nearPoint, point, polygon, polygons, spatialIndex, union, write, xy } from './geometry.js';
+
+import { busLoopCandidates, routePosition, writeBusRoute } from './bus-shelters.js';
 
 const passageWidth = 1.5;
 export const streetFurnitureStyles = {
@@ -26,7 +28,7 @@ export function furnitureRectangle(center, tangent, normal, length, width) {
   ]);
 }
 
-export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges, parkingFrontage, progress }) {
+export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges, parkingFrontage, busNetwork, busWalk, progress }) {
   const sidewalkParts = polygons(sidewalks);
   const findSidewalk = spatialIndex(sidewalkParts.map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape);
   const findSignalGround = signalSidewalks
@@ -66,7 +68,101 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     return neighbors;
   };
 
-  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false } = {}) {
+  function register(item) {
+    item.id = placed.length + 1;
+    placed.push(item);
+    if (progress && placed.length % 100 === 0) progress(placed.slice(-100));
+    const key = cell(item.center).join(',');
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(item);
+  }
+
+  // Install an entire stop as one unit, including its waiting area and a
+  // continuous sidewalk passage behind it. Parking lanes cannot serve it.
+  function planBusStops() {
+    if (!busNetwork) return [];
+    const findBusGround = spatialIndex(polygons(busWalk));
+    const candidates = busLoopCandidates(busNetwork.profiles, busNetwork.bounds, seed);
+    let selected;
+    for (const route of candidates) {
+      const count = Math.max(2, Math.round(route.length / 155));
+      const spacing = route.length / count;
+      const stops = [];
+      const shifts = [0, ...Array.from({ length: Math.floor(Math.min(60, spacing * 0.38) / 4) }, (_, i) => [4 * (i + 1), -4 * (i + 1)]).flat()];
+      for (let index = 0; index < count; index++) {
+        const target = (index + 0.5) * spacing;
+        for (const shift of shifts) {
+          const position = routePosition(route, target + shift);
+          if (!position) continue;
+          const { edge, station, alongEdge } = position;
+          const { profile, direction: sign } = edge;
+          if (Math.min(alongEdge, edge.length - alongEdge) < 10) continue;
+          if (profile.radialConfiguration === 'roundabout') continue;
+          const outer = sign > 0 ? profile.right : -profile.left;
+          const sections = profile.sections.filter(section => section.end >= station - 4 && section.start <= station + 4);
+          if (sections.some(section => {
+            const lane = sign > 0 ? section.lanes.at(-1) : section.lanes[0];
+            return lane.type !== 'travel' || lane.direction !== sign;
+          })) continue;
+          const { at, direction: axis } = profile.frame(station);
+          const tangent = axis.map(value => value * sign);
+          const normal = [-tangent[1], tangent[0]];
+          const curbAt = offset(at, normal, outer);
+          const probe = point(curbAt);
+          const curb = findCurbs(probe, 0.6).filter(edge => edge.isWithinDistance(probe, 0.6))
+            .find(edge => {
+              const heading = direction(xy(edge.getStartPoint().getCoordinate()), xy(edge.getEndPoint().getCoordinate()));
+              return Math.abs(along(heading, [0, 0], tangent)) > 0.94;
+            });
+          if (!curb) continue;
+          const anchor = nearPoint(curb, probe)[0];
+          const center = offset(anchor, normal, 0.70);
+          const length = 3.2, width = 1.05;
+          const shape = furnitureRectangle(center, tangent, normal, length, width);
+          const signCenter = offset(offset(anchor, tangent, 2.3), normal, 0.32);
+          const signShape = point(signCenter).buffer(0.11);
+          const waiting = furnitureRectangle(offset(center, tangent, 2.5), tangent, normal, 1.7, 1.05);
+          const occupiedShape = union([shape, waiting, signShape]);
+          const bypass = furnitureRectangle(offset(offset(center, tangent, 0.85), normal, width / 2 + 0.08 + passageWidth / 2),
+            tangent, normal, 7.0, passageWidth);
+          const ground = findBusGround(shape, 4).find(part => part.covers(occupiedShape) && part.covers(bypass));
+          if (!ground || [...findKeepout(occupiedShape), ...findCrossingKeepout(occupiedShape)].some(area => area.intersects(occupiedShape))) continue;
+          const routeStation = ((target + shift) % route.length + route.length) % route.length;
+          if (stops.some(stop => {
+            const gap = Math.abs(stop.routeStation - routeStation);
+            return distance(stop.center, center) < 55 || Math.min(gap, route.length - gap) < spacing * 0.5;
+          })) continue;
+          stops.push({ center, shape, waiting, occupiedShape, bypass, signCenter, signShape, tangent, normal, anchor, station, edge,
+            routeStation, length, width });
+          break;
+        }
+      }
+      if (stops.length < 2) continue;
+      const stations = stops.map(stop => stop.routeStation).sort((a, b) => a - b);
+      const largestGap = Math.max(...stations.slice(1).map((station, i) => station - stations[i]),
+        route.length + stations[0] - stations.at(-1));
+      const score = stops.length / count + Math.min(stops.length, 8) * 0.3 + route.score - largestGap / route.length;
+      if (!selected || score > selected.score) selected = { route, stops, score };
+      if (stops.length === count && count >= 4) break;
+    }
+    if (!selected) return [];
+    const stops = selected.stops.sort((a, b) => a.routeStation - b.routeStation).map((stop, index) => {
+      const { center, shape, waiting, bypass, signCenter, signShape, tangent, station, edge, routeStation, length, width } = stop;
+      const bearingRadians = Math.atan2(tangent[1], tangent[0]);
+      const stopId = index + 1;
+      const metadata = { busRouteId: 1, busStopId: stopId, bearingRadians, bypass };
+      const shelter = { ...metadata, kind: 'busShelter', center, length, width, shape, occupiedShape: union([shape, waiting]) };
+      const sign = { ...metadata, kind: 'busStopSign', center: signCenter, length: 0.22, width: 0.22, shape: signShape };
+      register(shelter);
+      register(sign);
+      return { id: stopId, shelterId: shelter.id, signId: sign.id, roadId: edge.profile.id, direction: edge.direction,
+        station, routeStation, curb: stop.anchor, waitingArea: write(waiting) };
+    });
+    return [writeBusRoute(selected.route, stops)];
+  }
+  const busRoutes = planBusStops();
+
+  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false, busStopId } = {}) {
     const { length, width, spacing, round } = streetFurnitureStyles[kind];
     const metricSignal = widthAt && kind === 'trafficLight';
     const sameKindSpacing = metricSignal ? 1.8 : widthAt && kind === 'bench' ? 12 :
@@ -101,21 +197,18 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
         const curbLane = infill && furnitureRectangle(offset(center, normal, -width / 2 - 0.08 - passageWidth / 2),
           tangent, normal, length + 2, passageWidth);
         if (curbLane && !ground.shape.covers(curbLane)) continue;
-        if (nearby.some(item => item.shape.intersects(shape) || item.shape.intersects(bypass) || item.bypass.intersects(shape) ||
-            (curbLane && item.shape.intersects(curbLane)) || (item.curbLane && item.curbLane.intersects(shape)))) continue;
+        if (nearby.some(item => (item.occupiedShape ?? item.shape).intersects(shape) || (item.occupiedShape ?? item.shape).intersects(bypass) || item.bypass?.intersects(shape) ||
+            (curbLane && (item.occupiedShape ?? item.shape).intersects(curbLane)) || (item.curbLane && item.curbLane.intersects(shape)))) continue;
         const item = {
-          id: placed.length + 1, kind, center, bearingRadians: Math.atan2(tangent[1], tangent[0]),
+          kind, center, bearingRadians: Math.atan2(tangent[1], tangent[0]),
           length, width, shape, bypass, curbLane, ground,
           ...(junction ? { junction, corner } : {}),
           ...(crosswalk ? { crosswalk } : {}),
           ...(infill ? { placement: 'wide-sidewalk' } : {}),
+          ...(busStopId ? { busStopId, busRouteId: 1 } : {}),
           ...(kind === 'tree' ? { canopyDiameter: 3.4 + random() * 1.2 } : {}),
         };
-        placed.push(item);
-        if (progress && placed.length % 100 === 0) progress(placed.slice(-100));
-        const key = cell(center).join(',');
-        if (!grid.has(key)) grid.set(key, []);
-        grid.get(key).push(item);
+        register(item);
         return true;
       }
     }
@@ -200,6 +293,23 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     }
     return poleIds.length ? [{ id: index + 1, junction, poleIds }] : [];
   });
+
+  // A shelter attracts a bin and a tree where the neighboring curb permits it.
+  for (const route of busRoutes) for (const stop of route.stops) {
+    const shelter = placed[stop.shelterId - 1];
+    const tangent = [Math.cos(shelter.bearingRadians), Math.sin(shelter.bearingRadians)];
+    const normal = [-tangent[1], tangent[0]];
+    for (const [kind, shifts] of [['trashBin', [5, -4, 7, -6]], ['tree', [-6, 7, -9, 10]]]) {
+      for (const shift of shifts) {
+        const probe = point(offset(stop.curb, tangent, shift));
+        const curb = findCurbs(probe, 0.75).find(edge => edge.isWithinDistance(probe, 0.75));
+        if (!curb) continue;
+        const at = nearPoint(curb, probe)[0];
+        if (place(kind, curb, at, { cluster: true, busStopId: stop.id,
+          acceptsCenter: center => along(center, at, normal) > 0 })) break;
+      }
+    }
+  }
 
   const frontageSamples = new Set();
   const infillSamples = [];
@@ -297,7 +407,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       if (place(types[(first + i) % types.length], curb, at, { infill: true })) break;
     }
   }
-  return { items: placed, trafficSignals };
+  return { items: placed, trafficSignals, busRoutes };
 }
 
 export function writeFurniture(items) {

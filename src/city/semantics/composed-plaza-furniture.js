@@ -177,7 +177,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
   const findCurb = spatialIndex(curbs);
   const findPlaza = spatialIndex(polygons(plazaSurface));
   const findWalk = spatialIndex(polygons(pedestrian));
-  const findStreet = spatialIndex(streetFurniture, item => item.shape);
+  const findStreet = spatialIndex(streetFurniture, item => item.occupiedShape ?? item.shape);
   const findCrossings = spatialIndex(crossings, crossing => crossing.strip);
   const findProtected = spatialIndex([
     ...buildings.flatMap(({ doors }) => doors.map(({ threshold, outward }) =>
@@ -185,7 +185,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     ...crossings.map(({ strip }) => strip.buffer(1.1)),
     ...entrances.map(({ transition }) => transition.buffer(0.7)),
     ...bridges.map(({ shape }) => shape.buffer(0.6)),
-    ...streetFurniture.flatMap(item => [item.shape, item.bypass, item.curbLane].filter(Boolean)),
+    ...streetFurniture.flatMap(item => [item.occupiedShape ?? item.shape, item.bypass, item.curbLane].filter(Boolean)),
   ]);
   const items = [], stats = [], designs = [];
   for (const plaza of plazas.filter(space => space.use === 'plaza')) {
@@ -196,7 +196,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     const neighborhood = shape.buffer(4);
     const earlier = items.filter(item => item.reservation.getEnvelopeInternal().intersects(neighborhood.getEnvelopeInternal()));
     const adjacentStreet = findStreet(neighborhood, 13);
-    const existing = union([...adjacentStreet.map(item => item.shape), ...earlier.map(item => item.occupiedShape)]);
+    const existing = union([...adjacentStreet.map(item => item.occupiedShape ?? item.shape), ...earlier.map(item => item.occupiedShape)]);
     const walk = cleanArea(subtract(intersection(neighborhood, union(findWalk(neighborhood))), existing));
     const adjacentBuildings = findBuilding(neighborhood, 4);
     const architecture = architecturalFrontages(shape, plaza, findBuilding, findCurb);

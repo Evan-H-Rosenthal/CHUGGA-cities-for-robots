@@ -423,6 +423,9 @@ form > label:first-child select { width: 100%; }
 
 .mapgenerator .mg-tree-canopy { fill: #4e9b48; fill-opacity: 0.25; }
 .mg-street-furniture .footprint { fill: var(--fixture); stroke: #272c25; stroke-width: 0.09; }
+.mg-furniture-busShelter { --fixture: #176d78; }
+.mg-furniture-busStopSign { --fixture: #214ba6; }
+.mg-bus-route { fill: none; stroke: #146cdd; stroke-width: 0.75; stroke-dasharray: 3 2; pointer-events: none; }
 .mg-furniture-bench { --fixture: #875b3d; }
 .mg-furniture-tree { --fixture: #62492f; }
 .mg-furniture-streetlight { --fixture: #344b59; }

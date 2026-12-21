@@ -230,6 +230,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
           key === 'buildingUse' || key === 'buildingAccess' ? completed >= 3 : hasClearance))}
         {overlayControl(['ramps', 'Ramp locations'], hasClearance)}
         {overlayControl(['traffic', 'Traffic layout'], completed >= 5)}
+        {upstreamCivic && overlayControl(['busRoute', 'Bus route'], completed >= 5)}
         {overlayControl(['scaleReferences', 'Scale references'], hasClearance)}
         {designedPlazas && <>
           {overlayControl(['plazaArchetypes', 'Plaza archetypes'], completed >= 5)}
@@ -292,6 +293,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         <span>{selectedBuilding.entrances.length} entrances</span>
         {hasClearance && <span>{selectedBuilding.entrances.filter(entrance => entrance.robotAccessible).length} robot delivery points</span>}
       </div>}
+      {upstreamCivic && completed >= 5 && semantics?.busRoutes?.map(route => <div key={route.id} className="agent-metrics">
+        <span>Bus loop: {Math.round(route.length).toLocaleString()} m</span><span>{route.stops.length} stops</span>
+      </div>)}
       {semantics && completed >= 5 && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats} highlight={highlight} onHighlight={setHighlight} />}
       {designedPlazas && semantics?.plazaDesigns && <PlazaDesignLegend overlays={overlays} />}
       {upstreamCivic && semantics?.plazaFurnitureStats?.some(plaza => plaza.civic) && <details className="mg-geometry-checks">

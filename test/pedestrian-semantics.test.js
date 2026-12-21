@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import jsts from 'jsts';
-import { angularBuffer, intersection, line, lines, point, polygon, polygons, subtract, union } from '../src/city/semantics/geometry.js';
+import { angularBuffer, edges, intersection, line, lines, point, polygon, polygons, subtract, union } from '../src/city/semantics/geometry.js';
 import { streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
 import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
@@ -1455,4 +1455,44 @@ test('habitable footprint refinement consolidates abutting small lots and remove
   assert(refined.every(record => record.shape.buffer(-buildingFootprintLimits.halfWidth).getArea() >= buildingFootprintLimits.coreArea));
   assert(intersection(union(refined.map(record => record.shape)), box(9, 0, 12, 6)).getArea() < 1e-6);
   assert(union(records.map(record => record.shape)).covers(union(refined.map(record => record.shape))));
+});
+
+
+test('bus service uses a connected directional loop, paired curbside stops and protected waiting areas', () => {
+  const bounds = polygon([[0, 0], [400, 0], [400, 400], [0, 400]]);
+  const corners = [[100, 100], [280, 100], [280, 280], [100, 280]];
+  const streets = { major: corners.map((at, i) => line([at, corners[(i + 1) % 4]])) };
+  const generate = avenueParking => {
+    const plan = planExpandedStreets(streets, bounds, polygon([]), '42', { avenueParking, turningFrequency: 0 });
+    const pavement = union(plan.profiles.map(profile => profile.pavement));
+    const sidewalk = subtract(pavement.buffer(5), pavement);
+    const result = placeStreetFurniture({ seed: '42', sidewalks: sidewalk, curbs: edges(pavement.getBoundary()),
+      junctions: [], crossings: [], buildings: [], entrances: [], bridges: [],
+      busNetwork: { profiles: plan.profiles, bounds }, busWalk: sidewalk });
+    return { result, pavement, sidewalk };
+  };
+  const { result, pavement, sidewalk } = generate(0);
+  const [route] = result.busRoutes;
+  assert(route.stops.length >= 3);
+  assert.deepEqual(route.geometry.coordinates[0], route.geometry.coordinates.at(-1));
+  assert.equal(new Set(route.legs.map(leg => leg.roadId)).size, 4);
+  assert.equal(route.length, 720);
+  assert.deepEqual(result.busRoutes, generate(0).result.busRoutes);
+  assert.equal(generate(1).result.busRoutes.length, 0);
+  for (const stop of route.stops) {
+    const shelter = result.items.find(item => item.id === stop.shelterId);
+    const sign = result.items.find(item => item.id === stop.signId);
+    assert.equal(shelter.kind, 'busShelter');
+    assert.equal(sign.kind, 'busStopSign');
+    assert.equal(shelter.busStopId, sign.busStopId);
+    assert.equal(shelter.length, 3.2);
+    assert(shelter.shape.distance(pavement) < 0.3);
+    assert(shelter.occupiedShape.getArea() > shelter.shape.getArea());
+    assert(sidewalk.covers(shelter.occupiedShape));
+    assert(sidewalk.covers(shelter.bypass));
+    assert(result.items.filter(item => item.id !== shelter.id && item.id !== sign.id)
+      .every(item => !shelter.occupiedShape.intersects(item.shape) && !shelter.bypass.intersects(item.shape)));
+  }
+  assert(result.items.some(item => item.kind === 'trashBin' && item.busStopId));
+  assert(result.items.some(item => item.kind === 'tree' && item.busStopId));
 });

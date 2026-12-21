@@ -41,7 +41,7 @@ export function geometryPath(geometry) {
 
 const furnitureLabels = {
   bench: 'Bench', tree: 'Tree and planting well', streetlight: 'Streetlight', trafficLight: 'Traffic signal pole',
-  trashBin: 'Trash bin', bikeRack: 'Bike rack', hydrant: 'Fire hydrant',
+  busShelter: 'Bus shelter', busStopSign: 'Bus stop sign', trashBin: 'Trash bin', bikeRack: 'Bike rack', hydrant: 'Fire hydrant',
   tableSet: 'Table and chairs', sculpture: 'Sculpture', fountain: 'Fountain', bollard: 'Bollard', kiosk: 'Kiosk',
   planter: 'Planter', sign: 'Wayfinding sign',
 };
@@ -73,6 +73,8 @@ export function StreetFurniture({ items, highlight }) {
 }
 
 const furnitureIcons = {
+  busShelter: <><path d="M2 5h20v3H2zM4 8v11m16-11v11M6 15h12" fill="none" strokeWidth="2" /></>,
+  busStopSign: <><rect x="6" y="2" width="12" height="9" rx="2" /><path d="M12 11v9" strokeWidth="2" /></>,
   bench: <path d="M3 6h18v5H3zM3 13h18v3H3zM5 16v3m14-3v3" />,
   tree: <><circle className="mg-key-canopy" cx="12" cy="9" r="7" /><rect x="10" y="10" width="4" height="7" /></>,
   streetlight: <path d="M8 19V5c0-2 2-3 4-3h7v3h-7c-1 0-2 1-2 2v12z" />,
@@ -102,6 +104,7 @@ export function StreetFurnitureLegend({ items, highlight, onHighlight, plazaStat
   const counts = {};
   for (const { kind } of items) counts[kind] = (counts[kind] ?? 0) + 1;
   const labels = Object.entries(furnitureLabels).filter(([kind]) => {
+    if (['busShelter', 'busStopSign'].includes(kind)) return counts[kind];
     if (['planter', 'sign'].includes(kind)) return plazaStats?.some(plaza => plaza.archetype);
     return plazaStats || !['tableSet', 'sculpture', 'fountain', 'bollard', 'kiosk'].includes(kind);
   });

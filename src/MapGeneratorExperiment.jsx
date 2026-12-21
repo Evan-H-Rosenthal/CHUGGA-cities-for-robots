@@ -185,6 +185,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
       <BuildingOverlays buildings={semantics?.buildings ?? previewBuildings} overlays={overlays} />}
     {semantics?.plazaDesigns && (overlays.plazaArchetypes || overlays.plazaZones || overlays.plazaCirculation || overlays.plazaAxes || overlays.plazaModules || overlays.plazaComposition || overlays.civicSectors) &&
       <PlazaDesignOverlay semantics={semantics} overlays={overlays} />}
+    {overlays.busRoute && semantics?.busRoutes?.map(route => <path key={route.id} className="mg-bus-route" d={geometryPath(route.geometry)}><title>Bus route ({Math.round(route.length)} m, {route.stops.length} stops)</title></path>)}
     {semantics && <StreetFurniture items={checkpoint?.furnitureProgress ?? semantics.streetFurniture} highlight={furnitureHighlight} />}
     {overlays.traffic && semantics?.intersectionTraffic &&
       <IntersectionTrafficOverlay junctions={semantics.intersectionTraffic} selection={trafficSelection} />}
