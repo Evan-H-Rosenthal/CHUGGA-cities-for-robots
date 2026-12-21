@@ -12,6 +12,7 @@ import { placeComposedPlazaFurniture } from '../src/city/semantics/composed-plaz
 import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/city/semantics/index.js';
 import { planExpandedStreets, laneDimensions } from '../src/city/semantics/expanded-streets.js';
 import { radialBuildingSites, fillVacantRadialBlocks } from '../src/city/semantics/radial-blocks.js';
+import { refineHabitableFootprints, buildingFootprintLimits } from '../src/city/semantics/habitable-buildings.js';
 import { createMapCheckpoints, defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
 
 const coords = (...points) => points.map(([x, y]) => ({ x, y }));
@@ -1395,4 +1396,63 @@ test('circular civic grammar preserves access corridors and composes formal grid
   const repeated = placeComposedPlazaFurniture(input);
   assert.deepEqual(writeFurniture(items), writeFurniture(repeated.items));
   assert.deepEqual(design.civic, repeated.designs[0].civic);
+});
+
+
+test('ordinary plaza refinement furnishes broad activity bays while retaining clearance', () => {
+  const box = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const plaza = { id: 1, use: 'plaza', shape: box(0, 3, 36, 23), streetSidewalk: box(0, 0, 36, 3) };
+  const buildings = [{ id: 1, use: 'mixed-use', shape: box(0, 23, 36, 30), doors: [
+    { threshold: [6, 23], outward: [0, -1], plazaId: 1, serves: ['commercial'] },
+    { threshold: [28, 23], outward: [0, -1], plazaId: 1, serves: ['residential'] },
+  ] }];
+  const input = { seed: 'sample square', plazas: [plaza], plazaSurface: plaza.shape,
+    pedestrian: union([plaza.shape, plaza.streetSidewalk]), buildings, curbs: [line([[0, 0], [36, 0]])], streetFurniture: [] };
+  const baseline = placeComposedPlazaFurniture(input);
+  const refined = placeComposedPlazaFurniture({ ...input, refinedOrdinary: true });
+  assert(refined.items.length > baseline.items.length);
+  assert(refined.stats[0].coverage > baseline.stats[0].coverage);
+  assert(refined.items.some(item => item.kind === 'tableSet'));
+  const occupied = union(refined.items.map(item => item.occupiedShape));
+  assert.equal(polygons(subtract(input.pedestrian, occupied).buffer(-0.75)).length,
+    polygons(input.pedestrian.buffer(-0.75)).length);
+  assert(refined.stats[0].coverage <= 0.15 && refined.stats[0].operatingCoverage <= 0.22);
+});
+
+test('bounded pedestrian thoroughfares receive vehicle barriers at both street mouths', () => {
+  const box = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const plaza = { id: 1, use: 'plaza', shape: box(0, 3, 8, 27),
+    streetSidewalk: union([box(-10, 0, 18, 3), box(-10, 27, 18, 30)]) };
+  const buildings = [{ id: 1, use: 'residential', shape: box(-10, 3, 0, 27), doors: [] },
+    { id: 2, use: 'residential', shape: box(8, 3, 18, 27), doors: [] }];
+  const input = { seed: 'sample passage', plazas: [plaza], plazaSurface: plaza.shape,
+    pedestrian: union([plaza.shape, plaza.streetSidewalk]), buildings, curbs: [line([[-10, 0], [18, 0]]),
+      line([[-10, 30], [18, 30]])], streetFurniture: [], refinedOrdinary: true };
+  const result = placeComposedPlazaFurniture(input);
+  const barriers = result.designs[0].modules.filter(module => module.type === 'vehicle-barrier');
+  assert.equal(barriers.length, 2);
+  assert(barriers.every(module => module.itemIds.length >= 2));
+  const posts = result.items.filter(item => item.kind === 'bollard');
+  assert(posts.some(post => post.center[1] < 8) && posts.some(post => post.center[1] > 22));
+  const occupied = union(result.items.map(item => item.occupiedShape));
+  assert.equal(polygons(subtract(input.pedestrian, occupied).buffer(-0.75)).length, 1);
+  for (const row of barriers) {
+    const items = posts.filter(item => row.itemIds.includes(item.id)).sort((a, b) => a.center[0] - b.center[0]);
+    assert(items.slice(1).every((item, i) => Math.abs(item.center[0] - items[i].center[0] - 1.8) < 1e-5));
+  }
+});
+
+test('habitable footprint refinement consolidates abutting small lots and removes narrow isolated remnants', () => {
+  const box = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const records = [
+    { index: 1, shape: box(0, 0, 6, 6) }, { index: 2, shape: box(6, 0, 9, 6) },
+    { index: 3, shape: box(12, 0, 15, 6) }, { index: 4, shape: box(15, 0, 18, 6) },
+    { index: 5, shape: box(20, 0, 22, 30) }, { index: 6, shape: box(30, 0, 34, 4) },
+  ];
+  const refined = refineHabitableFootprints(records, union([]));
+  assert.equal(refined.length, 2);
+  assert(refined.every(record => record.shape.getArea() >= buildingFootprintLimits.area));
+  assert(refined.every(record => record.shape.buffer(-buildingFootprintLimits.halfWidth).getArea() >= buildingFootprintLimits.coreArea));
+  assert(intersection(union(refined.map(record => record.shape)), box(9, 0, 12, 6)).getArea() < 1e-6);
+  assert(union(records.map(record => record.shape)).covers(union(refined.map(record => record.shape))));
 });

@@ -22,6 +22,7 @@ import { neighborhoodOneWays } from './one-way.js';
 import { normalizeRadialStreets } from './radial-streets.js';
 import { radialBuildingSites, fillVacantRadialBlocks, describeRadialSites } from './radial-blocks.js';
 import { inspectCivicSurfaces } from './civic-diagnostics.js';
+import { refineHabitableFootprints } from './habitable-buildings.js';
 import { finalizeExpandedStreets, laneDimensions, planExpandedStreets } from './expanded-streets.js';
 import { describeBuildingEntrances, planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
@@ -110,7 +111,7 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false } = {}) {
+export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations } = {}) {
   metricStreets ||= expandedSettings !== null;
   const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
   const bounds = polygon([[0, 0], [city.width, 0], [city.width, city.height], [0, city.height]]);
@@ -213,11 +214,15 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const fittedBuildings = metricStreets ? reserveStreetCorridors(upstreamBuildings, streetLines, roadWidths,
       expanded?.profiles.map(profile => profile.corridor)) : upstreamBuildings;
     report?.({ message: 'Reserving building and waterfront surfaces' });
-    const buildingRecords = radialDisk.isEmpty() ? fittedBuildings : fittedBuildings.flatMap(record =>
+    let buildingRecords = radialDisk.isEmpty() ? fittedBuildings : fittedBuildings.flatMap(record =>
       polygons(masked(record.shape, radialDisk, 0)).map(shape => ({ ...record, shape })));
     if (radialSites.length) {
       buildingRecords.push(...fillVacantRadialBlocks(radialSites, buildingRecords, city.seed,
         nextCity.settings?.vacantLots ?? 0, nextCity.buildings.length));
+    }
+    if (refinedUrban) {
+      report?.({ message: 'Checking usable building footprint dimensions' });
+      buildingRecords = refineHabitableFootprints(buildingRecords, water);
     }
     const buildings = masked(cleanArea(union(buildingRecords.map(({ shape }) => shape))), water);
     const road = masked(pavement, union([water, buildings]));
@@ -490,7 +495,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           const furnish = composedPlazas ? placeComposedPlazaFurniture : designedPlazas ? placeDesignedPlazaFurniture : placePlazaFurniture;
           plazaFurniture = furnish({
             seed: city.seed, plazas: plazaCandidates, plazaSurface: surfaces.plaza, pedestrian,
-            auditCircular: radialRecords.some(record => record.upstream),
+            auditCircular: radialRecords.some(record => record.upstream), refinedOrdinary: refinedUrban,
             buildings: buildingPlans, curbs, streetFurniture, crossings,
             entrances: [...entrancesOnLand, ...parking.map(site => ({ transition: site.crossing }))], bridges,
             progress: report ? items => report({ message: 'Furnishing plazas', furniture: writeFurniture(items) }) : undefined,

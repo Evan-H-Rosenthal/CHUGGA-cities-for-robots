@@ -8,6 +8,7 @@ import { architecturalFrontages, architecturalAxes } from './plaza-architecture.
 import { compositionPrograms, moduleProposals, programSuitability, selectPalette } from './plaza-modules.js';
 import { robotDefaults } from './robot.js';
 import { planCircularCivicPlaza } from './civic-plaza-furniture.js';
+import { refineOrdinaryComposition } from './ordinary-plaza-refinement.js';
 
 const robotRadius = Math.hypot(robotDefaults.width, robotDefaults.length) / 2 + robotDefaults.margin;
 const offset = (at, vector, distance) => at.map((value, axis) => value + vector[axis] * distance);
@@ -171,7 +172,7 @@ function assemble(program, context, library, preference) {
 }
 
 export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedestrian, buildings, curbs, streetFurniture,
-  crossings = [], entrances = [], bridges = [], progress, auditCircular = false }) {
+  crossings = [], entrances = [], bridges = [], progress, auditCircular = false, refinedOrdinary = false }) {
   const findBuilding = spatialIndex(buildings, building => building.shape);
   const findCurb = spatialIndex(curbs);
   const findPlaza = spatialIndex(polygons(plazaSurface));
@@ -250,6 +251,14 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       const landmarkCompositions = options.landmark ? alternatives.filter(candidate => candidate.modules.some(module => module.type === 'landmark-ensemble')) : [];
       const eligible = landmarkCompositions.length ? landmarkCompositions : alternatives;
       selected = [...eligible].sort((a, b) => b.score.total - a.score.total || a.index - b.index)[0];
+      if (refinedOrdinary && !plaza.publicReserve) {
+        selected = refineOrdinaryComposition({ shape, context, selected, architecture, design, findBuilding, findCurb,
+          seed: seed + ':ordinary:' + plaza.id, validate: completeModule });
+        const installedProgram = selected.modules.map(module => module.type);
+        selected.program = installedProgram.length > selected.program.length ? installedProgram : selected.program;
+        selected.score = scoreComposition(openGround, design, architecture, selected.program, selected.modules,
+          selected.clearance, clearance, baseOpen);
+      }
     }
     const records = [];
     for (const [i, module] of selected.modules.entries()) {
@@ -270,6 +279,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       progress?.(items.slice(-module.items.length));
     }
     const composition = { selected: selected.index, score: selected.score, program: selected.program,
+      ...(selected.supplementalModules !== undefined && { supplementalModules: selected.supplementalModules, audit: selected.audit }),
       alternatives: alternatives.map(candidate => ({ index: candidate.index, program: candidate.program,
         moduleTypes: candidate.modules.map(module => module.type), score: candidate.score })) };
     designs.push({ ...describePlazaDesign(plaza, design), palette, axes: architecturalAxes(shape, architecture, design, adjacentBuildings, plaza),
@@ -280,6 +290,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       itemCount: records.reduce((sum, module) => sum + module.itemIds.length, 0), moduleCount: records.length,
       palette: palette.name, compositionScore: selected.score.total,
       ...(context.audit && { audit: { ...context.audit, programLength: selected.program.length } }),
+      ...(selected.supplementalModules !== undefined && { supplementalModules: selected.supplementalModules, audit: selected.audit }),
       ...(civic && { civic: true, audit: civic.audit, treeCount: civic.grids.reduce((sum, grid) =>
         sum + grid.stations.filter(station => station.installed).length, 0),
         gridStations: civic.grids.reduce((sum, grid) => sum + grid.count, 0),
