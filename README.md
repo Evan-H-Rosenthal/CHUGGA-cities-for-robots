@@ -1,4 +1,4 @@
-# Procedural City Generator
+# CHUGGA: Configurable Hierarchical Urban Geometry Generation Application
 
 An actively developed procedural environment generator for autonomous sidewalk delivery robot simulation. The goal is to rapidly create varied, believable, metrically consistent urban environments with streets, pedestrian surfaces, destinations and navigation obstacles. The current application focuses on deterministic 2D geometry and robot clearance. Editable 3D simulation environments and integration with robotics simulators are future development goals.
 
