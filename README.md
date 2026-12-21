@@ -1,0 +1,57 @@
+# Procedural City Generator
+
+An actively developed procedural environment generator for autonomous sidewalk delivery robot simulation. The goal is to rapidly create varied, believable, metrically consistent urban environments with streets, pedestrian surfaces, destinations and navigation obstacles. The current application focuses on deterministic 2D geometry and robot clearance. Editable 3D simulation environments and integration with robotics simulators are future development goals.
+
+The city generator builds on [ProbableTrain's MapGenerator](https://github.com/ProbableTrain/MapGenerator), with extensions for metric street networks, building entrances and uses, parks, plazas, semantic pedestrian surfaces, furniture, transit stops and robot clearance. The React interface supports incremental generation, map overlays and structured geometry export.
+
+## Run locally
+
+Use Node.js and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local address printed by Vite. The latest checkpoint, **Upstream Civic Centers**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and download geometry JSON to inspect the results.
+
+```sh
+npm test        # Run the automated test suite
+npm run build   # Build the browser application
+npm run preview # Preview the production build
+```
+
+## Development checkpoints
+
+The dropdown presents seven ProbableTrain-based checkpoints in development order.
+
+| Checkpoint | Focus |
+| --- | --- |
+| Original generator | Tensor-field city generation and pedestrian surface analysis |
+| Metric streets | Physical lane widths, markings and pedestrian infrastructure |
+| Expanded Street Configuration | Lane compositions, parallel parking, one-way streets and turn pockets |
+| Linear Generation Steps | Independently triggered stages and progress previews |
+| Designed Plazas (individual placement) | Early navigation-aware plaza furnishing |
+| Designed Plazas (composed modules) | Coordinated furniture modules and reconstructed radial street districts |
+| Upstream Civic Centers | Integrated radial parks, refined public spaces and buildings, and curbside bus stops |
+
+Earlier city and road-generation research experiments remain in the source and Git history.
+
+## Generation stages
+
+1. **Terrain, tensor fields, water and parks** — establish the directional fields and geographical constraints, including major park reserves.
+2. **Streets and large park paths** — finish the street graph and park paths, extract blocks and assign metric lane configurations.
+3. **Buildings, entrances and uses** — generate footprints, classify building uses and locate pedestrian-accessible entrances.
+4. **Parks, plazas and greenspaces** — resolve open space, sidewalks, fences, crossings and bridge connections.
+5. **Street furniture** — generate obstacles and coordinated furniture, with clearance-aware placement and occupied-use geometry.
+6. **Clearance calculation** — evaluate pedestrian connectivity and traversable area for the configured robot dimensions and buffer.
+
+Earlier stages can be rerun independently, invalidating dependent results. Seeds reproduce the same generation with the same settings and version.
+
+## Research and attribution
+
+- [ProbableTrain integration, metric geometry and semantic surfaces](docs/probabletrain-mapgenerator.md)
+- [Plaza furniture algorithms](docs/plaza-furniture-algorithm.md)
+- [Earlier agent-based land use](docs/agent-based-land-use.md), [tract development](docs/agent-based-tract-development.md) and [urban street experiments](docs/urban-street-experiments.md)
+
+The imported MapGenerator engine and its modifications are distributed under LGPL-3.0-only. Its original source, changes, build instructions and notices are available in [vendor/mapgenerator](vendor/mapgenerator/NOTICE.md). The browser application builds the engine as a separately replaceable module. The upstream project and its contributors retain attribution for their work. Additional geometry-library notices are in [public/semantic-geometry-notices.txt](public/semantic-geometry-notices.txt).

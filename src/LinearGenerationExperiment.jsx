@@ -7,12 +7,12 @@ import { TrafficInspector } from './IntersectionTrafficOverlay.jsx';
 import { contains } from './city/urban/geometry.js';
 
 const stages = [
-  'Terrain, tensor fields, water, and parks',
-  'Streets / Big Park Paths',
-  'Buildings / Entrances / Uses',
-  'Parks / Plazas / Greenspaces',
-  'Street Furniture',
-  'Clearance Calculation',
+  { label: 'Terrain, tensor fields, water, and parks', description: 'Establish the terrain, directional fields, waterways and major park reserves.' },
+  { label: 'Streets / Big Park Paths', description: 'Trace streets and park paths, extract blocks and assign lane configurations.' },
+  { label: 'Buildings / Entrances / Uses', description: 'Subdivide buildable land into footprints and assign accessible entrances and uses.' },
+  { label: 'Parks / Plazas / Greenspaces', description: 'Resolve open spaces, sidewalks, fences, crossings and bridge approaches.' },
+  { label: 'Street Furniture', description: 'Arrange navigation-aware street and plaza fixtures, including occupied space.' },
+  { label: 'Clearance Calculation', description: 'Measure pedestrian connectivity and traversable area for the configured robot.' },
 ];
 const minorFields = new Set(['minorSpacing', 'minorTest', 'minorLookahead', 'collideEarly', 'smallParks']);
 const buildingFields = new Set(['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']);
@@ -101,7 +101,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     request.current = { id: requestId, signature: signature(stage) };
     setCheckpoints(previous => previous.slice(0, stage - 1));
     setRunning(stage);
-    setProgress({ message: 'Starting ' + stages[stage - 1].toLowerCase() });
+    setProgress({ message: 'Starting ' + stages[stage - 1].label.toLowerCase() });
     setError('');
     setHighlight(null);
     setTrafficSelection(null);
@@ -172,12 +172,13 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   return <section className="agent-experiment mg-experiment mg-metric-profile mg-linear-experiment">
     <div className="agent-panel">
       <div className="mg-stage-buttons" aria-label="Generation checkpoints">
-        {stages.map((label, index) => {
+        {stages.map(({ label, description }, index) => {
           const stage = index + 1;
           const status = running === stage ? 'Running' : completed >= stage ? stale >= 0 && index >= stale ? 'Out of date' : 'Complete' : 'Pending';
           return <button type="button" key={label} disabled={!canRun(stage)} onClick={() => run(stage)}
             className={status === 'Complete' ? 'mg-stage-complete' : running === stage ? 'mg-stage-active' : ''}>
             <span>{stage}. {label}</span>
+            <span className="mg-stage-description">{description}</span>
             <small>{status}{status === 'Complete' && ` · ${(checkpoints[index].elapsed / 1000).toFixed(1)} s`}</small>
           </button>;
         })}
