@@ -4,6 +4,7 @@ import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.j
 import { MapGeneratorMap, SettingField } from './MapGeneratorExperiment.jsx';
 import { PedestrianDiagnostics, semanticOverlays, StreetFurnitureLegend, PlazaDesignLegend } from './PedestrianSemanticsMap.jsx';
 import { TrafficInspector } from './IntersectionTrafficOverlay.jsx';
+import { selectPlazaDestination, savePlazaFiles } from './plaza-export-files.js';
 import { contains } from './city/urban/geometry.js';
 
 const stages = [
@@ -30,6 +31,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   const [running, setRunning] = useState(null);
   const [progress, setProgress] = useState({});
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState('');
+  const [exportStatus, setExportStatus] = useState('');
+  const exportDestination = useRef(null);
   const [overlays, setOverlays] = useState({ tensor: true, buildingUse: true });
   const [highlight, setHighlight] = useState(null);
   const [trafficSelection, setTrafficSelection] = useState(null);
@@ -42,7 +46,21 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   useEffect(() => {
     const instance = new Worker(new URL('./city/linear-generation.worker.js', import.meta.url), { type: 'module' });
     worker.current = instance;
-    instance.onmessage = ({ data }) => {
+    instance.onmessage = async ({ data }) => {
+      if (data.type.startsWith('plaza-export')) {
+        const target = exportDestination.current;
+        if (!target || data.requestId !== target.requestId) return;
+        if (data.type === 'plaza-export-progress') { setExporting(data.message); return; }
+        try {
+          if (data.type === 'plaza-export-error') throw new Error(data.message);
+          setExporting('Saving plaza files');
+          const saved = await savePlazaFiles(target, data.files);
+          setExportStatus(data.plazaCount + ' plazas exported to ' + saved +
+            (data.diagnosticStorage === 'memory' ? ' (diagnostics retained in memory; browser storage unavailable)' : ''));
+        } catch (error) { setExportStatus('Plaza export failed: ' + error.message); }
+        finally { setExporting(''); exportDestination.current = null; }
+        return;
+      }
       if (data.type === 'ready') {
         setFields(data.groups.flatMap(group => group.fields));
         defaults.current = data.defaults;
@@ -72,7 +90,12 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         setRunning(null);
       }
     };
-    instance.onerror = event => { setError(event.message || 'Generation worker failed.'); setRunning(null); };
+    instance.onerror = event => {
+      const message = event.message || 'Generation worker failed.';
+      if (exportDestination.current) { setExportStatus(message); exportDestination.current = null; setExporting(''); }
+      else setError(message);
+      setRunning(null);
+    };
     instance.postMessage({ type: 'initialize', url: new URL('engine.mjs', root).href });
     return () => instance.terminate();
   }, []);
@@ -92,7 +115,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   const completed = checkpoints.length;
   const stale = checkpoints.findIndex((_, index) => !matches(index));
   function canRun(stage) {
-    return !running && validStage(stage) && stage <= completed + 1 &&
+    return !running && !exporting && validStage(stage) && stage <= completed + 1 &&
       stages.slice(0, stage - 1).every((_, index) => matches(index));
   }
   function run(stage) {
@@ -103,6 +126,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setRunning(stage);
     setProgress({ message: 'Starting ' + stages[stage - 1].label.toLowerCase() });
     setError('');
+    setExportStatus('');
     setHighlight(null);
     setTrafficSelection(null);
     setBuildingId(null);
@@ -162,6 +186,22 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function exportPlazas() {
+    if (!upstreamCivic || completed !== 6 || stale >= 0 || running || exporting) return;
+    setExportStatus('');
+    setExporting('Choose export folder');
+    try {
+      const target = await selectPlazaDestination(current.city.seed);
+      target.requestId = request.current.id;
+      exportDestination.current = target;
+      setExporting('Preparing plaza export');
+      worker.current.postMessage({ type: 'export-plazas', requestId: target.requestId });
+    } catch (error) {
+      if (error.name !== 'AbortError') setExportStatus('Plaza export failed: ' + error.message);
+      setExporting('');
+    }
+  }
+
   const overlayControl = ([key, label], enabled) => <label key={key} className="activity-control">
     <input type="checkbox" disabled={!enabled} checked={Boolean(overlays[key])}
       onChange={event => setOverlays(current => ({ ...current, [key]: event.target.checked }))} />{label}
@@ -185,6 +225,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       </div>
       <div className="agent-toolbar">
         <button type="button" onClick={download} disabled={!current || !!running}>Download geometry JSON</button>
+        {upstreamCivic && <button type="button" onClick={exportPlazas}
+          disabled={completed !== 6 || stale >= 0 || !!running || !!exporting}>Export Plazas</button>}
+        {upstreamCivic && (exporting || exportStatus) && <span role="status">{exporting || exportStatus}</span>}
         <button type="button" disabled={!draft || !!running} onClick={() => {
           setDraft(defaults.current);
           setStreetSettings(expandedDefaults);

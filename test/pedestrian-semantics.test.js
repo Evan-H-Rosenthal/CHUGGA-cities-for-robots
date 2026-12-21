@@ -1393,9 +1393,13 @@ test('circular civic grammar preserves access corridors and composes formal grid
   }
   assert(items.filter(item => item.kind === 'kiosk').every(item => item.occupiedShape.covers(reader.read(item.queueGeometry))));
   assert.equal(polygons(subtract(pedestrian, occupied).buffer(-0.75)).length, polygons(pedestrian.buffer(-0.75)).length);
-  const repeated = placeComposedPlazaFurniture(input);
+  const repeated = placeComposedPlazaFurniture({ ...input, tracePlazas: true });
   assert.deepEqual(writeFurniture(items), writeFurniture(repeated.items));
   assert.deepEqual(design.civic, repeated.designs[0].civic);
+  assert.deepEqual([stats], repeated.stats);
+  assert.equal(repeated.traces.length, 1);
+  assert.equal(repeated.traces[0].events.filter(event => event.type === 'civic-alternative').length, 3);
+  assert(repeated.traces[0].candidates.some(candidate => candidate.result === 'valid'));
 });
 
 
@@ -1536,7 +1540,16 @@ test('ordinary focal planning provides public destinations and courtyard shade o
     assert.equal(polygons(subtract(fixture.pedestrian, occupied).buffer(-0.75)).length,
       polygons(fixture.pedestrian.buffer(-0.75)).length);
     assert(stats.coverage <= 0.15 && stats.operatingCoverage <= 0.22);
-    assert.deepEqual(writeFurniture(result.items), writeFurniture(placeComposedPlazaFurniture(fixture).items));
+    const traced = placeComposedPlazaFurniture({ ...fixture, tracePlazas: true });
+    assert.deepEqual(writeFurniture(result.items), writeFurniture(traced.items));
+    assert.deepEqual(result.stats, traced.stats);
+    assert.deepEqual(result.designs, traced.designs);
+    assert.equal(traced.traces[0].id, 'plaza-1');
+    assert(traced.traces[0].candidates.some(candidate => candidate.result === 'rejected' && candidate.reason));
+    const committed = traced.traces[0].events.filter(event => event.type === 'final-module');
+    assert.deepEqual(committed.flatMap(event => event.itemIds), result.items.map(item => item.id));
+    assert(committed.every(event => traced.traces[0].candidates.some(candidate => candidate.id === event.candidateId)));
+    assert.doesNotThrow(() => JSON.stringify(traced.traces));
   }
   const landmarkSite = { ...input(30, 21, false, '2'), buildings: [] };
   const landmark = placeComposedPlazaFurniture(landmarkSite);

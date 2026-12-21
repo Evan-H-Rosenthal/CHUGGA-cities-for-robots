@@ -122,17 +122,20 @@ function composition(plan, context, shape, seed, variant, validate) {
   let clearance = context.clearance, physicalArea = context.existingArea, operatingArea = context.existingArea;
   const committedItems = [];
   const sectorRecords = sectors.map(sector => ({ ...sector, use: sector === openSector ? 'gathering' : 'open', modules: 0 }));
-  const contextFor = (extra = {}) => ({ ...context, shape, circulation, protectedSpace, clearance,
+  context.trace?.event('civic-plan', { alternative: variant, preferredTreeSpacing: preferred, rowRadius, phase, plannedTreeStations: count,
+    gatheringTarget, gatheringSector: openSector?.id ?? null, availableGeometry: write(plan.available), reservedGeometry: write(protectedSpace), sectors: sectorRecords.map(({ id, area, start, end, use }) => ({ id, area, start, end, use })) });
+  const contextFor = (extra = {}) => ({ ...context, tracePhase: 'civic:' + variant, shape, circulation, protectedSpace, clearance,
     earlier: [...context.earlier, ...committedItems], audit, civicComposition: true, ...extra });
   function install(proposal, sector, band) {
     const candidate = validate(proposal, contextFor(), seed + ':composition:' + variant + ':' + sector.id + ':' + proposal.variant);
     if (!candidate) return false;
     if (physicalArea + candidate.physicalArea > area * 0.15 || operatingArea + candidate.operatingArea > area * 0.22) {
-      countReject(audit, 'composition-coverage-budget'); return false;
+      countReject(audit, 'composition-coverage-budget'); context.trace?.event('civic-install', { alternative: variant, candidateId: candidate.traceId, result: 'rejected', reason: 'composition-coverage-budget' }); return false;
     }
     if (modules.some(other => other.boundary.intersects(candidate.boundary) || other.reservation.intersects(candidate.reservation))) {
-      countReject(audit, 'module-conflict'); return false;
+      countReject(audit, 'module-conflict'); context.trace?.event('civic-install', { alternative: variant, candidateId: candidate.traceId, result: 'rejected', reason: 'module-conflict' }); return false;
     }
+    context.trace?.event('civic-install', { alternative: variant, candidateId: candidate.traceId, result: 'installed-in-alternative', sector: sector.id, band });
     modules.push({ ...candidate, sectorId: sector.id, band });
     committedItems.push(...candidate.items);
     clearance = candidate.nextClearance;
@@ -284,6 +287,8 @@ function composition(plan, context, shape, seed, variant, validate) {
   score.total = 100 * (0.25 * score.regularity + 0.23 * score.sectorActivity + 0.12 * score.variety +
     0.18 * score.activation + 0.08 * score.openSpace + 0.10 * score.kioskSuitability + 0.04 * score.circulation);
   for (const sector of sectorRecords) if (sector.use === 'open' && sector.modules) sector.use = 'landscape';
+  context.trace?.event('civic-alternative', { alternative: variant, score, grids, sectors: sectorRecords.map(({ id, area, use, modules }) => ({ id, area, use, modules })), audit,
+    physicalArea, operatingArea, kioskTarget, kioskSectors });
   return { index: variant, score, program: sectorRecords.map(sector => sector.use), modules, physicalArea, operatingArea,
     clearance, grids, sectors: sectorRecords, openSpace, audit, coverage, operatingCoverage: operatingArea / Math.max(1, area) };
 }

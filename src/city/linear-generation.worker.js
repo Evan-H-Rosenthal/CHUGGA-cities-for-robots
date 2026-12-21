@@ -1,10 +1,59 @@
+import { createPlazaDataset, PLAZA_SCHEMA } from './plaza-dataset.js';
+import { createPlazaPdf } from './plaza-contact-sheets.js';
+import documentation from '../../docs/plaza-export-algorithm.md?raw';
 import { buildPedestrianSemantics, createPedestrianStages } from './semantics/index.js';
 
 let engine;
 let completed = 0;
 let running = false;
 let session, streets, buildings, ground, groundPreview, model;
-let streetCity, buildingCity, streetSourceKey;
+let streetCity, buildingCity, streetSourceKey, finalSemantics, diagnosticsText;
+let stageInputs = [];
+const revision = typeof __CHUGGA_REVISION__ === 'undefined' ? 'unavailable' : __CHUGGA_REVISION__;
+const sourceModified = typeof __CHUGGA_SOURCE_MODIFIED__ === 'undefined' ? null : __CHUGGA_SOURCE_MODIFIED__;
+const diagnosticFilename = 'current-plaza-diagnostics.json';
+let diagnosticStorage = 'memory';
+
+async function saveDiagnostics() {
+  diagnosticsText = JSON.stringify({ schemaVersion: PLAZA_SCHEMA, seed: buildingCity.seed, sourceRevision: revision, sourceModified,
+    stageInputs, experiment: 'Upstream Civic Centers', plazas: model.plazaTrace });
+  try {
+    const directory = await navigator.storage.getDirectory();
+    const file = await directory.getFileHandle(diagnosticFilename, { create: true });
+    const writable = await file.createWritable();
+    await writable.write(diagnosticsText);
+    await writable.close();
+    diagnosticStorage = 'origin-private-file';
+  } catch { diagnosticStorage = 'memory'; }
+}
+
+async function exportPlazas(requestId) {
+  try {
+    if (completed !== 6 || !model?.plazaTrace || !finalSemantics) throw new Error('Complete street furniture and clearance first.');
+    postMessage({ type: 'plaza-export-progress', requestId, message: 'Collecting plaza spatial data' });
+    const dataset = createPlazaDataset({ city: buildingCity, before: groundPreview, after: finalSemantics,
+      model, stageInputs, revision, sourceModified });
+    postMessage({ type: 'plaza-export-progress', requestId, message: 'Drawing plaza contact sheets' });
+    const pdf = await createPlazaPdf(dataset);
+    let trace = new Blob([diagnosticsText], { type: 'application/json' });
+    if (diagnosticStorage === 'origin-private-file') {
+      try {
+        const root = await navigator.storage.getDirectory();
+        const stored = await (await root.getFileHandle(diagnosticFilename)).getFile();
+        if (await stored.text() === diagnosticsText) trace = stored;
+        else diagnosticStorage = 'memory';
+      } catch { diagnosticStorage = 'memory'; }
+    }
+    const header = '# Export metadata\n\n' + 'Seed: ' + dataset.metadata.seed + '\n\n' +
+      '\x60\x60\x60json\n' + JSON.stringify({ ...dataset.metadata, diagnosticStorage }, null, 2) + '\n\x60\x60\x60\n\n';
+    postMessage({ type: 'plaza-export', requestId, plazaCount: dataset.plazaCount, diagnosticStorage, files: [
+      { name: 'plaza-contact-sheets.pdf', blob: pdf },
+      { name: 'plazas.json', blob: new Blob([JSON.stringify(dataset)], { type: 'application/json' }) },
+      { name: 'plaza-generation-diagnostics.json', blob: trace },
+      { name: 'plaza-algorithm.md', blob: new Blob([header, documentation], { type: 'text/markdown' }) },
+    ] });
+  } catch (error) { postMessage({ type: 'plaza-export-error', requestId, message: error.message }); }
+}
 
 const pick = (settings, keys) => Object.fromEntries(keys.map(key => [key, settings[key]]));
 
@@ -18,6 +67,11 @@ self.onmessage = async ({ data }) => {
     }
     return;
   }
+  if (data.type === 'export-plazas' && !running) {
+    running = true;
+    try { await exportPlazas(data.requestId); } finally { running = false; }
+    return;
+  }
   if (data.type !== 'stage' || running) return;
   const { stage, requestId } = data;
   if (!engine || !Number.isInteger(stage) || stage < 1 || stage > 6 || stage > completed + 1) {
@@ -26,6 +80,8 @@ self.onmessage = async ({ data }) => {
   }
   running = true;
   completed = stage - 1;
+  stageInputs = stageInputs.slice(0, stage - 1);
+  finalSemantics = null;
   // A rerun releases downstream checkpoints but keeps its dependencies available.
   if (stage <= 1) { session = streetCity = null; streetSourceKey = null; }
   if (stage <= 2) streets = null;
@@ -49,7 +105,7 @@ self.onmessage = async ({ data }) => {
         streetSourceKey = key;
       } else report({ message: 'Reusing the generated street graph', roads: streetCity.roads });
       report({ message: 'Assigning lane configurations and road widths' });
-      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic });
+      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic });
       result = { city: streetCity, streets: streets.preview() };
     } else if (stage === 3) {
       buildingCity = await session.buildings(pick(data.settings, ['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']), report);
@@ -64,8 +120,12 @@ self.onmessage = async ({ data }) => {
       result = { semantics: { ...groundPreview, ...model.geometry } };
     } else {
       report({ message: 'Evaluating robot clearance and pedestrian connectivity' });
-      result = { semantics: buildPedestrianSemantics(model, data.robot) };
+      finalSemantics = buildPedestrianSemantics(model, data.robot);
+      result = { semantics: finalSemantics };
     }
+    stageInputs.push({ stage, seed: data.seed, settings: data.settings, streetSettings: data.streetSettings,
+      robot: data.robot, designedPlazas: data.designedPlazas, composedPlazas: data.composedPlazas, upstreamCivic: data.upstreamCivic });
+    if (data.upstreamCivic && (stage === 5 || stage === 6)) await saveDiagnostics();
     completed = stage;
     postMessage({ type: 'checkpoint', requestId, stage, elapsed: performance.now() - started, ...result });
   } catch (error) {

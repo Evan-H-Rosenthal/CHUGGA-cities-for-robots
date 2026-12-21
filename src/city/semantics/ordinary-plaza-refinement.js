@@ -1,4 +1,4 @@
-import { cleanArea, empty, intersection, line, lines, point, polygons, subtract, union, xy } from './geometry.js';
+import { cleanArea, empty, intersection, line, lines, point, polygons, subtract, union, write, xy } from './geometry.js';
 import { poseOnRun } from './plaza-architecture.js';
 import { retainRoutes } from './plaza-furniture.js';
 import { seededRandom } from '../../streets/geometry.js';
@@ -176,16 +176,17 @@ function focalOpportunity({ shape, context, architecture, design, modules, commi
   if (!square && !courtyard) return null;
   const area = shape.getArea();
   const trees = committed.filter(item => item.kind === 'tree');
+  const skip = reason => { context.trace?.event('focal-skipped', { reason, area, physicalArea, treeCount: trees.length }); return null; };
   if (physicalArea / area >= (square ? 0.10 : 0.105) ||
       square && committed.some(item => ['kiosk', 'fountain', 'sculpture'].includes(item.kind)) ||
-      courtyard && trees.length >= 2) return null;
+      courtyard && trees.length >= 2) return skip('existing-density-or-feature');
   const free = cleanArea(subtract(intersection(shape, context.walk), union([
     context.circulation, ...modules.map(module => module.boundary), ...context.findProtected(shape),
   ])));
   const room = largestUsable(free);
-  if (room < (square ? 24 : 8)) return null;
+  if (room < (square ? 24 : 8)) return skip('insufficient-residual-core');
   const frames = focalFrames(free, shape, architecture, design);
-  if (!frames.length) return null;
+  if (!frames.length) return skip('no-inset-interior-frame');
   const hasBroadPocket = frames.some(frame => frame.depth >= 2.2);
   // A public destination may earn one focal landmark or staffed amenity.
   // Landscape is the usual choice, and geometry still governs each variant.
@@ -194,6 +195,7 @@ function focalOpportunity({ shape, context, architecture, design, modules, commi
     choice < 0.23 ? [random() < 0.45 ? 'fountain' : 'sculpture', 'garden'] :
       choice < 0.58 ? ['kiosk', 'garden'] : ['garden'];
   const minimumOpen = Math.max(square ? 16 : 4, room * (square ? 0.55 : 0.4));
+  context.trace?.event('focal-pockets', { room, minimumOpen, choice, kinds, frames, residualGeometry: write(free) });
   for (const kind of kinds) {
     // A kiosk should face usable public frontage, and is never a residential
     // courtyard fixture. Try both aligned axes, including a reversed service face.
@@ -207,15 +209,17 @@ function focalOpportunity({ shape, context, architecture, design, modules, commi
       for (const [index, frame] of poses.slice(0, 24).entries()) {
         const candidate = focalPrograms(frame, kind)[variant];
         if (courtyard && trees.length && candidate.sites.filter(site => site.kind === 'tree').length > 1) continue;
-        if (!candidate.sites.every(spec => free.covers(point(spec.site.center)))) continue;
-        const result = validate(candidate, current({ protectedSpace: context.circulation,
+        if (!candidate.sites.every(spec => free.covers(point(spec.site.center)))) {
+          context.trace?.reject('focal-center-outside-pocket', 'ordinary-focal'); continue;
+        }
+        const result = validate(candidate, current({ tracePhase: 'ordinary-focal', protectedSpace: context.circulation,
           profile: kind === 'garden' && courtyard ? 'neighborhood' : 'public' }), seed + ':focal:' + kind + ':' + variant + ':' + index);
         if (!result) continue;
-        if (!free.covers(result.boundary)) { reject('focal-envelope-outside-pocket'); continue; }
+        if (!free.covers(result.boundary)) { context.trace?.event('focal-rejected', { candidateId: result.traceId, reason: 'focal-envelope-outside-pocket' }); reject('focal-envelope-outside-pocket'); continue; }
         // Retain ample coherent open ground; do not just fill every vacant corner.
         const remainder = cleanArea(subtract(free, result.boundary));
         const openCore = polygons(remainder.buffer(-0.75)).sort((a, b) => b.getArea() - a.getArea())[0];
-        if (!openCore || openCore.getArea() < minimumOpen) { reject('focal-gathering-space'); continue; }
+        if (!openCore || openCore.getArea() < minimumOpen) { context.trace?.event('focal-rejected', { candidateId: result.traceId, reason: 'focal-gathering-space', remainingCoreArea: openCore?.getArea() ?? 0, minimumOpen }); reject('focal-gathering-space'); continue; }
         // Reserve a meaningful gathering pocket, leaving other activity bays
         // available. Reuse the existing open-space zone wherever it suffices.
         const target = Math.min(openCore.getArea(), Math.max(square ? 16 : 4, area * (square ? 0.16 : 0.075), minimumOpen * 0.65));
@@ -232,7 +236,7 @@ function focalOpportunity({ shape, context, architecture, design, modules, commi
       }
     }
   }
-  return null;
+  return skip('no-complete-focal-module-fit');
 }
 
 // Retain the archetype composition, then allocate additional complete modules
@@ -246,22 +250,25 @@ export function refineOrdinaryComposition({ shape, context, selected, architectu
   const audit = { rejections: {}, proposalsTested: 0, proposalsAccepted: 0 };
   const committed = [];
   const reject = reason => {
+    context.trace?.reject(reason, 'ordinary-refinement');
     audit.rejections[reason] = (audit.rejections[reason] ?? 0) + 1;
     return false;
   };
   function commit(candidate) {
     if (!candidate) return false;
+    const denied = reason => { context.trace?.event('ordinary-rejected', { candidateId: candidate.traceId, reason }); return reject(reason); };
     if (physicalArea + candidate.physicalArea > area * 0.15 || operatingArea + candidate.operatingArea > area * 0.22)
-      return reject('composition-coverage-budget');
+      return denied('composition-coverage-budget');
     if (modules.some(other => other.boundary.intersects(candidate.boundary) || other.reservation.intersects(candidate.reservation)))
-      return reject('module-conflict');
+      return denied('module-conflict');
     if (candidate.nextClearance && candidate.items.some(item => {
       const spacing = { streetlight: 9, tree: 3.2, bikeRack: 5 }[item.kind];
       return spacing && [...context.adjacentStreet, ...committed].some(other =>
         other.kind === item.kind && distance(item.center, other.center) < spacing);
-    })) return reject('fixture-spacing');
+    })) return denied('fixture-spacing');
     const next = candidate.nextClearance ?? retainRoutes(clearance, candidate.occupied);
-    if (!next) return reject('composition-clearance');
+    if (!next) return denied('composition-clearance');
+    context.trace?.event('ordinary-install', { candidateId: candidate.traceId, variant: candidate.variant });
     modules.push(candidate);
     committed.push(...candidate.items);
     clearance = next;
@@ -276,7 +283,7 @@ export function refineOrdinaryComposition({ shape, context, selected, architectu
     if (protectedMouths.some(at => distance(at, barrier.mouthCenter) < 5)) continue;
     // The physical posts may cross the generic corridor mask; the actual
     // walking/robot connectivity test, crossing and entrance keepouts still apply.
-    if (commit(validate(barrier, current({ protectedSpace: empty }), seed + ':barrier:' + modules.length)))
+    if (commit(validate(barrier, current({ protectedSpace: empty, tracePhase: 'vehicle-barrier' }), seed + ':barrier:' + modules.length)))
       protectedMouths.push(barrier.mouthCenter);
   }
   for (const candidate of selected.modules) commit(candidate);
@@ -289,10 +296,12 @@ export function refineOrdinaryComposition({ shape, context, selected, architectu
     design.zones.focal = cleanArea(union([design.zones.focal, focal.boundary]));
   }
   const available = cleanArea(subtract(intersection(shape, context.walk), context.protectedSpace));
-  for (const [i, bay] of activityBays(shape, available, architecture, design, findCurb).entries()) {
+  const bays = activityBays(shape, available, architecture, design, findCurb);
+  context.trace?.event('activity-bays', { bays, availableGeometry: write(available) });
+  for (const [i, bay] of bays.entries()) {
     const { profile, programs } = bayProgram(bay, design, random);
     for (const candidate of programs) {
-      if (commit(validate(candidate, current({ profile }), seed + ':bay:' + i + ':' + candidate.variant))) break;
+      if (commit(validate(candidate, current({ profile, tracePhase: 'activity-bay:' + i }), seed + ':bay:' + i + ':' + candidate.variant))) break;
     }
   }
   return { ...selected, modules, clearance, physicalArea, operatingArea, audit,
