@@ -111,7 +111,7 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false } = {}) {
+export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false } = {}) {
   metricStreets ||= expandedSettings !== null;
   const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
   const bounds = polygon([[0, 0], [city.width, 0], [city.width, city.height], [0, city.height]]);
@@ -497,7 +497,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           const furnish = composedPlazas ? placeComposedPlazaFurniture : designedPlazas ? placeDesignedPlazaFurniture : placePlazaFurniture;
           plazaFurniture = furnish({
             seed: city.seed, plazas: plazaCandidates, plazaSurface: surfaces.plaza, pedestrian,
-            auditCircular: radialRecords.some(record => record.upstream), refinedOrdinary: refinedUrban, tracePlazas,
+            auditCircular: radialRecords.some(record => record.upstream), refinedOrdinary: refinedUrban, tracePlazas, architecturalPlazas,
             buildings: buildingPlans, curbs, streetFurniture, crossings,
             entrances: [...entrancesOnLand, ...parking.map(site => ({ transition: site.crossing }))], bridges,
             progress: report ? items => report({ message: 'Furnishing plazas', furniture: writeFurniture(items) }) : undefined,

@@ -8,6 +8,7 @@ import { architecturalFrontages, architecturalAxes } from './plaza-architecture.
 import { compositionPrograms, moduleProposals, programSuitability, selectPalette } from './plaza-modules.js';
 import { robotDefaults } from './robot.js';
 import { planCircularCivicPlaza } from './civic-plaza-furniture.js';
+import { planArchitecturalPlaza } from './architectural-plaza-planner.js';
 import { createPlazaTrace } from './plaza-trace.js';
 import { refineOrdinaryComposition } from './ordinary-plaza-refinement.js';
 
@@ -192,7 +193,7 @@ function assemble(program, context, library, preference) {
 }
 
 export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedestrian, buildings, curbs, streetFurniture,
-  crossings = [], entrances = [], bridges = [], progress, auditCircular = false, refinedOrdinary = false, tracePlazas = false }) {
+  crossings = [], entrances = [], bridges = [], progress, auditCircular = false, refinedOrdinary = false, tracePlazas = false, architecturalPlazas = false }) {
   const findBuilding = spatialIndex(buildings, building => building.shape);
   const findCurb = spatialIndex(curbs);
   const findPlaza = spatialIndex(polygons(plazaSurface));
@@ -226,7 +227,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     const nearbyCrossings = findCrossings(neighborhood, 4);
     let design = civicMode ? { archetype: 'public-square', context: { depth: 0 } } :
       analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, buildings: adjacentBuildings,
-        entrances, crossings: nearbyCrossings, random, architecture });
+        entrances, crossings: nearbyCrossings, random, architecture, sharedPlanning: architecturalPlazas });
     const compact = ['residential-courtyard', 'pocket-plaza', 'pedestrian-thoroughfare'].includes(design.archetype);
     const palette = selectPalette(design.archetype, random);
     const profile = compact ? 'neighborhood' : design.archetype === 'public-square' ? 'public' : 'mixed';
@@ -245,16 +246,20 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       rejections: {}, proposalsTested: 0, proposalsAccepted: 0,
       reservedArea: context.protectedSpace.getArea(), physicalBudget: area * 0.15, operatingBudget: area * 0.22,
     };
-    trace?.event('strategy', { strategy: civicMode ? 'circular-civic' : refinedOrdinary && !plaza.publicReserve ? 'composed-and-ordinary-refinement' : 'composed',
+    trace?.event('strategy', { strategy: civicMode ? 'circular-civic' : architecturalPlazas ? 'rooms-rails-bays' : refinedOrdinary && !plaza.publicReserve ? 'composed-and-ordinary-refinement' : 'composed',
       archetype: design.archetype, context: design.context, palette, options, existingArea: context.existingArea,
       physicalBudget: area * 0.15, occupiedBudget: area * 0.22, clearanceRadii: clearance.map(layer => layer.radius),
       initialZones: civicMode ? null : Object.fromEntries(Object.entries(design.zones).map(([name, zone]) => [name, write(zone)])),
       initialActivityAnchors: design.anchors ?? [], architecturalFrame: architecture.frame });
-    let alternatives, selected, civic;
+    let alternatives, selected, civic, architectural;
     if (civicMode) {
       const result = planCircularCivicPlaza({ plaza, shape, walk, entrances, crossings: nearbyCrossings,
         context, seed: seed + ':civic:' + plaza.id, validate: completeModule });
       ({ design, alternatives, selected, civic } = result);
+    } else if (architecturalPlazas) {
+      ({ design, alternatives, selected, architectural } = planArchitecturalPlaza({
+        shape, context, design, architecture, findBuilding, validate: completeModule, options, seed: seed + ':architectural:' + plaza.id,
+      }));
     } else {
       const libraries = new Map();
       const library = type => {
@@ -296,15 +301,21 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       for (const item of module.items) {
         const placed = { ...item, id: streetFurniture.length + items.length + 1, context: 'plaza',
           plazaId: plaza.id, archetype: design.archetype, group: moduleId, moduleId, moduleType: module.type,
-          ...(civic && { sectorId: module.sectorId, band: module.band }) };
+          ...(civic && { sectorId: module.sectorId, band: module.band }),
+          ...(module.railId && { roomId: module.roomId, railId: module.railId, bayId: module.bayId }) };
         items.push(placed);
         itemIds.push(placed.id);
+      }
+      if (architectural && module.bayId) {
+        const bay = architectural.rails.flatMap(rail => rail.bays).find(bay => bay.id === module.bayId);
+        if (bay) { bay.moduleId = moduleId; bay.itemIds = itemIds; }
       }
       trace?.event('final-module', { candidateId: module.traceId, moduleId, itemIds, moduleType: module.type, variant: module.variant });
       records.push({ id: moduleId, type: module.type, variant: module.variant, axis: module.axis, itemIds,
         geometry: write(module.boundary), occupiedGeometry: write(module.occupied),
         labelAt: xy(module.boundary.getInteriorPoint().getCoordinate()),
-        ...(civic && { sectorId: module.sectorId, band: module.band }) });
+        ...(civic && { sectorId: module.sectorId, band: module.band }),
+        ...(module.railId && { roomId: module.roomId, railId: module.railId, bayId: module.bayId }) });
       // Publish complete modules together, so the staged preview never shows a half installation.
       progress?.(items.slice(-module.items.length));
     }
@@ -314,7 +325,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       alternatives: alternatives.map(candidate => ({ index: candidate.index, program: candidate.program,
         moduleTypes: candidate.modules.map(module => module.type), score: candidate.score })) };
     designs.push({ ...describePlazaDesign(plaza, design), palette, axes: architecturalAxes(shape, architecture, design, adjacentBuildings, plaza),
-      modules: records, composition, ...(civic && { civic }) });
+      modules: records, composition, ...(civic && { civic }), ...(architectural && { architectural, morphology: architectural.morphology }) });
     stats.push({ plazaId: plaza.id, profile: design.archetype, archetype: design.archetype, area,
       occupiedArea: selected.physicalArea, operatingArea: selected.operatingArea,
       coverage: selected.physicalArea / area, operatingCoverage: selected.operatingArea / area,
@@ -323,6 +334,9 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       ...(context.audit && { audit: { ...context.audit, programLength: selected.program.length } }),
       ...(selected.supplementalModules !== undefined && { supplementalModules: selected.supplementalModules, audit: selected.audit }),
       ...(selected.focalVariant && { focalVariant: selected.focalVariant }),
+      ...(architectural && { morphology: architectural.morphology, roomCount: architectural.rooms.length, railCount: architectural.rails.length,
+        installedBays: selected.score.installedBays, roomDecisions: architectural.roomDecisions, routeLength: architectural.routeLength,
+        unlinkedTerminals: architectural.unlinkedTerminals.length }),
       ...(civic && { civic: true, audit: civic.audit, treeCount: civic.grids.reduce((sum, grid) =>
         sum + grid.stations.filter(station => station.installed).length, 0),
         gridStations: civic.grids.reduce((sum, grid) => sum + grid.count, 0),

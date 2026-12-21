@@ -153,8 +153,21 @@ export function PlazaDesignOverlay({ semantics, overlays }) {
       .map(item => geometryPath(item.occupiedGeometry)).join('');
     return result;
   }, [plazaDesigns, streetFurniture]);
-  if (!overlays.plazaArchetypes && !overlays.plazaZones && !overlays.plazaCirculation && !overlays.plazaAxes && !overlays.plazaModules && !overlays.plazaComposition && !overlays.civicSectors) return null;
+  if (!overlays.plazaArchetypes && !overlays.plazaZones && !overlays.plazaCirculation && !overlays.plazaAxes && !overlays.plazaModules && !overlays.plazaComposition && !overlays.civicSectors && !overlays.architecturalRooms) return null;
   return <g className="mg-plaza-design-overlay" pointerEvents="none">
+    {overlays.architecturalRooms && plazaDesigns.filter(design => design.architectural).map(design => <g key={design.plazaId + '-architectural'}>
+      {design.architectural.rooms.map(room => <g key={room.id}>
+        <path className="mg-architectural-room" d={geometryPath(room.geometry)}><title>{room.parti} room {room.id}</title></path>
+        {room.area >= 14 && <text className="mg-design-module-label" x={room.labelAt[0]} y={room.labelAt[1]} textAnchor="middle">R{room.id} {room.parti}</text>}
+      </g>)}
+      {design.architectural.namedVoids.map(v => <path key={v.roomId} className="mg-architectural-void" d={geometryPath(v.geometry)}><title>Intentional gathering space</title></path>)}
+      {design.architectural.sharedPaths.map((path, i) => <path key={i} className="mg-architectural-path" d={linePath(path)} />)}
+      {design.architectural.rails.map(rail => <g key={rail.id}>
+        <path className="mg-architectural-rail" d={geometryPath(rail.geometry)}><title>{rail.motif} rail · {rail.pitch.toFixed(2)} m pitch</title></path>
+        {rail.bays.map(bay => bay.installed ? <path key={bay.id} className="mg-architectural-bay" d={geometryPath(bay.geometry)}><title>{bay.moduleVariant}</title></path> :
+          <circle key={bay.id} className="mg-architectural-omitted" cx={bay.center[0]} cy={bay.center[1]} r="0.48"><title>{bay.reason}</title></circle>)}
+      </g>)}
+    </g>)}
     {overlays.civicSectors && plazaDesigns.filter(design => design.civic).map(design => <g key={design.plazaId}>
       {design.civic.sectors.map(sector => <g key={sector.id}>
         <Footprint className={'mg-civic-sector mg-civic-sector-' + sector.use} d={geometryPath(sector.geometry)} />
@@ -187,7 +200,7 @@ export function PlazaDesignOverlay({ semantics, overlays }) {
     </text>)}
     {overlays.plazaArchetypes && plazaDesigns.map(design => <text key={design.plazaId}
       className="mg-design-label" x={design.labelAt[0]} y={design.labelAt[1]} textAnchor="middle">
-      {design.archetype.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ')}
+      {design.archetype.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ')}{design.morphology ? ' · ' + design.morphology : ''}
     </text>)}
   </g>;
 }

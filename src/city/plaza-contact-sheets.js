@@ -30,7 +30,7 @@ function pageCommands(plaza, metadata, page, total) {
     if (outline) add(rgb(outline), 'RG', '0.7 w');
     add(fmt(x), fmt(y), fmt(w), fmt(h), 're', fill && outline ? 'B' : fill ? 'f' : 'S');
   };
-  text([22, H - 29], plaza.id + '  |  ' + (plaza.archetype ?? 'unclassified'), 23, true);
+  text([22, H - 29], plaza.id + '  |  ' + (plaza.archetype ?? 'unclassified') + (plaza.design?.morphology ? ' / ' + plaza.design.morphology : ''), 23, true);
   text([22, H - 49], 'Seed ' + metadata.seed + '  |  ' + plaza.area.toFixed(1) + ' m2  |  ' + plaza.perimeter.toFixed(1) +
     ' m perimeter  |  ' + plaza.bounds.width.toFixed(1) + ' x ' + plaza.bounds.height.toFixed(1) + ' m bounds', 12);
   text([W - 140, H - 30], page + ' / ' + total, 12, true);
@@ -100,6 +100,14 @@ function pageCommands(plaza, metadata, page, total) {
       for (const route of plaza.design?.circulationRoutes ?? []) draw(line(route), null, '#1557ac', 0.15, false, true);
       for (const axis of [...(plaza.design?.axes?.main ?? []), ...(plaza.design?.axes?.entrance ?? [])]) draw(axis, null, '#a534a9', 0.13, false, true);
       for (const module of plaza.design?.modules ?? []) draw(module.geometry, null, '#a45a0b', 0.13, false, true);
+      for (const room of plaza.design?.architectural?.rooms ?? []) draw(room.geometry, null, '#7146a4', 0.18, false, true);
+      for (const rail of plaza.design?.architectural?.rails ?? []) {
+        draw(rail.geometry, null, '#cf6e20', 0.22);
+        for (const bay of rail.bays) {
+          if (bay.installed) draw(bay.geometry, null, '#18874b', 0.16, false, true);
+          else draw(circle(bay.center, 0.35), '#f2d1bf', '#b54739', 0.1);
+        }
+      }
       for (const item of plaza.furniture) {
         draw(item.robotClearanceFootprint, '#d9534f', null, 0.1, true);
         draw(item.reservationGeometry ?? item.bypassGeometry, null, '#b65724', 0.09, false, true);
@@ -140,6 +148,8 @@ function pageCommands(plaza, metadata, page, total) {
   }
   text([22, 34], 'Diagnostics: blue = robot-center area / routes; red = keepout or clearance footprint; green = open space; gold = activity; purple = axes; dashed amber = module / reservation.', 10);
   text([22, 17], 'Building zoning: green residential, teal office, blue commercial, purple mixed-use. Magenta ticks mark doors. All panels use the same metric scale and crop.', 10);
+  if (plaza.design?.architectural) text([22, 48], 'Architecture: dashed purple rooms; orange rails; green installed bays; red dots omitted bays. Shared paths: blue. Score ' +
+    Math.round(plaza.design.composition.score.total) + '/100; ' + plaza.design.architectural.roomDecisions.map(decision => 'R' + decision.roomId + ' ' + decision.reason).join(', '), 9);
   return commands.join('\n');
 }
 

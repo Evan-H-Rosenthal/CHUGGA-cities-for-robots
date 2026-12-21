@@ -48,7 +48,7 @@ function nearestClear(clear, at, limit = 2) {
 
 // Route on a local metric lattice only if a straight connection is obstructed.
 // Every accepted segment is checked against the continuous clearance polygon.
-function routeInside(clear, from, to) {
+export function routeInside(clear, from, to) {
   if (distance(from, to) < 0.05) return [from, to];
   if (clear.covers(line([from, to]))) return [from, to];
   const step = 1;
@@ -119,7 +119,7 @@ function spaced(points, gap, limit = Infinity) {
   return result;
 }
 
-function circulationPlan(shape, walk, frontages, plaza, buildings, entrances, crossings, archetype) {
+function circulationPlan(shape, walk, frontages, plaza, buildings, entrances, crossings, archetype, sharedPlanning) {
   const clear = walk.buffer(-passageRadius);
   if (clear.isEmpty()) return { corridors: emptyArea(), routes: [], portals: [], doorAnchors: [], unlinkedAnchors: [], hub: null };
   const streetSites = frontages.filter(site => site.role === 'street');
@@ -158,6 +158,7 @@ function circulationPlan(shape, walk, frontages, plaza, buildings, entrances, cr
   }
   const parts = polygons(intersection(clear, shape)).sort((a, b) => b.getArea() - a.getArea());
   const hub = parts.length ? xy(parts[0].getInteriorPoint().getCoordinate()) : null;
+  if (sharedPlanning) return { corridors: emptyArea(), routes: [], portals, doorAnchors, unlinkedAnchors: [], hub };
   const routes = [];
   const components = polygons(clear);
   function connect(from, targets) {
@@ -197,7 +198,7 @@ function zoneByEdges(shape, frontages, role, width) {
   return cleanArea(intersection(shape, union(edges(shape.getBoundary()).filter((_, i) => selected.has(i)).map(edge => angularBuffer(edge, width)))));
 }
 
-export function analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, buildings, entrances, crossings = [], random, architecture }) {
+export function analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, buildings, entrances, crossings = [], random, architecture, sharedPlanning = false }) {
   const frontages = architecture?.sites ?? frontageSites(shape, plaza.streetSidewalk, findBuilding, findCurb, random);
   const frame = architecture?.frame ?? principalFrame(shape);
   const area = shape.getArea();
@@ -216,8 +217,23 @@ export function analyzePlaza({ plaza, shape, walk, findBuilding, findCurb, build
   const context = { area, depth: 4 * area / Math.max(1, shape.getBoundary().getLength()),
     enclosure: walls.length / Math.max(1, frontages.length), frontage: street.length / Math.max(1, frontages.length),
     aspect: frame.aspect, uses, entranceUses };
-  const archetype = selectArchetype(plaza, context, random);
-  const circulation = circulationPlan(shape, walk, frontages, plaza, buildings, entrances, crossings, archetype);
+  // Function depends on actual use and public exposure; room morphology is decided independently.
+  const functionWeights = sharedPlanning ? [
+    ['residential-courtyard', 0.2 + 9 * (uses.residential ?? 0) + 4 * (entranceUses.residential ?? 0)],
+    ['commercial-terrace', 0.2 + 10 * (uses.commercial ?? 0) + 4 * (entranceUses.commercial ?? 0)],
+    ['office-forecourt', 0.2 + 10 * (uses.office ?? 0) + 4 * (entranceUses.office ?? 0)],
+    ['public-square', 1 + 4 * context.frontage],
+  ] : null;
+  let archetype;
+  if (functionWeights) {
+    let pick = random() * functionWeights.reduce((sum, [, weight]) => sum + weight, 0);
+    archetype = functionWeights.find(([, weight]) => (pick -= weight) <= 0)?.[0] ?? 'public-square';
+  } else archetype = selectArchetype(plaza, context, random);
+  const circulation = circulationPlan(shape, walk, frontages, plaza, buildings, entrances, crossings, archetype, sharedPlanning);
+  if (sharedPlanning) return { archetype, context: { ...context, entrances: circulation.doorAnchors.length, portals: circulation.portals.length },
+    frontages, frame, zones: { facade: zoneByEdges(shape, frontages, 'wall', 2.7), streetTransition: zoneByEdges(shape, frontages, 'street', 2.6),
+      activity: emptyArea(), focal: emptyArea(), openSpace: emptyArea(), circulation: emptyArea() },
+    anchors: [], focalAt: null, circulation, labelAt: circulation.hub ?? xy(shape.getInteriorPoint().getCoordinate()) };
   const openShare = archetype === 'public-square' || archetype === 'office-forecourt' ? 0.32 :
     archetype === 'pedestrian-thoroughfare' ? 0.12 : 0.22;
   const openPoint = circulation.hub;

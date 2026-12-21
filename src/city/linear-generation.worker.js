@@ -1,4 +1,4 @@
-import { createPlazaDataset, PLAZA_SCHEMA } from './plaza-dataset.js';
+import { createPlazaDataset, PLAZA_SCHEMA, ARCHITECTURAL_PLAZA_SCHEMA } from './plaza-dataset.js';
 import { createPlazaPdf } from './plaza-contact-sheets.js';
 import documentation from '../../docs/plaza-export-algorithm.md?raw';
 import { buildPedestrianSemantics, createPedestrianStages } from './semantics/index.js';
@@ -15,8 +15,9 @@ const diagnosticFilename = 'current-plaza-diagnostics.json';
 let diagnosticStorage = 'memory';
 
 async function saveDiagnostics() {
-  diagnosticsText = JSON.stringify({ schemaVersion: PLAZA_SCHEMA, seed: buildingCity.seed, sourceRevision: revision, sourceModified,
-    stageInputs, experiment: 'Upstream Civic Centers', plazas: model.plazaTrace });
+  const architectural = stageInputs.some(stage => stage.architecturalPlazas);
+  diagnosticsText = JSON.stringify({ schemaVersion: architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA, seed: buildingCity.seed, sourceRevision: revision, sourceModified,
+    stageInputs, experiment: architectural ? 'Rooms, Rails & Bays' : 'Upstream Civic Centers', plazas: model.plazaTrace });
   try {
     const directory = await navigator.storage.getDirectory();
     const file = await directory.getFileHandle(diagnosticFilename, { create: true });
@@ -105,7 +106,7 @@ self.onmessage = async ({ data }) => {
         streetSourceKey = key;
       } else report({ message: 'Reusing the generated street graph', roads: streetCity.roads });
       report({ message: 'Assigning lane configurations and road widths' });
-      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic });
+      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic, architecturalPlazas: !!data.architecturalPlazas });
       result = { city: streetCity, streets: streets.preview() };
     } else if (stage === 3) {
       buildingCity = await session.buildings(pick(data.settings, ['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']), report);
@@ -124,7 +125,7 @@ self.onmessage = async ({ data }) => {
       result = { semantics: finalSemantics };
     }
     stageInputs.push({ stage, seed: data.seed, settings: data.settings, streetSettings: data.streetSettings,
-      robot: data.robot, designedPlazas: data.designedPlazas, composedPlazas: data.composedPlazas, upstreamCivic: data.upstreamCivic });
+      robot: data.robot, designedPlazas: data.designedPlazas, composedPlazas: data.composedPlazas, upstreamCivic: data.upstreamCivic, architecturalPlazas: data.architecturalPlazas });
     if (data.upstreamCivic && (stage === 5 || stage === 6)) await saveDiagnostics();
     completed = stage;
     postMessage({ type: 'checkpoint', requestId, stage, elapsed: performance.now() - started, ...result });

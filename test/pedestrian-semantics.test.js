@@ -1393,7 +1393,7 @@ test('circular civic grammar preserves access corridors and composes formal grid
   }
   assert(items.filter(item => item.kind === 'kiosk').every(item => item.occupiedShape.covers(reader.read(item.queueGeometry))));
   assert.equal(polygons(subtract(pedestrian, occupied).buffer(-0.75)).length, polygons(pedestrian.buffer(-0.75)).length);
-  const repeated = placeComposedPlazaFurniture({ ...input, tracePlazas: true });
+  const repeated = placeComposedPlazaFurniture({ ...input, tracePlazas: true, architecturalPlazas: true });
   assert.deepEqual(writeFurniture(items), writeFurniture(repeated.items));
   assert.deepEqual(design.civic, repeated.designs[0].civic);
   assert.deepEqual([stats], repeated.stats);

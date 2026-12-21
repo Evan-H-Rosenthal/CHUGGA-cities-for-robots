@@ -21,7 +21,7 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false }) {
   const [fields, setFields] = useState([]);
   const [draft, setDraft] = useState(null);
   const [streetSettings, setStreetSettings] = useState(expandedDefaults);
@@ -132,7 +132,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -285,6 +285,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
             {overlayControl(['plazaModules', 'Furniture modules'], completed >= 5)}
             {overlayControl(['plazaComposition', 'Plaza palettes and composition scores'], completed >= 5)}
             {upstreamCivic && overlayControl(['civicSectors', 'Circular plaza sectors and tree grid'], completed >= 5)}
+            {architecturalPlazas && overlayControl(['architecturalRooms', 'Rooms, shared paths, rails and bays'], completed >= 5)}
           </>}
         </>}
       </fieldset>
@@ -342,6 +343,10 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       </div>)}
       {semantics && completed >= 5 && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats} highlight={highlight} onHighlight={setHighlight} />}
       {designedPlazas && semantics?.plazaDesigns && <PlazaDesignLegend overlays={overlays} />}
+      {overlays.architecturalRooms && <div className="agent-metrics">
+        <span>Dashed purple: rooms</span><span>Blue: shared routes</span><span>Orange: rails</span>
+        <span>Green: installed bays / gathering areas</span><span>Red circles: omitted bays</span>
+      </div>}
       {upstreamCivic && semantics?.plazaFurnitureStats?.some(plaza => plaza.civic) && <details className="mg-geometry-checks">
         <summary>Circular civic plaza composition checks</summary>
         {overlays.civicSectors && <div className="agent-metrics"><span>Green dots: installed tree stations</span><span>Dashed brown dots: omitted stations</span></div>}

@@ -6,6 +6,7 @@ const reader = new jsts.io.GeoJSONReader();
 const read = geometry => reader.read(geometry);
 const box = (left, top, right, bottom) => polygon([[left, top], [right, top], [right, bottom], [left, bottom]]);
 export const PLAZA_SCHEMA = 'chugga-plaza-dataset/1';
+export const ARCHITECTURAL_PLAZA_SCHEMA = 'chugga-plaza-dataset/2';
 const boundsFor = shape => {
   const envelope = shape.getEnvelopeInternal();
   return { minX: envelope.getMinX(), minY: envelope.getMinY(), maxX: envelope.getMaxX(), maxY: envelope.getMaxY(),
@@ -30,7 +31,10 @@ function cropSurfaces(indexes, crop) {
 
 /** Collect only a local context per plaza, but preserve canonical plaza/building/furniture geometry. */
 export function createPlazaDataset({ city, before, after, model, stageInputs, revision, sourceModified = null }) {
-  const metadata = { schemaVersion: PLAZA_SCHEMA, experiment: 'Upstream Civic Centers', experimentVersion: 'focal-composition-v1',
+  const architectural = stageInputs.some(stage => stage.architecturalPlazas);
+  const metadata = { schemaVersion: architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA,
+    experiment: architectural ? 'Upstream Civic Centers / Rooms, Rails & Bays' : 'Upstream Civic Centers',
+    experimentVersion: architectural ? 'rooms-rails-bays-v1' : 'focal-composition-v1',
     sourceRevision: revision, sourceModified, seed: city.seed, world: { width: city.width, height: city.height },
     effectiveEngineSettings: city.settings, stageInputs, robot: after.robot,
     coordinates: { units: 'meters', areaUnits: 'square meters', origin: [0, 0], x: 'right on map', y: 'down on map',
