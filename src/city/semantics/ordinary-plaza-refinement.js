@@ -116,6 +116,125 @@ function bayProgram(bay, design, random) {
   return { profile: publicBay ? 'public' : 'neighborhood', programs };
 }
 
+// Locate actual uncommitted interior pockets, including the initially reserved
+// gathering zone. The reservation can be redesigned around one focal ensemble.
+function focalFrames(free, shape, architecture, design) {
+  const center = design.circulation.hub ?? xy(shape.getInteriorPoint().getCoordinate());
+  const boundary = free.getBoundary();
+  const frames = [];
+  const add = (at, pocketArea) => {
+    if (!free.covers(point(at))) return;
+    const depth = boundary.distance(point(at));
+    if (depth < 0.9 || frames.some(frame => distance(frame.at, at) < 1.25)) return;
+    frames.push({ ...architecture.frame, at, role: 'activity', depth, pocketArea,
+      priority: Math.min(depth, 4) + Math.min(pocketArea / 45, 2) - distance(at, center) * 0.12 });
+  };
+  // Successively inset the polygon to find useful centers in lobes of irregular
+  // courtyards. Also test slightly off-center positions along architectural axes.
+  for (const radius of [3.5, 2.5, 1.65, 0.95]) {
+    for (const part of polygons(free.buffer(-radius)).sort((a, b) => b.getArea() - a.getArea()).slice(0, 3)) {
+      const at = xy(part.getInteriorPoint().getCoordinate());
+      add(at, part.getArea());
+      for (const axis of [architecture.frame.tangent, architecture.frame.inward])
+        for (const shift of [-2, 2]) add(offset(at, axis, shift), part.getArea());
+    }
+  }
+  return frames.sort((a, b) => b.priority - a.priority).slice(0, 12);
+}
+
+function focalPrograms(frame, kind) {
+  const f = frame;
+  const reversed = { ...f, inward: f.inward.map(value => -value) };
+  const tree = fixture('tree', f);
+  const variants = kind === 'garden' ? [
+    proposal('seating-island', 'courtyard-tree-pair-and-bench', f,
+      [fixture('tree', f, -2.5), fixture('bench', f), fixture('tree', f, 2.5)]),
+    proposal('seating-island', 'courtyard-tree-and-bench', f, [tree, fixture('bench', f, 2.1)]),
+    proposal('seating-island', 'courtyard-tree-and-outward-bench', f, [tree, fixture('bench', f, 0, 1.65)]),
+    proposal('seating-island', 'courtyard-tree-well', f, [tree]),
+  ] : kind === 'kiosk' ? [
+    proposal('amenity-station', 'public-kiosk-and-seating', f,
+      [fixture('kiosk', f, 0, 0, { queueDepth: 1.5 }), fixture('bench', f, 3.1)]),
+    proposal('amenity-station', 'public-kiosk-with-queue', f,
+      [fixture('kiosk', f, 0, 0, { queueDepth: 1.5 })]),
+  ] : [
+    proposal('landmark-ensemble', kind + '-with-facing-seat', f,
+      [fixture(kind, f), fixture('bench', reversed, 0, -3.5)]),
+    proposal('landmark-ensemble', kind + '-focal-object', f, [fixture(kind, f)]),
+  ];
+  return variants.map(candidate => ({ ...candidate, allowSingle: candidate.sites.length === 1 }));
+}
+
+const largestUsable = shape => Math.max(0, ...polygons(shape.buffer(-0.75)).map(part => part.getArea()));
+
+// Design a single focal use where there is a meaningful residual pocket. Keep
+// true entrance/sidewalk corridors fixed, and retain a contiguous clear area
+// around the ensemble for gathering or ordinary circulation.
+function focalOpportunity({ shape, context, architecture, design, modules, committed, physicalArea, random, validate, current, commit, seed, findCurb, reject }) {
+  const square = design.archetype === 'public-square';
+  const courtyard = design.archetype === 'residential-courtyard';
+  if (!square && !courtyard) return null;
+  const area = shape.getArea();
+  const trees = committed.filter(item => item.kind === 'tree');
+  if (physicalArea / area >= (square ? 0.10 : 0.105) ||
+      square && committed.some(item => ['kiosk', 'fountain', 'sculpture'].includes(item.kind)) ||
+      courtyard && trees.length >= 2) return null;
+  const free = cleanArea(subtract(intersection(shape, context.walk), union([
+    context.circulation, ...modules.map(module => module.boundary), ...context.findProtected(shape),
+  ])));
+  const room = largestUsable(free);
+  if (room < (square ? 24 : 8)) return null;
+  const frames = focalFrames(free, shape, architecture, design);
+  if (!frames.length) return null;
+  const hasBroadPocket = frames.some(frame => frame.depth >= 2.2);
+  // A public destination may earn one focal landmark or staffed amenity.
+  // Landscape is the usual choice, and geometry still governs each variant.
+  const choice = random();
+  const kinds = courtyard || !hasBroadPocket ? ['garden'] :
+    choice < 0.23 ? [random() < 0.45 ? 'fountain' : 'sculpture', 'garden'] :
+      choice < 0.58 ? ['kiosk', 'garden'] : ['garden'];
+  const minimumOpen = Math.max(square ? 16 : 4, room * (square ? 0.55 : 0.4));
+  for (const kind of kinds) {
+    // A kiosk should face usable public frontage, and is never a residential
+    // courtyard fixture. Try both aligned axes, including a reversed service face.
+    const poses = frames.flatMap(frame => {
+      const rotated = { ...frame, tangent: frame.inward, inward: frame.tangent.map(value => -value) };
+      return [frame, rotated, ...(kind === 'kiosk' ? [{ ...frame, tangent: frame.tangent.map(v => -v), inward: frame.inward.map(v => -v) }] : [])];
+    }).filter(frame => kind !== 'kiosk' || findCurb(point(frame.at), 13)
+      .some(curb => curb.isWithinDistance(point(frame.at), 13)));
+    const variants = focalPrograms(frames[0], kind).length;
+    for (let variant = 0; variant < variants; variant++) {
+      for (const [index, frame] of poses.slice(0, 24).entries()) {
+        const candidate = focalPrograms(frame, kind)[variant];
+        if (courtyard && trees.length && candidate.sites.filter(site => site.kind === 'tree').length > 1) continue;
+        if (!candidate.sites.every(spec => free.covers(point(spec.site.center)))) continue;
+        const result = validate(candidate, current({ protectedSpace: context.circulation,
+          profile: kind === 'garden' && courtyard ? 'neighborhood' : 'public' }), seed + ':focal:' + kind + ':' + variant + ':' + index);
+        if (!result) continue;
+        if (!free.covers(result.boundary)) { reject('focal-envelope-outside-pocket'); continue; }
+        // Retain ample coherent open ground; do not just fill every vacant corner.
+        const remainder = cleanArea(subtract(free, result.boundary));
+        const openCore = polygons(remainder.buffer(-0.75)).sort((a, b) => b.getArea() - a.getArea())[0];
+        if (!openCore || openCore.getArea() < minimumOpen) { reject('focal-gathering-space'); continue; }
+        // Reserve a meaningful gathering pocket, leaving other activity bays
+        // available. Reuse the existing open-space zone wherever it suffices.
+        const target = Math.min(openCore.getArea(), Math.max(square ? 16 : 4, area * (square ? 0.16 : 0.075), minimumOpen * 0.65));
+        const reserved = intersection(openCore, design.zones.openSpace);
+        if (Math.max(0, ...polygons(reserved).map(part => part.getArea())) >= target) result.gatheringSpace = empty;
+        else {
+          const center = openCore.getInteriorPoint();
+          const compact = polygons(intersection(openCore, center.buffer(Math.sqrt(target / Math.PI) * 1.4)))
+            .sort((a, b) => b.getArea() - a.getArea())[0];
+          const gathering = compact && compact.getArea() >= target * 0.85 ? compact : openCore;
+          result.gatheringSpace = cleanArea(intersection(remainder, gathering.buffer(0.75)));
+        }
+        if (commit(result)) return result;
+      }
+    }
+  }
+  return null;
+}
+
 // Retain the archetype composition, then allocate additional complete modules
 // to distinct metric activity bays. Local street exposure and available depth
 // determine the fixtures, even within a predominantly residential courtyard.
@@ -161,6 +280,14 @@ export function refineOrdinaryComposition({ shape, context, selected, architectu
       protectedMouths.push(barrier.mouthCenter);
   }
   for (const candidate of selected.modules) commit(candidate);
+  const focal = focalOpportunity({ shape, context, architecture, design, modules, committed, physicalArea,
+    random, validate, current, commit, seed, findCurb, reject });
+  if (focal) {
+    // The actual gathering-area reservation now wraps the new focal feature.
+    design.zones.openSpace = cleanArea(union([subtract(design.zones.openSpace, focal.boundary), focal.gatheringSpace]));
+    context.protectedSpace = union([context.circulation, design.zones.openSpace]);
+    design.zones.focal = cleanArea(union([design.zones.focal, focal.boundary]));
+  }
   const available = cleanArea(subtract(intersection(shape, context.walk), context.protectedSpace));
   for (const [i, bay] of activityBays(shape, available, architecture, design, findCurb).entries()) {
     const { profile, programs } = bayProgram(bay, design, random);
@@ -169,5 +296,6 @@ export function refineOrdinaryComposition({ shape, context, selected, architectu
     }
   }
   return { ...selected, modules, clearance, physicalArea, operatingArea, audit,
+    ...(focal && { focalVariant: focal.variant }),
     supplementalModules: Math.max(0, modules.length - selected.modules.length) };
 }

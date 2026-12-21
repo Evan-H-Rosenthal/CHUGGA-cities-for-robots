@@ -1496,3 +1496,54 @@ test('bus service uses a connected directional loop, paired curbside stops and p
   assert(result.items.some(item => item.kind === 'trashBin' && item.busStopId));
   assert(result.items.some(item => item.kind === 'tree' && item.busStopId));
 });
+
+
+test('ordinary focal planning provides public destinations and courtyard shade only where a complete arrangement fits', () => {
+  const box = (l, t, r, b) => polygon([[l, t], [r, t], [r, b], [l, b]]);
+  const input = (width, depth, residential, seed) => {
+    const plaza = { id: 1, use: 'plaza', shape: box(0, 3, width, depth + 3), streetSidewalk: box(0, 0, width, 3) };
+    const use = residential ? 'residential' : 'office';
+    const buildings = [{ id: 1, use, shape: box(0, depth + 3, width, depth + 9), doors: [
+      { threshold: [width / 2, depth + 3], outward: [0, -1], plazaId: 1, serves: [use] },
+    ] }];
+    if (residential) buildings.push(
+      { id: 2, use, shape: box(-5, 3, 0, depth + 3), doors: [] },
+      { id: 3, use, shape: box(width, 3, width + 5, depth + 3), doors: [] });
+    return { seed, plazas: [plaza], plazaSurface: plaza.shape, pedestrian: union([plaza.shape, plaza.streetSidewalk]),
+      buildings, curbs: [line([[0, 0], [width, 0]])], streetFurniture: [], refinedOrdinary: true };
+  };
+  for (const [fixture, expected, archetype] of [
+    [input(27, 18, false, '1'), 'kiosk', 'public-square'],
+    [input(9, 8, true, '2'), 'tree', 'residential-courtyard'],
+    [input(13, 12, true, '2'), 'tree', 'residential-courtyard'],
+  ]) {
+    const result = placeComposedPlazaFurniture(fixture);
+    const [design] = result.designs, [stats] = result.stats;
+    assert.equal(design.archetype, archetype);
+    assert(stats.focalVariant);
+    const module = design.modules.find(module => module.variant === stats.focalVariant);
+    const furnishings = result.items.filter(item => module.itemIds.includes(item.id));
+    assert(furnishings.some(item => item.kind === expected));
+    assert(furnishings.some(item => item.kind === 'bench'));
+    if (expected === 'kiosk') {
+      const kiosk = furnishings.find(item => item.kind === 'kiosk');
+      assert(kiosk.occupiedShape.covers(reader.read(kiosk.queueGeometry)));
+    }
+    const occupied = union(result.items.map(item => item.occupiedShape));
+    const gathering = reader.read(design.zones.openSpace);
+    assert(gathering.getArea() > 0);
+    assert(intersection(occupied, gathering).getArea() < 0.001);
+    assert.equal(polygons(subtract(fixture.pedestrian, occupied).buffer(-0.75)).length,
+      polygons(fixture.pedestrian.buffer(-0.75)).length);
+    assert(stats.coverage <= 0.15 && stats.operatingCoverage <= 0.22);
+    assert.deepEqual(writeFurniture(result.items), writeFurniture(placeComposedPlazaFurniture(fixture).items));
+  }
+  const landmarkSite = { ...input(30, 21, false, '2'), buildings: [] };
+  const landmark = placeComposedPlazaFurniture(landmarkSite);
+  assert.equal(landmark.stats[0].archetype, 'public-square');
+  assert(landmark.items.some(item => item.kind === 'fountain' || item.kind === 'sculpture'));
+  assert(landmark.stats[0].focalVariant);
+  const tiny = placeComposedPlazaFurniture(input(5, 6, true, '0'));
+  assert.equal(tiny.stats[0].focalVariant, undefined);
+  assert(!tiny.items.some(item => ['tree', 'kiosk', 'fountain', 'sculpture'].includes(item.kind)));
+});

@@ -129,7 +129,15 @@ function clip(operation, shapes) {
     if (reduced.length !== shapes.length && operation !== 'union') {
       if (operation === 'intersection' || reduce(shapes[0]).isEmpty()) return empty;
     }
-    return reduced.length ? run(reduced) : empty;
+    if (!reduced.length) return empty;
+    try {
+      return run(reduced);
+    } catch (retryError) {
+      if (operation !== 'union') throw retryError;
+      // A large batch of nearly coincident crossings can still defeat the
+      // sweep line after rounding. JSTS uses a spatially cascaded polygon union.
+      return UnaryUnionOp.union(factory.createGeometryCollection(reduced));
+    }
   }
 }
 

@@ -280,6 +280,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     }
     const composition = { selected: selected.index, score: selected.score, program: selected.program,
       ...(selected.supplementalModules !== undefined && { supplementalModules: selected.supplementalModules, audit: selected.audit }),
+      ...(selected.focalVariant && { focalVariant: selected.focalVariant }),
       alternatives: alternatives.map(candidate => ({ index: candidate.index, program: candidate.program,
         moduleTypes: candidate.modules.map(module => module.type), score: candidate.score })) };
     designs.push({ ...describePlazaDesign(plaza, design), palette, axes: architecturalAxes(shape, architecture, design, adjacentBuildings, plaza),
@@ -291,6 +292,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       palette: palette.name, compositionScore: selected.score.total,
       ...(context.audit && { audit: { ...context.audit, programLength: selected.program.length } }),
       ...(selected.supplementalModules !== undefined && { supplementalModules: selected.supplementalModules, audit: selected.audit }),
+      ...(selected.focalVariant && { focalVariant: selected.focalVariant }),
       ...(civic && { civic: true, audit: civic.audit, treeCount: civic.grids.reduce((sum, grid) =>
         sum + grid.stations.filter(station => station.installed).length, 0),
         gridStations: civic.grids.reduce((sum, grid) => sum + grid.count, 0),
