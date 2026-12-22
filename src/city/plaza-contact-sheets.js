@@ -7,6 +7,7 @@ const panelWidth = 472, panelHeight = 490;
 const colors = {
   water: '#a8d6ef', waterfront: '#e6dfd0', shoreline: '#e6dfd0', road: '#91979a', median: '#b7d397',
   parkingLot: '#c4c1b7', fencedLot: '#d1c5b3', parkGrass: '#bedaaf', greenspace: '#9dc38c', parkFence: '#787262',
+  parkWater:'#a8d6ef',parkSports:'#7badaa',parkPlayground:'#dcb48b',parkBuilding:'#968b80',
   pedestrian: '#eae6db', coastalSidewalk: '#eae6db', parkSidewalk: '#eae6db', parkPath: '#f5f0e5',
   plaza: '#f3d993', crossing: '#91979a', drivewayCrossing: '#e6d9bf', building: '#a29a90',
 };

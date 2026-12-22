@@ -2,6 +2,7 @@ import { createPlazaDataset, PLAZA_SCHEMA, ARCHITECTURAL_PLAZA_SCHEMA, ACTIVITY_
 import { architecturalTraceRecords } from './plaza-export-validation.js';
 import { ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION, architecturalOverlayStyles } from './plaza-architectural-overlay.js';
 import { createPlazaPdf } from './plaza-contact-sheets.js';
+import { createParkContactSheet } from './large-park-diagrams.js';
 import documentation from '../../docs/plaza-export-algorithm.md?raw';
 import { buildPedestrianSemantics, createPedestrianStages } from './semantics/index.js';
 
@@ -20,7 +21,7 @@ async function saveDiagnostics() {
   const architectural = stageInputs.some(stage => stage.architecturalPlazas);
   const activity = stageInputs.some(stage => stage.activityPlazas);
   diagnosticsText = JSON.stringify({ schemaVersion: activity ? ACTIVITY_PLAZA_SCHEMA : architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA, seed: buildingCity.seed, sourceRevision: revision, sourceModified,
-    stageInputs, experiment: activity ? 'Activity Programming' : architectural ? 'Rooms, Rails & Bays' : 'Upstream Civic Centers',
+    stageInputs, experiment: stageInputs.some(stage=>stage.largeParkArchitecture)?'Large Park Architecture':activity ? 'Activity Programming' : architectural ? 'Rooms, Rails & Bays' : 'Upstream Civic Centers',
     ...(activity && { amenityAllocation: model.geometry.plazaAmenityAllocation }),
     ...(architectural && { visualDiagnostics: { version: activity ? ACTIVITY_OVERLAY_VERSION : ARCHITECTURAL_OVERLAY_VERSION, styles: architecturalOverlayStyles } }),
     plazas: architectural ? architecturalTraceRecords(model) : model.plazaTrace });
@@ -36,7 +37,7 @@ async function saveDiagnostics() {
 
 async function exportPlazas(requestId) {
   try {
-    if (completed !== 6 || !model?.plazaTrace || !finalSemantics) throw new Error('Complete street furniture and clearance first.');
+    if (completed !== (stageInputs.some(stage=>stage.largeParkArchitecture)?7:6) || !model?.plazaTrace || !finalSemantics) throw new Error('Complete street furniture and clearance first.');
     postMessage({ type: 'plaza-export-progress', requestId, message: 'Collecting plaza spatial data' });
     const dataset = createPlazaDataset({ city: buildingCity, before: groundPreview, after: finalSemantics,
       model, stageInputs, revision, sourceModified });
@@ -60,6 +61,8 @@ async function exportPlazas(requestId) {
       { name: 'plazas.json', blob: new Blob([JSON.stringify(dataset)], { type: 'application/json' }) },
       { name: 'plaza-generation-diagnostics.json', blob: trace },
       { name: 'plaza-algorithm.md', blob: new Blob([header, documentation], { type: 'text/markdown' }) },
+      ...(finalSemantics.largeParkArchitecture?[{name:'large-park-architecture.json',blob:new Blob([JSON.stringify({schema:'chugga-large-parks/1',experimentVersion:'large-park-architecture-v1',units:'meters',coordinates:{origin:[0,0],x:'right',y:'down'},sourceRevision:revision,sourceModified,seed:buildingCity.seed,world:{width:buildingCity.width,height:buildingCity.height},stageInputs,parks:finalSemantics.largeParkArchitecture})],{type:'application/json'})},
+        {name:'large-park-contact-sheet.svg',blob:new Blob([createParkContactSheet(finalSemantics.largeParkArchitecture,buildingCity.seed)],{type:'image/svg+xml'})}]:[]),
     ] });
   } catch (error) { postMessage({ type: 'plaza-export-error', requestId, message: error.message }); }
 }
@@ -83,7 +86,9 @@ self.onmessage = async ({ data }) => {
   }
   if (data.type !== 'stage' || running) return;
   const { stage, requestId } = data;
-  if (!engine || !Number.isInteger(stage) || stage < 1 || stage > 6 || stage > completed + 1) {
+  const parkMode=!!data.largeParkArchitecture, parkStage=parkMode&&stage===3;
+  const phase=parkMode&&stage>3?stage-1:stage;
+  if (!engine || !Number.isInteger(stage) || stage < 1 || stage > (parkMode?7:6) || stage > completed + 1) {
     postMessage({ type: 'error', requestId, message: 'Complete the preceding checkpoints first.' });
     return;
   }
@@ -94,9 +99,9 @@ self.onmessage = async ({ data }) => {
   // A rerun releases downstream checkpoints but keeps its dependencies available.
   if (stage <= 1) { session = streetCity = null; streetSourceKey = null; }
   if (stage <= 2) streets = null;
-  if (stage <= 3) buildings = buildingCity = null;
-  if (stage <= 4) ground = groundPreview = null;
-  if (stage <= 5) model = null;
+  if (phase <= 3) buildings = buildingCity = null;
+  if (phase <= 4) ground = groundPreview = null;
+  if (phase <= 5) model = null;
   const report = update => postMessage({ type: 'progress', requestId, stage, ...update });
   const started = performance.now();
   try {
@@ -114,17 +119,19 @@ self.onmessage = async ({ data }) => {
         streetSourceKey = key;
       } else report({ message: 'Reusing the generated street graph', roads: streetCity.roads });
       report({ message: 'Assigning lane configurations and road widths' });
-      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic, architecturalPlazas: !!data.architecturalPlazas, activityPlazas: !!data.activityPlazas });
+      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic, architecturalPlazas: !!data.architecturalPlazas, activityPlazas: !!data.activityPlazas, largeParkArchitecture:parkMode });
       result = { city: streetCity, streets: streets.preview() };
-    } else if (stage === 3) {
+    } else if (parkStage) {
+      result={parkArchitecture:streets.parks(report,data.parkSettings,data.robot)};
+    } else if (phase === 3) {
       buildingCity = await session.buildings(pick(data.settings, ['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']), report);
       buildings = streets.buildings(buildingCity, report);
       result = { city: buildingCity, ...buildings.preview() };
-    } else if (stage === 4) {
+    } else if (phase === 4) {
       ground = buildings.ground(report);
       groundPreview = ground.preview();
       result = { semantics: groundPreview };
-    } else if (stage === 5) {
+    } else if (phase === 5) {
       model = ground.furniture(report, data.amenitySettings, data.robot);
       result = { semantics: { ...groundPreview, ...model.geometry } };
     } else {
@@ -134,8 +141,8 @@ self.onmessage = async ({ data }) => {
     }
     stageInputs.push({ stage, seed: data.seed, settings: data.settings, streetSettings: data.streetSettings,
       robot: data.robot, designedPlazas: data.designedPlazas, composedPlazas: data.composedPlazas, upstreamCivic: data.upstreamCivic, architecturalPlazas: data.architecturalPlazas,
-      ...(data.activityPlazas && {activityPlazas: true, amenitySettings: data.amenitySettings}) });
-    if (data.upstreamCivic && (stage === 5 || stage === 6)) await saveDiagnostics();
+      ...(data.activityPlazas && {activityPlazas: true, amenitySettings: data.amenitySettings}),...(parkMode&&{largeParkArchitecture:true,parkSettings:data.parkSettings}) });
+    if (data.upstreamCivic && (phase === 5 || phase === 6)) await saveDiagnostics();
     completed = stage;
     postMessage({ type: 'checkpoint', requestId, stage, elapsed: performance.now() - started, ...result });
   } catch (error) {

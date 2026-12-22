@@ -30,8 +30,8 @@ export async function makePlazaZip(files) {
   return new Blob([...local, ...central, end], { type: 'application/zip' });
 }
 
-export async function selectPlazaDestination(seed) {
-  const name = 'CHUGGA-plazas-' + String(seed).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 50) + '-' +
+export async function selectPlazaDestination(seed, kind='plazas') {
+  const name = 'CHUGGA-'+kind+'-' + String(seed).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 50) + '-' +
     new Date().toISOString().replace(/[:.]/g, '-');
   if (typeof window.showDirectoryPicker === 'function') {
     try {
@@ -42,7 +42,7 @@ export async function selectPlazaDestination(seed) {
   if (typeof window.showSaveFilePicker === 'function') {
     try {
       const file = await window.showSaveFilePicker({ suggestedName: name + '.zip',
-        types: [{ description: 'Plaza dataset', accept: { 'application/zip': ['.zip'] } }] });
+        types: [{ description: kind==='plazas'?'Plaza dataset':'Large park dataset', accept: { 'application/zip': ['.zip'] } }] });
       return { file, name };
     } catch (error) { if (error.name !== 'SecurityError' && error.name !== 'NotSupportedError') throw error; }
   }

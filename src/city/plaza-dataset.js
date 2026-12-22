@@ -36,12 +36,14 @@ function cropSurfaces(indexes, crop) {
 export function createPlazaDataset({ city, before, after, model, stageInputs, revision, sourceModified = null }) {
   const architectural = stageInputs.some(stage => stage.architecturalPlazas);
   const activity = stageInputs.some(stage => stage.activityPlazas);
+  const parkArchitecture=stageInputs.some(stage=>stage.largeParkArchitecture);
   if (activity && (!architectural || !model.geometry?.plazaAmenityAllocation)) throw new Error('Activity checkpoint export is missing its citywide amenity allocation. Rerun Step 5.');
   const overlayVersion = activity ? ACTIVITY_OVERLAY_VERSION : ARCHITECTURAL_OVERLAY_VERSION;
   const architecturalSummary = architectural ? validateArchitecturalExport(after, model) : null;
   const metadata = { schemaVersion: activity ? ACTIVITY_PLAZA_SCHEMA : architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA,
-    experiment: activity ? 'Upstream Civic Centers / Activity Programming' : architectural ? 'Upstream Civic Centers / Rooms, Rails & Bays' : 'Upstream Civic Centers',
-    experimentVersion: activity ? 'rooms-rails-bays-activity-v1' : architectural ? 'rooms-rails-bays-v1' : 'focal-composition-v1',
+    experiment: parkArchitecture?'Upstream Civic Centers / Large Park Architecture':activity ? 'Upstream Civic Centers / Activity Programming' : architectural ? 'Upstream Civic Centers / Rooms, Rails & Bays' : 'Upstream Civic Centers',
+    experimentVersion: parkArchitecture?'large-park-architecture-v1':activity ? 'rooms-rails-bays-activity-v1' : architectural ? 'rooms-rails-bays-v1' : 'focal-composition-v1',
+    ...(parkArchitecture&&{plazaPlannerVersion:'rooms-rails-bays-activity-v1'}),
     sourceRevision: revision, sourceModified, seed: city.seed, world: { width: city.width, height: city.height },
     ...(activity && { amenityAllocation: model.geometry.plazaAmenityAllocation }),
     ...(architectural && { visualDiagnostics: { version: overlayVersion, styles: architecturalOverlayStyles,

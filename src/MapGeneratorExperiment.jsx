@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Footprint } from './Footprint.jsx';
+import { LargeParkMap } from './LargeParkMap.jsx';
 import { MapViewport } from './StreetViewport.jsx';
 import { BuildingOverlays, CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend, PlazaDesignOverlay } from './PedestrianSemanticsMap.jsx';
 import { IntersectionTrafficOverlay, TrafficInspector } from './IntersectionTrafficOverlay.jsx';
@@ -138,6 +139,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
       <path className="mg-plaza" d={geometryPath(checkpoint.groundProgress.plazas)} fillRule="evenodd" />
       <path className="mg-greenspace" d={geometryPath(checkpoint.groundProgress.greenspaces)} fillRule="evenodd" />
     </>}
+    <LargeParkMap parks={semantics?.largeParkArchitecture??checkpoint?.parkArchitecture} diagnostics={overlays.largeParkDiagnostics} rejected={overlays.largeParkRejected} />
     <Footprint className="mg-buildings" d={buildingFootprints} />
     {metricStreets && semantics?.metricRoads ? <MetricRoads layout={semantics.metricRoads} median={semantics.surfaces.median}
       trees={semantics.medianTrees} crossings={semantics.crossings} crossingSurface={semantics.surfaces.crossing} /> :

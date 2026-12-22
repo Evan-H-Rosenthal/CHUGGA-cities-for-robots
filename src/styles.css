@@ -356,6 +356,11 @@ form > label:first-child select { width: 100%; }
 .mg-stage-buttons small { font-size: 0.68rem; color: #53625e; }
 .mg-stage-buttons .mg-stage-complete { border-color: #70967e; background: #e1ece2; }
 .mg-stage-buttons .mg-stage-active { border-color: #ac9760; background: #fff3d2; opacity: 1; }
+.mg-stage-buttons.mg-seven-stages { grid-template-columns: repeat(7,minmax(0,1fr)); }
+.mg-seven-stages .mg-stage-description { display: none; }
+.mg-seven-stages button { min-height: 38px; font-size: 0.76rem; }
+@media(max-width:1050px) { .mg-stage-buttons.mg-seven-stages { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(max-width:540px) { .mg-stage-buttons.mg-seven-stages { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .mg-linear-settings { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .mg-linear-world { border: 0; padding: 0; margin-block: 5px; }
 .mg-linear-settings details[open] { flex-basis: 100%; }

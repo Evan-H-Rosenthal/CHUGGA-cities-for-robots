@@ -83,6 +83,7 @@ export function point([x, y]) {
 
 export const xy = ({ x, y }) => [x, y];
 export const write = geometry => writer.write(geometry);
+export const readGeometry = geometry => reader.read(geometry);
 
 function parts(geometry, type) {
   if (!geometry || geometry.isEmpty()) return [];

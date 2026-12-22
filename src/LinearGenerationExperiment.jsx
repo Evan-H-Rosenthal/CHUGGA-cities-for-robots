@@ -7,8 +7,10 @@ import { TrafficInspector } from './IntersectionTrafficOverlay.jsx';
 import { selectPlazaDestination, savePlazaFiles } from './plaza-export-files.js';
 import { contains } from './city/urban/geometry.js';
 import { amenityDefaults } from './city/semantics/plaza-activity-settings.js';
+import { parkPathDefaults, parkPathFields, validParkWidths } from './city/semantics/large-park-settings.js';
+import { createParkContactSheet } from './city/large-park-diagrams.js';
 
-const stages = [
+const legacyStages = [
   { label: 'Terrain, tensor fields, water, and parks', description: 'Establish the terrain, directional fields, waterways and major park reserves.' },
   { label: 'Streets / Big Park Paths', description: 'Trace streets and park paths, extract blocks and assign lane configurations.' },
   { label: 'Buildings / Entrances / Uses', description: 'Subdivide buildable land into footprints and assign accessible entrances and uses.' },
@@ -22,13 +24,17 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false }) {
+  const stageOf = legacy => largeParkArchitecture && legacy >= 3 ? legacy + 1 : legacy;
+  const stages = largeParkArchitecture ? [legacyStages[0], {label: "Streets", description: "Establish roads and park boundaries."}, {label: "Large Parks", description: "Design facilities, entrances and hierarchical park paths."}, ...legacyStages.slice(2)] : legacyStages;
+  const finalStage=stages.length;
   const [fields, setFields] = useState([]);
   const [draft, setDraft] = useState(null);
   const [streetSettings, setStreetSettings] = useState(expandedDefaults);
   const [roomier, setRoomier] = useState(true);
   const [robot, setRobot] = useState(robotDefaults);
   const [amenitySettings, setAmenitySettings] = useState(amenityDefaults);
+  const [parkSettings,setParkSettings]=useState(parkPathDefaults);
   const [checkpoints, setCheckpoints] = useState([]);
   const [running, setRunning] = useState(null);
   const [progress, setProgress] = useState({});
@@ -84,7 +90,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         const { stage, requestId, type, elapsed, ...result } = data;
         const signature = request.current.signature;
         setCheckpoints(previous => [...previous.slice(0, stage - 1), { ...previous[stage - 2], ...result, stage, elapsed, signature }]);
-        if (stage === 6) setOverlays(current => ({ ...current, robot: true }));
+        if (stage === finalStage) setOverlays(current => ({ ...current, robot: true }));
         setProgress({});
         setRunning(null);
       } else if (data.type === 'error') {
@@ -106,14 +112,16 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   const settings = draft && streetGenerationSettings(draft, roomier);
   const signature = stage => JSON.stringify([
     ...(stage === 1 ? [seed.trim()] : []),
-    ...fields.filter(field => settingStage(field.key) === stage).map(field => settings?.[field.key]),
+    ...fields.filter(field => stageOf(settingStage(field.key)) === stage).map(field => settings?.[field.key]),
     ...(stage === 2 ? Object.values(streetSettings) : []),
-    ...(stage === 5 && activityPlazas ? [...Object.values(amenitySettings),...Object.values(robot)] : []),
-    ...(stage === 6 ? Object.values(robot) : []),
+    ...(stage === stageOf(5) && activityPlazas ? [...Object.values(amenitySettings),...Object.values(robot)] : []),
+    ...(stage === finalStage ? Object.values(robot) : []),
+    ...(largeParkArchitecture && stage === 3 ? [...Object.values(parkSettings),...Object.values(robot)] : []),
   ]);
-  const validStage = stage => draft && fields.filter(field => settingStage(field.key) === stage).every(field =>
+  const validStage = stage => draft && fields.filter(field => stageOf(settingStage(field.key)) === stage).every(field =>
     typeof field.initial === 'boolean' || Number.isFinite(draft[field.key]) && draft[field.key] >= field.min && draft[field.key] <= field.max)
-    && (stage !== 6 && !(stage === 5 && activityPlazas) || validRobot(robot));
+    && (stage !== finalStage && !(stage === stageOf(5) && activityPlazas) || validRobot(robot))
+    && (!largeParkArchitecture || stage !== 3 || validParkWidths(parkSettings)&&validRobot(robot));
   const matches = index => checkpoints[index]?.signature === signature(index + 1);
   const current = checkpoints.at(-1);
   const completed = checkpoints.length;
@@ -136,20 +144,20 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, amenitySettings,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, amenitySettings, largeParkArchitecture, parkSettings,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
   const city = current?.city ? (running === 2 && progress.roads ? { ...current.city, roads: progress.roads } :
-    running === 3 && progress.buildings ? { ...current.city, buildings: progress.buildings, buildingHoles: [] } : current.city) : progress.terrain;
+    running === stageOf(3) && progress.buildings ? { ...current.city, buildings: progress.buildings, buildingHoles: [] } : current.city) : progress.terrain;
   const semantics = current?.semantics;
   const checkpoint = { streets: current?.streets, buildings: progress.resolvedBuildings ?? current?.buildings,
-    roadProgress: running === 2 && !!progress.roads, buildingProgress: running === 3 && !!progress.buildings,
-    groundProgress: progress.ground, furnitureProgress: running === 5 ? progress.furniture : undefined };
+    roadProgress: running === 2 && !!progress.roads, buildingProgress: running === stageOf(3) && !!progress.buildings,
+    groundProgress: progress.ground, parkArchitecture: current?.parkArchitecture, furnitureProgress: running === stageOf(5) ? progress.furniture : undefined };
   const traffic = overlays.traffic && semantics?.intersectionTraffic;
   const inspectedBuildings = semantics?.buildings ?? checkpoint.buildings;
   const selectedBuilding = inspectedBuildings?.find(building => building.id === buildingId);
-  const hasClearance = completed === 6;
+  const hasClearance = completed === finalStage;
   const hasBuildingOverlay = overlays.buildingUse || overlays.buildingAccess;
   const showingDiagnostics = overlays.ramps || semanticOverlays.some(([key]) => overlays[key]);
 
@@ -179,9 +187,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   }
 
   function download() {
-    const { city, semantics, streets, buildings } = current;
+    const { city, semantics, streets, buildings, parkArchitecture } = current;
     const payload = { ...city, checkpointStage: completed,
-      ...(semantics ? { semantics } : { checkpoint: { streets, buildings } }) };
+      ...(semantics ? { semantics } : { checkpoint: { streets, buildings, parkArchitecture } }) };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
     const anchor = document.createElement('a');
     anchor.href = url;
@@ -190,8 +198,24 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function downloadParks() {
+    const parks=current?.semantics?.largeParkArchitecture??current?.parkArchitecture;
+    if(!parks)return;
+    const payload={schema:'chugga-large-parks/1',experimentVersion:'large-park-architecture-v1',units:'meters',coordinates:{origin:[0,0],x:'right',y:'down'},
+      sourceRevision:typeof __CHUGGA_REVISION__==='undefined'?'unavailable':__CHUGGA_REVISION__,
+      sourceModified:typeof __CHUGGA_SOURCE_MODIFIED__==='undefined'?null:__CHUGGA_SOURCE_MODIFIED__,seed:current.city.seed,world:{width:current.city.width,height:current.city.height},
+      checkpointStage:completed,engineSettings:current.city.settings,streetSettings,parkSettings,amenitySettings,robot,parks};
+    setExportStatus('');setExporting('Choose park export folder');
+    try {
+      const destination=await selectPlazaDestination(current.city.seed,'large-parks');
+      const saved=await savePlazaFiles(destination,[{name:'large-park-architecture.json',blob:new Blob([JSON.stringify(payload)],{type:'application/json'})},
+        {name:'large-park-contact-sheet.svg',blob:new Blob([createParkContactSheet(parks,current.city.seed)],{type:'image/svg+xml'})}]);
+      setExportStatus(parks.length+' large parks exported to '+saved);
+    }catch(error){if(error.name!=='AbortError')setExportStatus('Park export failed: '+error.message);}finally{setExporting('');}
+  }
+
   async function exportPlazas() {
-    if (!upstreamCivic || completed !== 6 || stale >= 0 || running || exporting) return;
+    if (!upstreamCivic || completed !== finalStage || stale >= 0 || running || exporting) return;
     setExportStatus('');
     setExporting('Choose export folder');
     try {
@@ -215,11 +239,11 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     ['turningFrequency', 'Turning lane frequency (%)']];
   return <section className="agent-experiment mg-experiment mg-metric-profile mg-linear-experiment">
     <div className="agent-panel">
-      <div className="mg-stage-buttons" aria-label="Generation checkpoints">
+      <div className={largeParkArchitecture?"mg-stage-buttons mg-seven-stages":"mg-stage-buttons"} aria-label="Generation checkpoints">
         {stages.map(({ label, description }, index) => {
           const stage = index + 1;
           const status = running === stage ? 'Running' : completed >= stage ? stale >= 0 && index >= stale ? 'Out of date' : 'Complete' : 'Pending';
-          return <button type="button" key={label} disabled={!canRun(stage)} onClick={() => run(stage)}
+          return <button type="button" key={label} title={description} disabled={!canRun(stage)} onClick={() => run(stage)}
             className={status === 'Complete' ? 'mg-stage-complete' : running === stage ? 'mg-stage-active' : ''}>
             <span>{stage}. {label}</span>
             <span className="mg-stage-description">{description}</span>
@@ -229,17 +253,19 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       </div>
       <div className="agent-toolbar">
         <button type="button" onClick={download} disabled={!current || !!running}>Download geometry JSON</button>
+        {largeParkArchitecture&&<button type="button" onClick={downloadParks} disabled={completed<3||stale>=0||!!running||!!exporting}>Export Large Parks</button>}
         {upstreamCivic && <button type="button" onClick={exportPlazas}
-          disabled={completed !== 6 || stale >= 0 || !!running || !!exporting}>Export Plazas</button>}
+          disabled={completed !== finalStage || stale >= 0 || !!running || !!exporting}>Export Plazas</button>}
         {upstreamCivic && (exporting || exportStatus) && <span role="status">{exporting || exportStatus}</span>}
         <button type="button" disabled={!draft || !!running} onClick={() => {
           setDraft(defaults.current);
           setStreetSettings(expandedDefaults);
           setAmenitySettings(amenityDefaults);
+          setParkSettings(parkPathDefaults);
         }}>Reset layout settings</button>
         {running ? <span role="status">{progress.message}</span> : stale >= 0 ?
           <span role="status">Settings changed. Rerun step {stale + 1} before continuing.</span> :
-          <span>{completed}/6 checkpoints complete</span>}
+          <span>{completed}/{finalStage} checkpoints complete</span>}
       </div>
       {draft && <fieldset className="agent-fields mg-primary mg-linear-world" disabled={!!running}>
         {fields.filter(field => ['width', 'height'].includes(field.key)).map(field =>
@@ -259,6 +285,12 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
             </label>)}
           </fieldset>
         </details>)}
+        {largeParkArchitecture && <details className="agent-settings">
+          <summary>Large park path widths</summary>
+          <fieldset className="agent-fields mg-settings" disabled={!!running}>
+            {parkPathFields.map(({key,label,min,max})=><label key={key}>{label}<input type="number" min={min} max={max} step="0.1" value={parkSettings[key]} onChange={event=>setParkSettings(current=>({...current,[key]:Number(event.target.value)}))} /></label>)}
+          </fieldset>
+        </details>}
         {activityPlazas && <details className="agent-settings">
           <summary>Plaza amenity goals (% of ordinary plazas)</summary>
           <fieldset disabled={!!running} className="agent-fields mg-settings">
@@ -282,23 +314,25 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         {overlayControl(['tensor', 'Tensor fields'], completed >= 1)}
         {upstreamCivic && overlayControl(['civicDiagnostics', 'Civic street diagnostics'], completed >= 1)}
         {overlayControl(['blocks', 'Blocks'], completed >= 2)}
+        {largeParkArchitecture && overlayControl(['largeParkDiagnostics','Large park routes and destinations'],completed>=3)}
+        {largeParkArchitecture && overlayControl(['largeParkRejected','Rejected park candidates'],completed>=3)}
         {composedPlazas && overlayControl(['radialBuildable', 'Buildable radial parcels'], completed >= 2)}
         {semanticOverlays.map(([key, label]) => overlayControl([key, label],
-          key === 'buildingUse' || key === 'buildingAccess' ? completed >= 3 : hasClearance))}
+          key === 'buildingUse' || key === 'buildingAccess' ? completed >= stageOf(3) : hasClearance))}
         {overlayControl(['ramps', 'Ramp locations'], hasClearance)}
-        {overlayControl(['traffic', 'Traffic layout'], completed >= 5)}
-        {upstreamCivic && overlayControl(['busRoute', 'Bus route'], completed >= 5)}
+        {overlayControl(['traffic', 'Traffic layout'], completed >= stageOf(5))}
+        {upstreamCivic && overlayControl(['busRoute', 'Bus route'], completed >= stageOf(5))}
         {overlayControl(['scaleReferences', 'Scale references'], hasClearance)}
         {designedPlazas && <>
-          {overlayControl(['plazaArchetypes', 'Plaza archetypes'], completed >= 5)}
-          {overlayControl(['plazaZones', 'Plaza functional zones'], completed >= 5)}
-          {overlayControl(['plazaCirculation', 'Reserved plaza circulation'], completed >= 5)}
+          {overlayControl(['plazaArchetypes', 'Plaza archetypes'], completed >= stageOf(5))}
+          {overlayControl(['plazaZones', 'Plaza functional zones'], completed >= stageOf(5))}
+          {overlayControl(['plazaCirculation', 'Reserved plaza circulation'], completed >= stageOf(5))}
           {composedPlazas && <>
-            {overlayControl(['plazaAxes', 'Plaza architectural axes'], completed >= 5)}
-            {overlayControl(['plazaModules', 'Furniture modules'], completed >= 5)}
-            {overlayControl(['plazaComposition', 'Plaza palettes and composition scores'], completed >= 5)}
-            {upstreamCivic && overlayControl(['civicSectors', 'Circular plaza sectors and tree grid'], completed >= 5)}
-            {architecturalPlazas && overlayControl(['architecturalRooms', 'Rooms, shared paths, rails and bays'], completed >= 5)}
+            {overlayControl(['plazaAxes', 'Plaza architectural axes'], completed >= stageOf(5))}
+            {overlayControl(['plazaModules', 'Furniture modules'], completed >= stageOf(5))}
+            {overlayControl(['plazaComposition', 'Plaza palettes and composition scores'], completed >= stageOf(5))}
+            {upstreamCivic && overlayControl(['civicSectors', 'Circular plaza sectors and tree grid'], completed >= stageOf(5))}
+            {architecturalPlazas && overlayControl(['architecturalRooms', 'Rooms, shared paths, rails and bays'], completed >= stageOf(5))}
           </>}
         </>}
       </fieldset>
@@ -320,9 +354,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         {composedPlazas && checkpoint.streets?.radialBuildable && <span>
           {checkpoint.streets.radialBuildable.blockCount} buildable radial parcels, {Math.round(checkpoint.streets.radialBuildable.area).toLocaleString()} m²
         </span>}
-        {completed >= 3 && <span>{inspectedBuildings?.length ?? 0} building footprints</span>}
-        {completed >= 4 && <span>{semantics?.metricRoads.stalls?.length ?? 0} street parking spaces</span>}
-        {completed >= 5 && <span>{semantics?.streetFurniture.length ?? 0} furniture items</span>}
+        {completed >= stageOf(3) && <span>{inspectedBuildings?.length ?? 0} building footprints</span>}
+        {completed >= stageOf(4) && <span>{semantics?.metricRoads.stalls?.length ?? 0} street parking spaces</span>}
+        {completed >= stageOf(5) && <span>{semantics?.streetFurniture.length ?? 0} furniture items</span>}
       </div>}
       {upstreamCivic && checkpoint.streets?.civicDiagnostics && <details className="mg-geometry-checks" open={overlays.civicDiagnostics || undefined}>
         <summary>Civic street diagnostics</summary>
@@ -346,15 +380,30 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
           <span>Orange: dangling endpoint, fragment or tight curve</span><span>Purple: disconnected group</span><span>Blue: reserved approach</span>
           <span>Green: validated approach curve</span></div>}
       </details>}
+      {largeParkArchitecture && (semantics?.largeParkArchitecture??checkpoint.parkArchitecture) && <details className="mg-geometry-checks">
+        <summary>Large park architecture diagnostics</summary>
+        <div className="agent-metrics"><span>Gold: kiosk courts</span><span>Teal: sports</span><span>Peach: playgrounds</span><span>Grey: buildings</span><span>Blue: water</span></div>
+        {!(semantics?.largeParkArchitecture??checkpoint.parkArchitecture).length&&<span>No ordinary large park reserves in this city.</span>}
+        {overlays.largeParkDiagnostics&&<div className="agent-metrics"><span>Blue: primary paths and robot-center area</span><span>Orange: secondary paths</span><span>Green: gates</span><span>Gold: interaction regions</span><span>Red: inaccessible or rejected sites</span></div>}
+        {(semantics?.largeParkArchitecture??checkpoint.parkArchitecture).map(park=><div key={park.id} className="agent-metrics">
+          <strong>{park.id} · {park.program}</strong><span>{park.statistics.facilityCount} facilities</span><span>{park.entrances.length} gates</span>
+          <span>{Math.round(park.statistics.lawnArea)} m² lawn</span><span>{Math.round(Object.values(park.statistics.pathLengths).reduce((a,b)=>a+b,0))} m paths</span>
+          {Object.entries(park.statistics.pathLengths).filter(([,length])=>length>0).map(([kind,length])=><span key={kind}>{Math.round(length)} m {kind}</span>)}
+          <span>{park.omissions.length} omitted proposals</span><span>{(park.validation.finalDisconnectedEntrances??park.validation.unconnectedEntrances).length} disconnected gates</span>
+          <span>{(park.validation.finalInaccessibleDestinations??park.validation.unconnectedDestinations).length} inaccessible destinations</span>
+          <span>{park.validation.graphComponents} graph components</span><span>{park.validation.finalUncoveredGraphEdges??park.validation.uncoveredGraphEdges} uncovered graph edges</span>
+          {[...new Set(park.omissions.map(omission=>omission.reason))].map(reason=><span key={reason}>{park.omissions.filter(omission=>omission.reason===reason).length} {reason.replaceAll('-',' ')}</span>)}
+        </div>)}
+      </details>}
       {selectedBuilding && <div className="agent-metrics">
         <strong>Building {selectedBuilding.id} · {selectedBuilding.use} · {Math.round(selectedBuilding.area)} m²</strong>
         <span>{selectedBuilding.entrances.length} entrances</span>
         {hasClearance && <span>{selectedBuilding.entrances.filter(entrance => entrance.robotAccessible).length} robot delivery points</span>}
       </div>}
-      {upstreamCivic && completed >= 5 && semantics?.busRoutes?.map(route => <div key={route.id} className="agent-metrics">
+      {upstreamCivic && completed >= stageOf(5) && semantics?.busRoutes?.map(route => <div key={route.id} className="agent-metrics">
         <span>Bus loop: {Math.round(route.length).toLocaleString()} m</span><span>{route.stops.length} stops</span>
       </div>)}
-      {semantics && completed >= 5 && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats} highlight={highlight} onHighlight={setHighlight} />}
+      {semantics && completed >= stageOf(5) && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats} highlight={highlight} onHighlight={setHighlight} />}
       {designedPlazas && semantics?.plazaDesigns && <PlazaDesignLegend overlays={overlays} />}
       {overlays.architecturalRooms && <div className="agent-metrics">
         <span>Dashed purple: rooms</span><span>Blue: shared routes</span><span>Orange: rails</span>
