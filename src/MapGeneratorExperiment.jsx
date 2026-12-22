@@ -139,7 +139,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
       <path className="mg-plaza" d={geometryPath(checkpoint.groundProgress.plazas)} fillRule="evenodd" />
       <path className="mg-greenspace" d={geometryPath(checkpoint.groundProgress.greenspaces)} fillRule="evenodd" />
     </>}
-    <LargeParkMap parks={semantics?.largeParkArchitecture??checkpoint?.parkArchitecture} diagnostics={overlays.largeParkDiagnostics} rejected={overlays.largeParkRejected} />
+    <LargeParkMap parks={semantics?.largeParkArchitecture??checkpoint?.parkArchitecture} diagnostics={overlays.largeParkDiagnostics} rejected={overlays.largeParkRejected} roomBoundaries={overlays.landscapeRooms} />
     <Footprint className="mg-buildings" d={buildingFootprints} />
     {metricStreets && semantics?.metricRoads ? <MetricRoads layout={semantics.metricRoads} median={semantics.surfaces.median}
       trees={semantics.medianTrees} crossings={semantics.crossings} crossingSurface={semantics.surfaces.crossing} /> :

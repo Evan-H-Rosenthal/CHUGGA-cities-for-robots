@@ -24,7 +24,7 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false }) {
   const stageOf = legacy => largeParkArchitecture && legacy >= 3 ? legacy + 1 : legacy;
   const stages = largeParkArchitecture ? [legacyStages[0], {label: "Streets", description: "Establish roads and park boundaries."}, {label: "Large Parks", description: "Design facilities, entrances and hierarchical park paths."}, ...legacyStages.slice(2)] : legacyStages;
   const finalStage=stages.length;
@@ -144,7 +144,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, amenitySettings, largeParkArchitecture, parkSettings,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, amenitySettings, largeParkArchitecture, parkSettings, landscapeRooms,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -201,7 +201,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   async function downloadParks() {
     const parks=current?.semantics?.largeParkArchitecture??current?.parkArchitecture;
     if(!parks)return;
-    const payload={schema:'chugga-large-parks/1',experimentVersion:'large-park-architecture-v1',units:'meters',coordinates:{origin:[0,0],x:'right',y:'down'},
+    const payload={schema:landscapeRooms?'chugga-large-parks/2':'chugga-large-parks/1',experimentVersion:landscapeRooms?'landscape-rooms-v1':'large-park-architecture-v1',units:'meters',coordinates:{origin:[0,0],x:'right',y:'down'},
       sourceRevision:typeof __CHUGGA_REVISION__==='undefined'?'unavailable':__CHUGGA_REVISION__,
       sourceModified:typeof __CHUGGA_SOURCE_MODIFIED__==='undefined'?null:__CHUGGA_SOURCE_MODIFIED__,seed:current.city.seed,world:{width:current.city.width,height:current.city.height},
       checkpointStage:completed,engineSettings:current.city.settings,streetSettings,parkSettings,amenitySettings,robot,parks};
@@ -315,6 +315,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         {upstreamCivic && overlayControl(['civicDiagnostics', 'Civic street diagnostics'], completed >= 1)}
         {overlayControl(['blocks', 'Blocks'], completed >= 2)}
         {largeParkArchitecture && overlayControl(['largeParkDiagnostics','Large park routes and destinations'],completed>=3)}
+        {landscapeRooms && overlayControl(['landscapeRooms','Landscape room boundaries'],completed>=3)}
         {largeParkArchitecture && overlayControl(['largeParkRejected','Rejected park candidates'],completed>=3)}
         {composedPlazas && overlayControl(['radialBuildable', 'Buildable radial parcels'], completed >= 2)}
         {semanticOverlays.map(([key, label]) => overlayControl([key, label],
@@ -392,6 +393,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
           <span>{park.omissions.length} omitted proposals</span><span>{(park.validation.finalDisconnectedEntrances??park.validation.unconnectedEntrances).length} disconnected gates</span>
           <span>{(park.validation.finalInaccessibleDestinations??park.validation.unconnectedDestinations).length} inaccessible destinations</span>
           <span>{park.validation.graphComponents} graph components</span><span>{park.validation.finalUncoveredGraphEdges??park.validation.uncoveredGraphEdges} uncovered graph edges</span>
+          {park.layoutDiagnostics&&<><span>{park.rooms.length} landscape rooms</span><span>{park.loops.length} connected landscape circuits</span><span>{(park.layoutDiagnostics.majorNearBoundaryShare*100).toFixed(0)}% major routes within 12 m of boundary</span></>}
           {[...new Set(park.omissions.map(omission=>omission.reason))].map(reason=><span key={reason}>{park.omissions.filter(omission=>omission.reason===reason).length} {reason.replaceAll('-',' ')}</span>)}
         </div>)}
       </details>}

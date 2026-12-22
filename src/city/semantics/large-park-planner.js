@@ -413,3 +413,6 @@ export function planLargePark({id,shape,land,pavement,seed,settings=parkPathDefa
     omissions,rejections,validation,statistics:{facilityCount:installed.length,pathLengths:Object.fromEntries(Object.keys(settings).map(kind=>[kind,paths.filter(path=>path.kind===kind).reduce((sum,path)=>sum+path.centerline.getLength(),0)])),lawnArea:lawns.getArea(),largestLawn:Math.max(0,...polygons(lawns).map(part=>part.getArea())),restrictedArea:restricted.getArea()}};
   return {record,shape,paths:gardenPaths,pedestrianOnly,restricted,entrances,centerlines:paths.map(path=>path.centerline),facilities:installed};
 }
+
+// Metric catalogue and topology utilities shared with the landscape-room checkpoint.
+export { catalogue, chooseProgram, parkFrame, gateCandidates, candidatesFor, facilityCandidate, connectivityGraph, upgradePromenade };

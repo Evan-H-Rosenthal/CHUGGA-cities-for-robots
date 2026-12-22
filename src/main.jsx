@@ -14,15 +14,17 @@ const checkpoints = [
   { id: 'mapgenerator-upstream-civic', label: 'Upstream Civic Centers', description: 'Integrated radial civic parks, composed public spaces, refined buildings and curbside bus stops.' },
   { id: 'mapgenerator-architectural-plazas', label: 'Upstream Civic Centers · Rooms, Rails & Bays', description: 'Morphology-aware plaza rooms, shared circulation and repeating architectural furnishing bays.' },
   { id: 'mapgenerator-activity-plazas', label: 'Upstream Civic Centers · Activity Programming', description: 'Architectural plaza rooms with programmed gathering areas, public seating, vendor pads and coordinated amenities.' },
-  { id: 'mapgenerator-large-parks', label: 'Upstream Civic Centers · Large Park Architecture (latest)', description: 'Destination-driven large parks, recreational facilities, lakes and hierarchical pedestrian paths.' },
+  { id: 'mapgenerator-large-parks', label: 'Upstream Civic Centers · Large Park Architecture', description: 'Destination-driven large parks, recreational facilities, lakes and hierarchical pedestrian paths.' },
+  { id: 'mapgenerator-landscape-rooms', label: 'Upstream Civic Centers · Landscape Rooms (latest)', description: 'Composed landscape rooms, interior spines, meadows, woodland trails and connected scenic circuits.' },
 ];
 
 function App() {
-  const [selection, setSelection] = useState('mapgenerator-large-parks');
+  const [selection, setSelection] = useState('mapgenerator-landscape-rooms');
   const [seed, setSeed] = useState('42');
   const checkpoint = checkpoints.find(item => item.id === selection);
   const expandedStreets = selection === 'mapgenerator-expanded';
-  const largeParkArchitecture=selection==='mapgenerator-large-parks';
+  const landscapeRooms=selection==='mapgenerator-landscape-rooms';
+  const largeParkArchitecture=landscapeRooms||selection==='mapgenerator-large-parks';
   const activityPlazas = largeParkArchitecture||selection === 'mapgenerator-activity-plazas';
   const architecturalPlazas = activityPlazas || selection === 'mapgenerator-architectural-plazas';
   const upstreamCivic = architecturalPlazas || selection === 'mapgenerator-upstream-civic';
@@ -53,7 +55,7 @@ function App() {
         </div>
       </form>
       {linearGeneration ? (
-        <LinearGenerationExperiment key={selection} seed={seed} designedPlazas={designedPlazas} composedPlazas={composedPlazas} upstreamCivic={upstreamCivic} architecturalPlazas={architecturalPlazas} activityPlazas={activityPlazas} largeParkArchitecture={largeParkArchitecture} />
+        <LinearGenerationExperiment key={selection} seed={seed} designedPlazas={designedPlazas} composedPlazas={composedPlazas} upstreamCivic={upstreamCivic} architecturalPlazas={architecturalPlazas} activityPlazas={activityPlazas} largeParkArchitecture={largeParkArchitecture} landscapeRooms={landscapeRooms} />
       ) : (
         <MapGeneratorExperiment key={selection} seed={seed} metricStreets={metricStreets} expandedStreets={expandedStreets} />
       )}

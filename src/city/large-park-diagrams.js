@@ -1,5 +1,6 @@
 export const parkFacilityColors={court:'#e5cc90',sports:'#7badaa',playground:'#dcb48b',service:'#929187',cultural:'#ac9d96',water:'#a8d6ef'};
 export const parkPathColors={promenade:'#f4e4c2',primary:'#f5efe3',secondary:'#f6f1e6',connector:'#f7f2e8',scenic:'#ddc9a6'};
+export const landscapeRoomColors={meadow:'#c6dfa4',woodland:'#91b68a',waterfront:'#a4c9b7',recreational:'#b7ce9c',civic:'#c8d5ad',commercial:'#dacfae'};
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
 const trace=(coords,close=false)=>coords?.length?'M'+coords.map(at=>at.join(' ')).join('L')+(close?'Z':''):'';
 function geometryPath(geometry){
@@ -21,6 +22,7 @@ function panel(park,diagnostic,x,y){
   const left=Math.min(...xs)-5,top=Math.min(...ys)-5,w=Math.max(...xs)-left+5,h=Math.max(...ys)-top+5;
   const metricBar=w>100?20:w>50?10:5;
   const content=[shape(park.boundary,'#b9d7a8','#849c73',0.25),shape(park.perimeterSidewalk,'#f5efe3'),shape(park.actualPedestrianSurface??park.pedestrianSurface,'#f5efe3')];
+  for(const room of park.rooms??[])content.push(shape(room.landscapeGeometry,landscapeRoomColors[room.role]));
   const clip='park-path-'+park.id+'-'+x+'-'+y;
   content.push(`<clipPath id="${clip}"><path d="${geometryPath(park.actualPedestrianSurface??park.pedestrianSurface)}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${clip})">`);
   for(const path of park.paths)content.push(shape(path.geometry,parkPathColors[path.kind],'#899378',0.12));
@@ -34,8 +36,9 @@ function panel(park,diagnostic,x,y){
   for(const bridge of park.bridges??[])content.push(shape(bridge.geometry,'#d9c8a5','#7a6d55',0.3));
   for(const gate of park.entrances.filter(gate=>gate.reconciled!==false))content.push(shape(gate.transition,'#f4edde'));
   if(diagnostic){
+    for(const room of park.rooms??[])content.push(shape(room.geometry,'none','#56775a',0.3,1,'1.5 0.8'),label(room.center,room.role,2.2));
     content.push(shape(park.actualRobotCenterSurface??park.robotCenterSurface,'#557ec9','none',0,0.28));
-    for(const path of park.paths)content.push(shape(path.centerline,'none',path.kind==='secondary'?'#bd7d29':'#375f9c',0.35));
+    for(const path of park.paths)content.push(shape(path.centerline,'none',path.kind==='secondary'?'#bd7d29':path.kind==='scenic'?'#557d4f':'#375f9c',0.35));
     for(const node of park.graph.nodes)content.push(dot(node.at,0.35,'#254a6d'));
     for(const f of park.facilities){content.push(shape(f.allocationRegion,'none','#ad7a29',0.35,1,'1 0.6'),shape(f.interaction.geometry,'#f3ba55','none',0,0.7),
       dot(f.access,0.7,f.interaction.robotAccessible?'#235f63':'#b54338'),label([f.access[0],f.access[1]-1.3],f.kind));}
@@ -47,15 +50,17 @@ function panel(park,diagnostic,x,y){
 
 /** Vector contact sheet drawn from the same metric park plan and colors as the live view. */
 export function createParkContactSheet(parks,seed){
-  const height=Math.max(160,80+parks.length*450);
+  const landscape=parks.some(park=>park.rooms);
+  const headerHeight=landscape?80:60;
+  const height=Math.max(160,headerHeight+20+parks.length*450);
   const rows=parks.map((park,i)=>{
-    const y=60+i*450;
+    const y=headerHeight+i*450;
     return `<text x="20" y="${y+16}" font-size="17" font-weight="bold">${escape(park.id)} · ${escape(park.program)} · ${Math.round(park.analysis.area)} m² · ${park.facilities.length} facilities · ${park.entrances.length} gates</text>
       <text x="20" y="${y+40}" font-size="13">Park layout</text><text x="620" y="${y+40}" font-size="13">Routes, activity regions and robot clearance</text>
       <rect x="20" y="${y+48}" width="580" height="380" fill="#eeeae0" stroke="#b6b5a8"/><rect x="620" y="${y+48}" width="580" height="380" fill="#eeeae0" stroke="#b6b5a8"/>
       ${panel(park,false,20,y+48)}${panel(park,true,620,y+48)}`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="${height}" viewBox="0 0 1220 ${height}" font-family="Arial,sans-serif" fill="#26352e"><rect width="1220" height="${height}" fill="#faf9f4"/>
-    <text x="20" y="25" font-size="22" font-weight="bold">CHUGGA · Large Park Architecture · seed ${escape(seed)}</text>
-    <text x="20" y="45" font-size="12">Gold: courts · teal: sports · peach: playground · grey: buildings · blue: water · blue routes: primary · orange: secondary · green: gates</text>${rows.join('')}</svg>`;
+    <text x="20" y="25" font-size="22" font-weight="bold">CHUGGA · ${landscape?'Landscape Rooms':'Large Park Architecture'} · seed ${escape(seed)}</text>
+    <text x="20" y="45" font-size="12">Gold: courts · teal: sports · peach: playground · grey: buildings · blue: water · blue routes: primary · orange: secondary · green: gates</text>${landscape?`<text x="20" y="64" font-size="12">Landscape rooms</text>${Object.entries(landscapeRoomColors).map(([role,color],i)=>`<rect x="${130+i*120}" y="54" width="12" height="12" fill="${color}"/><text x="${146+i*120}" y="64" font-size="12">${role}</text>`).join('')}`:''}${rows.join('')}</svg>`;
 }
