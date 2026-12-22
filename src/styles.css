@@ -536,3 +536,14 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-civic-sector-label { font-size: 1.45px; fill: #233a39; stroke: #fcf9ee; stroke-width: 0.3; paint-order: stroke; }
 .mapgenerator .mg-civic-tree-installed { fill: #246c31; stroke: #fff; stroke-width: 0.15; }
 .mapgenerator .mg-civic-tree-omitted { fill: none; stroke: #985845; stroke-width: 0.2; stroke-dasharray: 0.3 0.18; }
+.park-lab { padding: 10px; flex: 1; min-height: 0; overflow: auto; }
+.lab-controls { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: end; padding-bottom: 10px; }
+.lab-controls label { display: flex; flex-direction: column; gap: 3px; }
+.lab-controls input[type=number] { width: 82px; }
+.lab-controls input[type=file] { max-width: 210px; }
+.lab-panels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.lab-panels article { border: 1px solid #abb6ad; background: #f7f8f5; min-width: 0; }
+.lab-panels header { display: flex; align-items: center; justify-content: space-between; padding: 8px; }
+.lab-panels svg { display:block; width:100%; height: min(58vh, 520px); background: #eeeee8; }
+.lab-metrics { display:flex; flex-wrap:wrap; gap: 5px 12px; padding:8px; }
+@media(max-width: 700px){.lab-panels{grid-template-columns:1fr;}}

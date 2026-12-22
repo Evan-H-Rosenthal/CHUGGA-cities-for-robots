@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import MapGeneratorExperiment from './MapGeneratorExperiment.jsx';
 import LinearGenerationExperiment from './LinearGenerationExperiment.jsx';
+const ParkCirculationLab=lazy(()=>import('./ParkCirculationLab.jsx'));
 import './styles.css';
 
 const checkpoints = [
+  { id: 'park-circulation-lab', label: 'Park Circulation Laboratory', description: 'Compare native park paths independently of city generation.' },
   { id: 'mapgenerator', label: 'Original generator', description: 'Seeded tensor-field streets, blocks and buildings, with pedestrian surface analysis.' },
   { id: 'mapgenerator-metric', label: 'Metric streets', description: 'Real-world road widths, lane markings and metric pedestrian infrastructure.' },
   { id: 'mapgenerator-expanded', label: 'Expanded Street Configuration', description: 'Configurable lane compositions, parking, one-way streets and turning pockets.' },
@@ -46,17 +48,17 @@ function App() {
             </optgroup>
           </select>
         </label>
-        <label>
+        {selection!=='park-circulation-lab'&&<label>
           Seed
           <input value={seed} onChange={event => setSeed(event.target.value)} spellCheck={false} />
-        </label>
+        </label>}
         <p className="checkpoint-description">{checkpoint.description}</p>
         <div className="project-intro">
           <strong>Procedural City Generator</strong>
           <p>An actively developed tool for generating realistic, metric urban environments for autonomous sidewalk delivery robot simulation. The current experiments focus on 2D city geometry and pedestrian navigation.</p>
         </div>
       </form>
-      {linearGeneration ? (
+      {selection==='park-circulation-lab' ? <Suspense fallback={<p>Loading park laboratory…</p>}><ParkCirculationLab/></Suspense> : linearGeneration ? (
         <LinearGenerationExperiment key={selection} seed={seed} designedPlazas={designedPlazas} composedPlazas={composedPlazas} upstreamCivic={upstreamCivic} architecturalPlazas={architecturalPlazas} activityPlazas={activityPlazas} largeParkArchitecture={largeParkArchitecture} landscapeRooms={landscapeRooms} landscapeComposition={landscapeComposition} />
       ) : (
         <MapGeneratorExperiment key={selection} seed={seed} metricStreets={metricStreets} expandedStreets={expandedStreets} />

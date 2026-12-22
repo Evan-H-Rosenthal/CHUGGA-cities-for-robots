@@ -3,7 +3,7 @@ export const parkPathColors={promenade:'#f4e4c2',primary:'#f5efe3',secondary:'#f
 export const landscapeRoomColors={meadow:'#c6dfa4',woodland:'#91b68a',waterfront:'#a4c9b7',recreational:'#b7ce9c',civic:'#c8d5ad',commercial:'#dacfae'};
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
 const trace=(coords,close=false)=>coords?.length?'M'+coords.map(at=>at.join(' ')).join('L')+(close?'Z':''):'';
-function geometryPath(geometry){
+export function geometryPath(geometry){
   if(!geometry)return '';
   const {type,coordinates}=geometry;
   if(type==='Polygon')return coordinates.map(ring=>trace(ring,true)).join('');

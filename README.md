@@ -21,6 +21,10 @@ npm run build   # Build the browser application
 npm run preview # Preview the production build
 ```
 
+## Park Circulation Laboratory
+
+Select the independent park-only experiment to compare native warped tensor paths and constrained tensor paths using existing park JSON exports or synthetic boundaries. See the [laboratory documentation](docs/park-circulation-lab.md) and [third-party license audit](docs/third-party-license-audit.md).
+
 ## Development checkpoints
 
 The dropdown presents twelve ProbableTrain-based checkpoints in development order.
