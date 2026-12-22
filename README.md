@@ -23,7 +23,7 @@ npm run preview # Preview the production build
 
 ## Park Circulation Laboratory
 
-Select the independent park-only experiment to compare native warped tensor paths and constrained tensor paths using existing park JSON exports or synthetic boundaries. See the [laboratory documentation](docs/park-circulation-lab.md) and [third-party license audit](docs/third-party-license-audit.md).
+Use **Go to park lab** to generate a park from a rerollable polygon and entrances with five algorithms. The configurable native research and mod engines run locally through independent upstream processes; see the setup instructions. See the [laboratory documentation](docs/park-circulation-lab.md) and [third-party license audit](docs/third-party-license-audit.md).
 
 ## Development checkpoints
 

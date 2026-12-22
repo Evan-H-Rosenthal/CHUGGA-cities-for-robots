@@ -6,7 +6,6 @@ const ParkCirculationLab=lazy(()=>import('./ParkCirculationLab.jsx'));
 import './styles.css';
 
 const checkpoints = [
-  { id: 'park-circulation-lab', label: 'Park Circulation Laboratory', description: 'Compare native park paths independently of city generation.' },
   { id: 'mapgenerator', label: 'Original generator', description: 'Seeded tensor-field streets, blocks and buildings, with pedestrian surface analysis.' },
   { id: 'mapgenerator-metric', label: 'Metric streets', description: 'Real-world road widths, lane markings and metric pedestrian infrastructure.' },
   { id: 'mapgenerator-expanded', label: 'Expanded Street Configuration', description: 'Configurable lane compositions, parking, one-way streets and turning pockets.' },
@@ -23,6 +22,7 @@ const checkpoints = [
 
 function App() {
   const [selection, setSelection] = useState('mapgenerator-landscape-composition');
+  const [parkLab,setParkLab]=useState(false);
   const [seed, setSeed] = useState('42');
   const checkpoint = checkpoints.find(item => item.id === selection);
   const expandedStreets = selection === 'mapgenerator-expanded';
@@ -37,6 +37,7 @@ function App() {
   const linearGeneration = selection === 'mapgenerator-linear' || designedPlazas;
   const metricStreets = selection === 'mapgenerator-metric' || expandedStreets;
 
+  if(parkLab)return <main><div className="park-lab-nav"><button onClick={()=>setParkLab(false)}>Back to city generator</button></div><Suspense fallback={<p>Loading park lab</p>}><ParkCirculationLab/></Suspense></main>;
   return (
     <main>
       <form onSubmit={event => event.preventDefault()}>
@@ -48,17 +49,18 @@ function App() {
             </optgroup>
           </select>
         </label>
-        {selection!=='park-circulation-lab'&&<label>
+        <button type="button" onClick={()=>setParkLab(true)}>Go to park lab</button>
+        <label>
           Seed
           <input value={seed} onChange={event => setSeed(event.target.value)} spellCheck={false} />
-        </label>}
+        </label>
         <p className="checkpoint-description">{checkpoint.description}</p>
         <div className="project-intro">
           <strong>Procedural City Generator</strong>
           <p>An actively developed tool for generating realistic, metric urban environments for autonomous sidewalk delivery robot simulation. The current experiments focus on 2D city geometry and pedestrian navigation.</p>
         </div>
       </form>
-      {selection==='park-circulation-lab' ? <Suspense fallback={<p>Loading park laboratory…</p>}><ParkCirculationLab/></Suspense> : linearGeneration ? (
+      {linearGeneration ? (
         <LinearGenerationExperiment key={selection} seed={seed} designedPlazas={designedPlazas} composedPlazas={composedPlazas} upstreamCivic={upstreamCivic} architecturalPlazas={architecturalPlazas} activityPlazas={activityPlazas} largeParkArchitecture={largeParkArchitecture} landscapeRooms={landscapeRooms} landscapeComposition={landscapeComposition} />
       ) : (
         <MapGeneratorExperiment key={selection} seed={seed} metricStreets={metricStreets} expandedStreets={expandedStreets} />

@@ -1,119 +1,124 @@
-import { readGeometry as read, write, polygon, polygons, line, lines, point, empty, union, intersection, subtract, cleanArea, nearPoint, xy } from './semantics/geometry.js';
+import { seededRandom } from '../streets/geometry.js';
+import { polygon, point, readGeometry as read, write, cleanArea, union, intersection, subtract, polygons, lines, line, nearPoint, xy } from './semantics/geometry.js';
 import { routeInside } from './semantics/plaza-design.js';
-import { evaluateClearance } from './semantics/clearance.js';
-import { robotDefaults } from './semantics/robot.js';
-import { connectivityGraph } from './semantics/large-park-planner.js';
 
-export const labDefaults={noiseSize:20,noiseAngle:90,rotation:0,spacing:20,secondarySpacing:12,width:3,secondaryWidth:2.2,water:false,openLandscape:false};
-export const fixtures=[
-  ['Broad rectangle',[[0,0],[150,0],[150,110],[0,110]]],
-  ['Triangle',[[0,0],[130,0],[42,105]]],
-  ['Long strip',[[0,0],[190,0],[190,48],[0,48]]],
-  ['Concave park',[[0,0],[145,0],[145,55],[70,55],[70,140],[0,140]]],
-].map(([id,coords])=>({id,boundary:write(polygon(coords)),entrances:coords.map((a,i)=>({threshold:a.map((v,j)=>(v+coords[(i+1)%coords.length][j])/2)}))}));
-
-export function readParkExport(data){
-  const parks=Array.isArray(data)?data:data.parks??data.largeParkArchitecture??data.semantics?.largeParkArchitecture??(data.site?[data.site]:data.boundary?[data]:[]);
-  if(!Array.isArray(parks)||!parks.length)throw new Error('Select a CHUGGA large park JSON export containing parks.');
-  return parks.map((park,index)=>{
-    const finiteCoords=value=>Array.isArray(value)&&value.every(item=>Array.isArray(item)?finiteCoords(item):typeof item==='number'&&Number.isFinite(item));
-    if(!park.boundary||!finiteCoords(park.boundary.coordinates))throw new Error('Park boundary must contain finite numeric coordinates.');
-    const shape=read(park.boundary);
-    if(shape.isEmpty()||!shape.isValid()||shape.getArea()<10||!['Polygon','MultiPolygon'].includes(shape.getGeometryType()))throw new Error('Invalid park boundary: '+(park.id??index));
-    const water=park.water??null,openLandscape=park.openLandscape??park.landscape?.meadowCore??null;
-    for(const geometry of [water,openLandscape])if(geometry&&(!finiteCoords(geometry.coordinates)||!['Polygon','MultiPolygon'].includes(geometry.type)||(!read(geometry).isEmpty()&&!read(geometry).isValid())))throw new Error('Invalid landscape constraint in '+(park.id??index));
-    if(park.entrances&&!Array.isArray(park.entrances))throw new Error('Park entrances must be an array.');
-    return {id:String(park.id??'park-'+(index+1)),boundary:park.boundary,entrances:park.entrances??[],water,openLandscape};
-  });
-}
-const areaCoordinates=g=>polygons(g).map(p=>write(p).coordinates);
+export const algorithms=['ProbableTrain','Cells','Green Spaces','PlaceMaker','ParkManager'];
+export const NativeSettings={noiseSize:20,noiseAngle:90,rotation:0,spacing:20};
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-function graphCount(graph){
-  const adjacent=new Map(graph.nodes.map(n=>[n.id,[]]));
-  for(const edge of graph.edges){adjacent.get(edge.from).push(edge.to);adjacent.get(edge.to).push(edge.from);}
-  let count=0;const unseen=new Set(adjacent.keys());
-  while(unseen.size){count++;const n=unseen.values().next().value,queue=[n];unseen.delete(n);while(queue.length)for(const other of adjacent.get(queue.pop()))if(unseen.delete(other))queue.push(other);}
-  return count;
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+export function newSeed(){return String(crypto.getRandomValues(new Uint32Array(1))[0]);}
+export function generateShape(vertices,seed){
+  const random=seededRandom(String(seed)),blob=vertices==='',n=blob?128:Math.max(3,Math.floor(Number(vertices)));
+  if(!Number.isSafeInteger(n)||n>100000)throw Error('Vertex count exceeds practical browser geometry capacity.');
+  const rotation=random()*Math.PI*2,aspect=0.72+random()*0.45;
+  const phases=[random()*6.28,random()*6.28,random()*6.28];
+  const coords=Array.from({length:n},(_,i)=>{
+    const a=i*Math.PI*2/n+rotation;
+    const radius=65*(blob?1+0.09*Math.sin(a*3+phases[0])+0.05*Math.sin(a*5+phases[1])+0.025*Math.sin(a*7+phases[2]):0.86+random()*0.28);
+    return [90+Math.cos(a)*radius,90+Math.sin(a)*radius*aspect];
+  });
+  return write(polygon(coords));
 }
 
-export async function generateLabPark(engine,site,seed,variant,settings,robot=robotDefaults){
-  const start=performance.now(),boundary=read(site.boundary),env=boundary.getEnvelopeInternal(),bounds=[env.getMinX(),env.getMinY(),env.getMaxX(),env.getMaxY()];
-  const center=xy(boundary.getInteriorPoint().getCoordinate()),scale=Math.sqrt(boundary.getArea()),constrained=variant==='constrained';
-  const water=constrained&&settings.water?cleanArea(intersection(boundary,site.water&& !read(site.water).isEmpty()?read(site.water):intersection(boundary.buffer(-Math.max(5,settings.width*2)),point([center[0]+scale*0.19,center[1]]).buffer(scale*0.16)))):empty;
-  const open=constrained&&settings.openLandscape?cleanArea(subtract(intersection(boundary,site.openLandscape&&!read(site.openLandscape).isEmpty()?read(site.openLandscape):intersection(boundary.buffer(-Math.max(5,settings.width*2)),point([center[0]-scale*0.12,center[1]]).buffer(scale*0.2))),water)):empty;
-  const dry=cleanArea(subtract(boundary,union([water,open])));
-  const widths=constrained?[settings.width,settings.secondaryWidth]:[settings.width];
-  const domains=widths.map(width=>cleanArea(dry.buffer(-width/2-0.08)));
-  const raw=await engine.generateParkStreamlines(String(seed),domains.map(areaCoordinates),bounds,settings);
-  const paths=[];
-  function install(geometry,width,kind){
-    if(geometry.getLength()<0.15)return;
-    const surface=cleanArea(intersection(dry,geometry.buffer(width/2)));
-    if(surface.isEmpty())return;
-    paths.push({id:'path-'+(paths.length+1),kind,width,centerline:geometry,surface});
+export function generateEntrances(boundary,count,seed){
+  if(!Number.isInteger(count)||count<1||count>20)throw Error('Enter between 1 and 20 entrances.');
+  const random=seededRandom(String(seed)),shape=read(boundary);
+  const coords=shape.getExteriorRing().getCoordinates().map(xy);
+  const lengths=coords.slice(1).map((p,i)=>distance(p,coords[i])),perimeter=lengths.reduce((a,b)=>a+b,0);
+  const at=station=>{let i=0;while(i<lengths.length-1&&station>lengths[i])station-=lengths[i++];return mix(coords[i],coords[i+1],station/lengths[i]);};
+  const spacing=perimeter/count,minDistance=Math.min(8,spacing*0.65);
+  for(let attempt=0;attempt<100;attempt++){
+    const offset=random()*perimeter;
+    const entries=Array.from({length:count},(_,i)=>at((offset+(i+0.30*(random()-0.5))*spacing+perimeter)%perimeter));
+    if(entries.every((p,i)=>entries.slice(0,i).every(q=>distance(p,q)>=minDistance)))return entries;
   }
-  raw.forEach((routes,i)=>routes.forEach(coords=>{
-    if(coords.length<2)return;
-    for(const piece of lines(intersection(line(coords),domains[i])))install(piece,widths[i],i?'secondary':'primary');
-  }));
-  // Attach gates to the native path network with the existing constrained router.
-  // The interior landing represents the park side of the gate; no street or sidewalk is synthesized.
-  const requiredRadius=Math.hypot(robot.width,robot.length)/2+robot.margin;
-  const routeWidth=Math.max(constrained?Math.min(settings.width,settings.secondaryWidth):settings.width,requiredRadius*2+0.2),accessDomain=cleanArea(dry.buffer(-routeWidth/2-0.08)),routingDomain=accessDomain.buffer(0.001);
-  const gates=[],failures=[];
-  // Constrained generation can leave separate pieces around obstacles. Connect
-  // only genuinely separate surface components, using actual native routes.
-  // Preserve the original baseline without these additional network repairs.
-  if(constrained&&!accessDomain.isEmpty()){
-    for(let pass=0;pass<6;pass++){
-      const components=polygons(cleanArea(union(paths.map(p=>p.surface)))).sort((a,b)=>b.getArea()-a.getArea());
-      if(components.length<2)break;
-      const main=paths.filter(p=>components[0].covers(p.centerline.getInteriorPoint()));
-      const others=paths.filter(p=>!main.includes(p));
-      const pairs=[];
-      for(const a of main)for(const b of others){
-        const [from,to]=nearPoint(a.centerline,b.centerline),d=distance(from,to);
-        if(d<=Math.max(30,settings.secondarySpacing*3)&&routingDomain.covers(point(from))&&routingDomain.covers(point(to)))pairs.push({from,to,d});
-      }
-      let added=false;
-      const ranked=pairs.sort((a,b)=>a.d-b.d);
-      const direct=ranked.find(pair=>routingDomain.covers(line([pair.from,pair.to])));
-      for(const pair of direct?[direct]:ranked.slice(0,2)){
-        const points=routeInside(routingDomain,pair.from,pair.to);
-        if(!points||pair.d<0.1)continue;
-        install(line(points),routeWidth,'connection');added=true;break;
-      }
-      if(!added)break;
+  throw Error('Could not fit spaced entrances on this boundary. Generate a larger shape or fewer entrances.');
+}
+export function initialSite(){const boundary=generateShape('4','park-lab-initial');return {boundary,entrances:generateEntrances(boundary,4,'park-lab-entrances')};}
+
+function bounds(shape){const e=shape.getEnvelopeInternal();return [e.getMinX(),e.getMinY(),e.getMaxX(),e.getMaxY()];}
+function areaCoordinates(g){return polygons(g).map(p=>write(p).coordinates);}
+
+// Poisson sampling, clipped Voronoi cells, inset, subdivision/neighbor
+// smoothing, and paths in the space between quarters (Vasiljevs §4.4).
+function poisson(domain,spacing,random,limit=250){
+  const [x,y,X,Y]=bounds(domain),sites=[];
+  for(let failed=0;failed<700&&sites.length<limit;){
+    const at=[x+random()*(X-x),y+random()*(Y-y)];
+    if(domain.covers(point(at))&&sites.every(p=>distance(p,at)>=spacing)){sites.push(at);failed=0;}else failed++;
+  }
+  return sites;
+}
+function halfplane(vertices,a,b){
+  const mid=mix(a,b,0.5),normal=b.map((v,i)=>v-a[i]),value=p=>(p[0]-mid[0])*normal[0]+(p[1]-mid[1])*normal[1];
+  const result=[];
+  for(let i=0;i<vertices.length;i++){
+    const u=vertices[i],v=vertices[(i+1)%vertices.length],f=value(u),g=value(v);
+    if(f<=0)result.push(u);
+    if((f<=0)!==(g<=0))result.push(mix(u,v,f/(f-g)));
+  }
+  return result;
+}
+function smoothCell(shape){
+  let coords=shape.getExteriorRing().getCoordinates().map(xy).slice(0,-1);
+  for(let pass=0;pass<3;pass++){
+    coords=coords.flatMap((p,i)=>[p,mix(p,coords[(i+1)%coords.length],0.5)]);
+    coords=coords.map((p,i)=>mix(p,mix(coords[(i+coords.length-1)%coords.length],coords[(i+1)%coords.length],0.5),0.55));
+  }
+  return polygon(coords);
+}
+export function cellsPlan(shape,random,entrances=[]){
+  const [x,y,X,Y]=bounds(shape),margin=35;
+  const sites=poisson(shape,24,random);
+  const box=[[x-margin,y-margin],[X+margin,y-margin],[X+margin,Y+margin],[x-margin,Y+margin]];
+  const quarters=[];
+  for(const site of sites){
+    let vertices=box;
+    for(const other of sites)if(other!==site&&vertices.length>=3)vertices=halfplane(vertices,site,other);
+    if(vertices.length<3)continue;
+    for(const part of polygons(polygon(vertices).buffer(-1.55))){
+      const cell=cleanArea(intersection(shape,smoothCell(part)));
+      quarters.push(...polygons(cell).filter(p=>p.getArea()>3));
     }
   }
-  for(const [i,gate] of site.entrances.entries()){
-    const threshold=gate.threshold??gate.pathProbe;
-    if(!Array.isArray(threshold)||threshold.length!==2||!threshold.every(Number.isFinite))continue;
-    if(accessDomain.isEmpty()){failures.push(i+1);continue;}
-    const inner=nearPoint(point(threshold),accessDomain)[1];
-    const network=paths.map(p=>({p,at:nearPoint(point(inner),p.centerline)[1]})).filter(t=>routingDomain.covers(point(t.at))).sort((a,b)=>distance(inner,a.at)-distance(inner,b.at));
-    let connector=null;
-    const direct=network.find(target=>routingDomain.covers(line([inner,target.at])));
-    for(const target of direct?[direct]:network.slice(0,3)){
-      const coords=routeInside(routingDomain,inner,target.at);
-      if(coords){connector=line(coords);break;}
-    }
-    const approach=line([threshold,inner]);
-    if(!connector||!dry.buffer(0.002).covers(approach)){failures.push(i+1);continue;}
-    install(connector,routeWidth,'entrance');install(approach,routeWidth,'entrance');
-    const next=connector.getCoordinates().map(xy).find(at=>distance(at,inner)>0.1)??inner;
-    const landing=distance(inner,next)>1?inner.map((v,j)=>v+(next[j]-v)/distance(inner,next)):next;
-    gates.push({id:i+1,kind:'direct',threshold,pathProbe:inner,sidewalkProbe:landing,centerline:[inner,landing]});
+  const grass=cleanArea(union(quarters));
+  let paths=cleanArea(subtract(shape,grass));
+  // Boundary access is a separate adaptation of the cell grammar; the cell
+  // topology and smoothed paths are generated first.
+  const links=[];
+  if(!paths.isEmpty())for(const gate of entrances){
+    if(paths.distance(point(gate))<0.45)continue;
+    const target=nearPoint(point(gate),paths)[1],connection=line([gate,target]);
+    if(shape.buffer(0.002).covers(connection))links.push(connection.buffer(1.35));
   }
-  const surface=cleanArea(union(paths.map(p=>p.surface)));
-  const graph=connectivityGraph(paths);
-  const clearance=evaluateClearance({pedestrian:surface,paths:surface,crossingLinks:[],entrances:gates,pathParts:polygons(surface),traversable:surface,parking:[],buildingPlans:[],curbs:[],plazaCandidates:[]},robot);
-  const regions=polygons(cleanArea(subtract(boundary,union([surface,water])))).map((region,i)=>({id:i+1,area:region.getArea(),perimeter:region.getLength(),geometry:write(region)}));
-  const lengths={};for(const p of paths)lengths[p.kind]=(lengths[p.kind]??0)+p.centerline.getLength();
-  const uniqueLength=union(paths.map(p=>p.centerline)).getLength();
-  return {schema:'chugga-park-circulation/1',id:site.id,seed:String(seed),variant,settings,robot,boundary:site.boundary,entrances:site.entrances,water:write(water),protectedLandscape:write(open),
-    paths:paths.map(p=>({...p,centerline:write(p.centerline),surface:write(p.surface)})),regions,graph,clearance,
-    diagnostics:{generationMs:performance.now()-start,area:boundary.getArea(),lengths,pathDensity:uniqueLength*10000/boundary.getArea(),pathSurfaceShare:surface.getArea()/boundary.getArea(),
-      graphComponents:graphCount(graph),surfaceComponents:clearance.connectivity.rawComponents.length,robotComponents:clearance.connectivity.robotComponents.length,largestRobotComponentShare:clearance.connectivity.largestRobotComponentShare,cycles:graph.edges.length-graph.nodes.length+graphCount(graph),regionCount:regions.length,largestRegion:Math.max(0,...regions.map(r=>r.area)),failedGates:failures,
-      accessibleGates:gates.filter((g,i)=>clearance.parkEntrances[i]?.robotAccessible).map(g=>g.id)}};
+  paths=cleanArea(intersection(shape,union([paths,...links])));
+  // The thesis scattering rule supports Poisson distributions in quarters.
+  const features=[];
+  for(const quarter of quarters){
+    const interior=quarter.buffer(-2.1);if(interior.isEmpty())continue;
+    for(const at of poisson(interior,7.0,random,Math.ceil(quarter.getArea()/80)))features.push({type:'tree',at,radius:2+random()*1.2});
+  }
+  return {paths,features:features.filter(f=>!paths.buffer(0.3).covers(point(f.at))),regions:polygons(subtract(shape,paths))};
+}
+export async function nativePlan(engine,shape,entrances,seed){
+  const domain=cleanArea(shape.buffer(-1.5)),raw=await engine.generateParkStreamlines(String(seed),[areaCoordinates(domain)],bounds(shape),NativeSettings);
+  const traces=raw[0].flatMap(coords=>coords.length>1?lines(intersection(line(coords),domain)):[]);
+  for(const entrance of entrances){
+    if(domain.isEmpty()||!traces.length)break;
+    const inside=nearPoint(point(entrance),domain)[1];
+    const ranked=traces.map(trace=>nearPoint(point(inside),trace)[1]).sort((a,b)=>distance(inside,a)-distance(inside,b));
+    let route=null;for(const at of ranked.slice(0,5)){route=routeInside(domain.buffer(0.002),inside,at);if(route)break;}
+    if(route)traces.push(line([entrance,...route]));
+  }
+  const paths=cleanArea(intersection(shape,union(traces.map(trace=>trace.buffer(1.5)))));
+  return {paths,features:[],regions:polygons(subtract(shape,paths))};
+}
+export async function generatePark(engine,site,seed,algorithm){
+  const shape=read(site.boundary),random=seededRandom(String(seed));
+  let plan;
+  if(algorithm==='ProbableTrain')plan=await nativePlan(engine,shape,site.entrances,seed);
+  else if(algorithm==='Cells')plan=cellsPlan(shape,random,site.entrances);
+  else throw Error(algorithm+' upstream engine is not installed.');
+  const sidewalk=cleanArea(subtract(shape.buffer(2.3),shape));
+  return {algorithm,seed:String(seed),boundary:site.boundary,entrances:site.entrances,sidewalk:write(sidewalk),paths:write(plan.paths),regions:plan.regions.map(write),features:plan.features};
 }

@@ -44,3 +44,7 @@ Relevant provisions are LGPLv3 sections 4 and 5, particularly notice and license
 ## Remaining review points
 
 Before a public release, choose an explicit license for original CHUGGA code if desired, confirm rights to any future assets and datasets, inspect the exact distribution for notices and the matching engine source, and verify the documented replacement steps on the distribution platform. This inventory does not assert that all usage scenarios or future dependencies have been legally cleared.
+
+## Local park lab update
+
+The user authorized testing GPL engines as-is locally and deferred licensing decisions until before publishing. The rebuilt lab launches the original Green Spaces, PlaceMaker and ParkManager separately from temporary checkouts at pinned revisions, with independently written input/output adapters. This supersedes the earlier proposed-only external benchmark status. No upstream GPL source is committed in CHUGGA and no overall license has changed. Review GPL obligations, third-party model and asset terms, and distribution strategy before any push or release containing the integration.

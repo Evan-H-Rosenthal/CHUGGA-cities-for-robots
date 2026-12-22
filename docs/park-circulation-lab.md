@@ -1,34 +1,36 @@
-# Park Circulation Laboratory
+# Park laboratory
 
-Select **Park Circulation Laboratory** in the algorithm dropdown. The city checkpoint default remains unchanged. Load a large-park JSON export (including one with multiple parks) or choose a synthetic rectangle, triangle, strip or concave park. The independent seed and shared metric controls allow two side-by-side runs. Generate individually or compare both; the SVG and JSON export the retained results, including their own input settings and seed. A worker runs only the native park adapter; it never calls city generation.
+Open **Go to park lab** next to the city experiment dropdown. The lab is independent of all city checkpoints. Its blank seed uses a random seed on generation; Reroll always writes a new seed. Generate Shape and Generate Entrances operate independently of path generation. The vertex field supports three or more vertices; leaving it blank generates a smoothly varying 128-sample circular blob. The practical browser safety limit is 100,000 vertices. Gates are sampled around the perimeter with a randomized common phase and small jitter, enforcing a minimum metric separation (up to 8 m, adjusted to available perimeter). The same fixed shape and entrances can be used with each algorithm. The render unions paved footprints before stroking, and includes an exterior sidewalk and orange entrance markers.
 
-## Circulation
+## Implementations
 
-Original Warped Tensor uses the original ProbableTrain TensorField, simplex park noise, RK4Integrator, StreamlineGenerator, collision/separation grids and dangling joins. In an isolated site the surrounding city tensor bases and street seed grids are unavailable, so a user-oriented single grid basis replaces them. This is native park-style generation within a polygon, not a replay of a specific city's former park traces. The usable centerline domain is inset by half the selected width before integration. Subsequent clipping preserves holes and prevents walking surfaces extending outside the park.
+- **ProbableTrain** invokes the actual native TensorField, RK4Integrator, StreamlineGenerator, collision grids and dangling-road joining. A local grid basis replaces the city-scale surrounding tensor fields because this standalone input has no city context. The original park-specific noise defaults are used. The native implementation produces paths only.
+- **Cells** independently implements the published Cells grammar (Vasiljevs, 2018, section 4.4): Poisson sites, clipped Voronoi regions, shrinking convex cells, subdivision and neighbor-average smoothing, then paths between the quarters. Outer cells are formed in an expanded domain and clipped after smoothing. Convex polygon buffering implements the inward erosion; the thesis's indexed straight-skeleton/edge-event implementation is not available as source. The resulting gap polygon unions junction areas naturally. A short boundary spur links an entrance where the resulting gap does not meet it; this is a boundary-access adaptation, not a replacement for cellular subdivision. The thesis's Poisson scattering rule supplies tree locations; generic 2D canopy symbols replace scene assets.
+- **Green Spaces** executes the actual public Python generation entry point and original graph, genetic assignment, fill and curve stages. The adapter sets the polygon and seed, seeds NumPy as well as the native random generator, skips graphical debug output and mesh writing, and supplies a NumPy scalar JSON serialization shim. Scene area shapes and generated object placements are translated to top-down geometry. The paper implementation does not accept arbitrary entrance markers, so CHUGGA retains marked entrances and exterior sidewalk while the original graph remains unchanged.
+- **PlaceMaker** executes the real Core through the upstream browser mock host with its park recipe, supplied boundary, entrance markers and seed. The renderer samples original cubic paths and displays original surfaces, vegetation and furnishing placements. The mock resolves assets with its own fixtures rather than requiring the game. The adapter requests the default native park features and additionally enables the native pond and fountain features, using the published catalog presets.
+- **ParkManager** executes its upstream browser mock host, which calls the original ParkPathPlanner and ParkDecorationPlanner. Original lake, paths and fixture placements are displayed using their supplied dimensions. The local mock output exposes native placement rotation and size as an output-only modification. The original fence planner is enabled. Some prefab detail, including mesh-specific footprints, remains unavailable.
 
-Landscape-Constrained Tensor adds an upstream water exclusion and protected open-landscape exclusion. When enabled, the exported water and meadow core are used if present, otherwise locally synthesized test masses are placed within the park. These are circulation constraints, not a proposed landscape population algorithm. A second native pass uses a distinct spacing and width and the first pass's integration grids; it can join/cross native routes. Minimal constrained routing can connect nearby separate surfaces where feasible. The baseline keeps its native network structure. Both variants connect gate thresholds to feasible routes using CHUGGA's existing continuous-domain routing and measure accessibility at interior gate probes. Because surrounding sidewalks are not present, the validator tests the park-side landing, not a hypothetical external crossing.
+External source repositories are pinned, installed separately and run as independent native processes during local development. They are GPL-3.0; the user authorized local testing as-is and deferred licensing decisions before any GitHub push. No original GPL source is added to the CHUGGA repository, and CHUGGA's overall license remains unchanged. The current setup is local only; static deployment does not provide the Vite middleware.
 
-The diagnostic export distinguishes noded centerline graph components, physical surface components and robot clearance components. Gate failures, robot-inaccessible path components, individual region area/perimeter, path lengths, density, total paved coverage and generation time are exported. Disconnected components remain visible rather than being silently classified as traversable. The existing robot clearance evaluator uses the configured width, length and margin. No composite quality score is produced.
+| Engine | Upstream revision |
+| --- | --- |
+| [Green Spaces](https://github.com/Shao-Kui/3DScenePlatform) | 7f9e0e542d75b3f7a6d8b819b573a2d30a3179b3 |
+| [PlaceMaker](https://github.com/jackwrichards/placemaker) | 51b39d1f9ce88094da26583c04175be327052b41 |
+| [ParkManager](https://github.com/tomkpunkt/ParkManager) | 914d2ed06bd130d8a4a43afa1ab30cf13ca2ed92 |
 
-## External benchmark feasibility
+Paper: [Procedural Modelling of Park Layouts](https://www.cg.tuwien.ac.at/research/publications/2018/VASILJEVS-2018-PMPL/).
 
-[Automatic Planning of Urban Green Spaces](https://www.sciopen.com/article/10.26599/CVM.2025.9450466) and [the author's repository](https://github.com/Shao-Kui/3DScenePlatform/tree/master/layoutmethods/greenspace) are a useful independent benchmark. The public [main.py](https://github.com/Shao-Kui/3DScenePlatform/blob/master/layoutmethods/greenspace/main.py) imports NumPy, Shapely, NetworkX, Matplotlib, tqdm, scikit-learn, local random_poly and objectize modules, plus standard library multiprocessing. Its main function reads object/data.json, launches a multiprocessing pool and writes outputs and visualizations. The site boundary is currently a module-level polygon, and the code has its own random seeding and graph controls. The full platform also has separate rendering/model dependencies. The repository declares GPL-3.0.
+## Run locally
 
-Recommended independent setup: clone the upstream repository to a separate external research directory and record its revision, create an isolated Python virtual environment, inspect the local module/data requirements and run its existing example using its documented working directory. For a controlled comparison, run the upstream experiment's graph-only stages in that separate environment using a copy of one park's numeric boundary and source-provided graph parameters. Preserve upstream notices and any external changes there. Compare only independently generated visual or numeric outputs, with physical path-width and seed differences explicitly recorded. No GPL source is included in CHUGGA; no upstream run or installation was attempted in this task, and the availability of all model data and the exact environment are unverified. The graph-only benchmark is a proposed reduction, not a claim of full paper reproduction.
+The external prerequisites are Python 3.11, .NET 8/9 SDKs/runtimes and internet access for Git, NuGet and pip. The setup script downloads the sources and restores/builds the actual mock hosts; it obtains Unity.Mathematics via ParkManager's test dependency for PlaceMaker, without requiring Cities: Skylines II. Run from the repository on Windows:
 
-## Initial evaluation
+```powershell
+./scripts/setup-park-engines.ps1
+npm run dev
+```
 
-The benchmark processed the twelve most recent exported large parks and four synthetic shapes from the same seed, 42, using the controls' defaults. The constrained run enabled both upstream water and protected landscape (exported shapes where present, synthetic masks otherwise).
+The default setup location is LOCALAPPDATA/Temp/chugga-park-upstreams. If a different root is chosen, set CHUGGA_PARK_UPSTREAMS to the location before launching Vite. Mock processes start on demand; Green Spaces runs as a Python process per generation. The Green Spaces genetic and furnishing pipeline can take substantially longer than the other algorithms. No approximated replacement is silently produced if a native engine fails.
 
-| Diagnostic | Original | Constrained |
-| --- | ---: | ---: |
-| Sites | 16 | 16 |
-| Accessible park-side gate probes | 102/102 | 100/102 |
-| Sites with one robot-clearance component | 8/16 | 7/16 |
-| Median path density | 851 m/ha | 721 m/ha |
-| Median runtime | 71 ms | 438 ms |
-| Longest runtime | 247 ms | 2,922 ms |
+## Local verification
 
-Both variants retain disconnected-network cases. Individual gate accessibility does not guarantee a route between gates in separate clearance components. The constrained network joining pass is intentionally bounded, and obstacles or closely spaced paths can still produce separate clear components. The experiment reports these differences rather than automatically discarding difficult sites or ranking them with a score.
-
-Reproduce the paired SVG and JSON outputs with `node scripts/benchmark-park-circulation-lab.mjs` from the project root (after the engine has been built). It reads the current top-level large-park exports.
+All five algorithms generated a plan on the initial four-vertex site. Green Spaces completed its native scene generation with 13 rooms, including road and landscape surfaces; the top-down adapter recovered 3,732 non-grass placement records in the tested run. The PlaceMaker native mock composed park, playground, pond, picnic, restrooms, fountain, big trees, flowerbeds and decals layers. ParkManager produced original path edges, furniture, water and fenced boundary segments. Exact counts may vary with the seed. The prior 90-test suite, including new shape, entrance, deterministic native and Cells tests, passed.
