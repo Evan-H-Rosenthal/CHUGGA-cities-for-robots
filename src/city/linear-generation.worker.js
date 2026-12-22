@@ -1,4 +1,6 @@
 import { createPlazaDataset, PLAZA_SCHEMA, ARCHITECTURAL_PLAZA_SCHEMA } from './plaza-dataset.js';
+import { architecturalTraceRecords } from './plaza-export-validation.js';
+import { ARCHITECTURAL_OVERLAY_VERSION, architecturalOverlayStyles } from './plaza-architectural-overlay.js';
 import { createPlazaPdf } from './plaza-contact-sheets.js';
 import documentation from '../../docs/plaza-export-algorithm.md?raw';
 import { buildPedestrianSemantics, createPedestrianStages } from './semantics/index.js';
@@ -17,7 +19,9 @@ let diagnosticStorage = 'memory';
 async function saveDiagnostics() {
   const architectural = stageInputs.some(stage => stage.architecturalPlazas);
   diagnosticsText = JSON.stringify({ schemaVersion: architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA, seed: buildingCity.seed, sourceRevision: revision, sourceModified,
-    stageInputs, experiment: architectural ? 'Rooms, Rails & Bays' : 'Upstream Civic Centers', plazas: model.plazaTrace });
+    stageInputs, experiment: architectural ? 'Rooms, Rails & Bays' : 'Upstream Civic Centers',
+    ...(architectural && { visualDiagnostics: { version: ARCHITECTURAL_OVERLAY_VERSION, styles: architecturalOverlayStyles } }),
+    plazas: architectural ? architecturalTraceRecords(model) : model.plazaTrace });
   try {
     const directory = await navigator.storage.getDirectory();
     const file = await directory.getFileHandle(diagnosticFilename, { create: true });
@@ -47,7 +51,9 @@ async function exportPlazas(requestId) {
     }
     const header = '# Export metadata\n\n' + 'Seed: ' + dataset.metadata.seed + '\n\n' +
       '\x60\x60\x60json\n' + JSON.stringify({ ...dataset.metadata, diagnosticStorage }, null, 2) + '\n\x60\x60\x60\n\n';
-    postMessage({ type: 'plaza-export', requestId, plazaCount: dataset.plazaCount, diagnosticStorage, files: [
+    postMessage({ type: 'plaza-export', requestId, plazaCount: dataset.plazaCount, diagnosticStorage,
+      visualDiagnosticVersion: dataset.metadata.visualDiagnostics?.version,
+      files: [
       { name: 'plaza-contact-sheets.pdf', blob: pdf },
       { name: 'plazas.json', blob: new Blob([JSON.stringify(dataset)], { type: 'application/json' }) },
       { name: 'plaza-generation-diagnostics.json', blob: trace },

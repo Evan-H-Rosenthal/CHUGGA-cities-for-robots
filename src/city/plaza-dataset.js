@@ -1,4 +1,6 @@
 import * as jstsModule from 'jsts';
+import { architecturalOverlayPrimitives, architecturalOverlayStyles, ARCHITECTURAL_OVERLAY_VERSION } from './plaza-architectural-overlay.js';
+import { validateArchitecturalExport } from './plaza-export-validation.js';
 import { angularBuffer, edges, intersection, line, lines, point, polygon, polygons, spatialIndex, union, write } from './semantics/geometry.js';
 
 const jsts = jstsModule.default ?? jstsModule;
@@ -32,10 +34,15 @@ function cropSurfaces(indexes, crop) {
 /** Collect only a local context per plaza, but preserve canonical plaza/building/furniture geometry. */
 export function createPlazaDataset({ city, before, after, model, stageInputs, revision, sourceModified = null }) {
   const architectural = stageInputs.some(stage => stage.architecturalPlazas);
+  const architecturalSummary = architectural ? validateArchitecturalExport(after, model) : null;
   const metadata = { schemaVersion: architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA,
     experiment: architectural ? 'Upstream Civic Centers / Rooms, Rails & Bays' : 'Upstream Civic Centers',
     experimentVersion: architectural ? 'rooms-rails-bays-v1' : 'focal-composition-v1',
     sourceRevision: revision, sourceModified, seed: city.seed, world: { width: city.width, height: city.height },
+    ...(architectural && { visualDiagnostics: { version: ARCHITECTURAL_OVERLAY_VERSION, styles: architecturalOverlayStyles,
+      panel: '04 Rooms, shared paths, rails and bays', coordinateUnits: 'meters',
+      scope: 'Live overlay primitives from all plazas visible in each page crop; the PDF clips these to the crop.',
+      validation: architecturalSummary } }),
     effectiveEngineSettings: city.settings, stageInputs, robot: after.robot,
     coordinates: { units: 'meters', areaUnits: 'square meters', origin: [0, 0], x: 'right on map', y: 'down on map',
       orientation: 'bearingRadians measured clockwise from positive x in this map coordinate system',
@@ -76,6 +83,10 @@ export function createPlazaDataset({ city, before, after, model, stageInputs, re
       ...(item.curbLaneGeometry ? [{ kind: 'street-fixture-curb-lane', fixtureId: item.id, geometry: item.curbLaneGeometry }] : []),
     ]),
   ]);
+  const overlayIndex = architectural && spatialIndex(after.plazaDesigns.flatMap(architecturalOverlayPrimitives).map(primitive => ({
+    primitive,
+    shape: primitive.geometry ? read(primitive.geometry) : point(primitive.at).buffer(architecturalOverlayStyles[primitive.style].radius ?? 4),
+  })), item => item.shape);
   const designById = new Map(after.plazaDesigns.map(design => [design.plazaId, design]));
   const statsById = new Map(after.plazaFurnitureStats.map(stats => [stats.plazaId, stats]));
   const plazas = after.plazaCandidates.filter(record => record.use === 'plaza').map(record => {
@@ -97,6 +108,7 @@ export function createPlazaDataset({ city, before, after, model, stageInputs, re
     const localCrossings = cropped(crossings, crop);
     const localGates = cropped(gates, crop, 'transition');
     const protectedRegions = cropped(keepouts, crop);
+    const visualDiagnostics = architectural ? nearby(overlayIndex, crop).map(item => item.primitive) : null;
     return { id: 'plaza-' + record.id, plazaId: record.id, boundary: record.geometry, area: shape.getArea(),
       perimeter: shape.getLength(), bounds, crop: boundsFor(crop), archetype: design?.archetype ?? null,
       robotAccessible: record.robotAccessible, waitingPoint: record.waitingPoint, streetSidewalk: record.streetSidewalk,
@@ -108,7 +120,8 @@ export function createPlazaDataset({ city, before, after, model, stageInputs, re
       medianTrees: nearby(medianTrees, crop).map(item => ({ center: item.center, displayCanopyDiameter: 3.3, displayTrunkDiameter: 0.4 })),
       beforeSurfaces: cropSurfaces(preSurfaces, crop), afterSurfaces: cropSurfaces(postSurfaces, crop),
       robotCenterComponents: cropped(robotAreas, crop), furniture: localFurniture,
-      protectedRegions, design: design ?? null, statistics: stats ?? null };
+      protectedRegions, design: design ?? null, statistics: stats ?? null,
+      ...(architectural && { visualDiagnostics: { version: ARCHITECTURAL_OVERLAY_VERSION, primitives: visualDiagnostics } }) };
   });
   return { metadata, plazaCount: plazas.length, plazas };
 }

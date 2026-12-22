@@ -1,5 +1,6 @@
 import React, { useId, useMemo } from 'react';
 import { Footprint } from './Footprint.jsx';
+import { architecturalOverlayPrimitives, architecturalOverlayStyles, svgOverlayStyle } from './city/plaza-architectural-overlay.js';
 
 export const semanticOverlays = [
   ['pedestrian', 'Pedestrian zones'],
@@ -153,21 +154,19 @@ export function PlazaDesignOverlay({ semantics, overlays }) {
       .map(item => geometryPath(item.occupiedGeometry)).join('');
     return result;
   }, [plazaDesigns, streetFurniture]);
+  const architecturalPrimitives = useMemo(() => plazaDesigns.flatMap(architecturalOverlayPrimitives), [plazaDesigns]);
   if (!overlays.plazaArchetypes && !overlays.plazaZones && !overlays.plazaCirculation && !overlays.plazaAxes && !overlays.plazaModules && !overlays.plazaComposition && !overlays.civicSectors && !overlays.architecturalRooms) return null;
   return <g className="mg-plaza-design-overlay" pointerEvents="none">
-    {overlays.architecturalRooms && plazaDesigns.filter(design => design.architectural).map(design => <g key={design.plazaId + '-architectural'}>
-      {design.architectural.rooms.map(room => <g key={room.id}>
-        <path className="mg-architectural-room" d={geometryPath(room.geometry)}><title>{room.parti} room {room.id}</title></path>
-        {room.area >= 14 && <text className="mg-design-module-label" x={room.labelAt[0]} y={room.labelAt[1]} textAnchor="middle">R{room.id} {room.parti}</text>}
-      </g>)}
-      {design.architectural.namedVoids.map(v => <path key={v.roomId} className="mg-architectural-void" d={geometryPath(v.geometry)}><title>Intentional gathering space</title></path>)}
-      {design.architectural.sharedPaths.map((path, i) => <path key={i} className="mg-architectural-path" d={linePath(path)} />)}
-      {design.architectural.rails.map(rail => <g key={rail.id}>
-        <path className="mg-architectural-rail" d={geometryPath(rail.geometry)}><title>{rail.motif} rail · {rail.pitch.toFixed(2)} m pitch</title></path>
-        {rail.bays.map(bay => bay.installed ? <path key={bay.id} className="mg-architectural-bay" d={geometryPath(bay.geometry)}><title>{bay.moduleVariant}</title></path> :
-          <circle key={bay.id} className="mg-architectural-omitted" cx={bay.center[0]} cy={bay.center[1]} r="0.48"><title>{bay.reason}</title></circle>)}
-      </g>)}
-    </g>)}
+    {overlays.architecturalRooms && architecturalPrimitives.map(primitive => {
+      const style = architecturalOverlayStyles[primitive.style], presentation = svgOverlayStyle(style);
+      if (primitive.text) return <text key={primitive.id} x={primitive.at[0]} y={primitive.at[1]} textAnchor="middle"
+        style={presentation}>{primitive.text}</text>;
+      if (primitive.at) return <circle key={primitive.id} cx={primitive.at[0]} cy={primitive.at[1]} r={style.radius}
+        style={presentation}><title>{primitive.title}</title></circle>;
+      return <path key={primitive.id} d={geometryPath(primitive.geometry)} fillRule="evenodd" style={presentation}>
+        {primitive.title && <title>{primitive.title}</title>}
+      </path>;
+    })}
     {overlays.civicSectors && plazaDesigns.filter(design => design.civic).map(design => <g key={design.plazaId}>
       {design.civic.sectors.map(sector => <g key={sector.id}>
         <Footprint className={'mg-civic-sector mg-civic-sector-' + sector.use} d={geometryPath(sector.geometry)} />

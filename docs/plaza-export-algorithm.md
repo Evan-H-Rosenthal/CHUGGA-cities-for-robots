@@ -47,3 +47,12 @@ This selectable iteration adapts the two independent December 21 reviews. The pr
 - **Export:** the new schema includes room polygons and local frames, nominal widths, function and morphology, shared paths and fallback areas, named voids, rail intervals, pitch/phase, installed or omitted bay decisions, final fixture/module links and component scores. The live Rooms, shared paths, rails and bays overlay and the exported diagnostic PDF show these fields. Earlier checkpoints continue to use their original planner and schema.
 
 The first iteration does not include a general mirrored-pair optimizer, an exact turn-cost/reuse A-star solver, a surveyed ground-floor serving-door classification, visibility or sunlight simulation, or preference calibration. Its architecture uses bounded deterministic alternatives and repeated motifs, retaining the existing furniture geometry instead of introducing new asset types.
+
+
+### Verified live-overlay export
+
+Schema 2 exports now include a fourth, dedicated Rooms, shared paths, rails and bays panel alongside the empty, furnished, and general clearance/keepout panels. The fourth panel uses the same ordered primitives, room labels, colors, opacity, line widths, metric dash patterns, and omitted-bay markers as the interactive toggle. The page keeps the same metric crop and panel scale as the first three panels. Neighboring architectural annotations visible in the crop are included. Civic or skipped plazas can have no local ordinary-room overlay, and nearby annotations remain visible if present.
+
+The spatial JSON includes `metadata.visualDiagnostics.version` (currently `rooms-rails-bays-overlay/1`), the style dictionary, and verified plan counts. Each page has `visualDiagnostics.primitives`, the exact metric primitives drawn in its fourth panel, including stable plaza/room/rail/bay identifiers. The generation diagnostics JSON includes the same version, per-plaza canonical architectural plan, selected composition, and its own live-overlay primitives. Canonical architecture remains in `design.architectural` in the spatial JSON.
+
+The export checks that each ordinary plaza's furniture-stage and final clearance-stage plans agree, the selected trace alternative matches the rendered plan, and every installed bay links to actual committed modules and fixture IDs. A mismatched or missing plan/trace stops the export with an explicit error. Earlier schema-1 checkpoints retain three-panel contact sheets.

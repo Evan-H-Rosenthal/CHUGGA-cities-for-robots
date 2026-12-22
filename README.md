@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The latest checkpoint, **Upstream Civic Centers · Rooms, Rails & Bays**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and download geometry JSON to inspect the results. After the final clearance stage, **Export Plazas** saves a vector contact-sheet PDF (one plaza per page), local metric spatial data, the current generation trace, and algorithm documentation to a chosen folder. [Plaza export methodology](docs/plaza-export-algorithm.md)
+Open the local address printed by Vite. The latest checkpoint, **Upstream Civic Centers · Rooms, Rails & Bays**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and download geometry JSON to inspect the results. After the final clearance stage, **Export Plazas** saves a vector contact-sheet PDF (one plaza per page, including a dedicated live architecture overlay panel for Rooms, Rails & Bays), local metric spatial data, the current generation trace, and algorithm documentation to a chosen folder. [Plaza export methodology](docs/plaza-export-algorithm.md)
 
 ```sh
 npm test        # Run the automated test suite

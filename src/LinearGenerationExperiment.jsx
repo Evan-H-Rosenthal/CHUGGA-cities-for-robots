@@ -56,6 +56,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
           setExporting('Saving plaza files');
           const saved = await savePlazaFiles(target, data.files);
           setExportStatus(data.plazaCount + ' plazas exported to ' + saved +
+            (data.visualDiagnosticVersion ? ' · verified live architecture overlay included' : '') +
             (data.diagnosticStorage === 'memory' ? ' (diagnostics retained in memory; browser storage unavailable)' : ''));
         } catch (error) { setExportStatus('Plaza export failed: ' + error.message); }
         finally { setExporting(''); exportDestination.current = null; }

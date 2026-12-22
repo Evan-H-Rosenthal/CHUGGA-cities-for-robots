@@ -531,10 +531,3 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-civic-sector-label { font-size: 1.45px; fill: #233a39; stroke: #fcf9ee; stroke-width: 0.3; paint-order: stroke; }
 .mapgenerator .mg-civic-tree-installed { fill: #246c31; stroke: #fff; stroke-width: 0.15; }
 .mapgenerator .mg-civic-tree-omitted { fill: none; stroke: #985845; stroke-width: 0.2; stroke-dasharray: 0.3 0.18; }
-
-.mapgenerator .mg-architectural-room { fill: #7352a214; stroke: #7146a4; stroke-width: 0.28; stroke-dasharray: 1.1 0.7; }
-.mapgenerator .mg-architectural-void { fill: #5ca46e44; stroke: #3d8950; stroke-width: 0.18; }
-.mapgenerator .mg-architectural-path { fill: none; stroke: #277ac4; stroke-width: 0.32; }
-.mapgenerator .mg-architectural-rail { fill: none; stroke: #c76e22; stroke-width: 0.4; stroke-dasharray: 0.8 0.3; }
-.mapgenerator .mg-architectural-bay { fill: #26955c18; stroke: #18874b; stroke-width: 0.24; }
-.mapgenerator .mg-architectural-omitted { fill: #fae5de; stroke: #b54739; stroke-width: 0.15; }
