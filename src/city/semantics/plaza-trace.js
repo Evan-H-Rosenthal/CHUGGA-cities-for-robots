@@ -10,7 +10,7 @@ export function createPlazaTrace(plazaId) {
         type: proposal.type, variant: proposal.variant, axis: proposal.axis,
         rank: proposal.rank, alignment: proposal.alignment, suitability: proposal.suitability,
         allowSingle: !!proposal.allowSingle, curved: !!proposal.curved,
-        sites: proposal.sites.map(({ kind, site, queueDepth }) => ({ kind, ...site, ...(queueDepth !== undefined && { queueDepth }) })),
+        sites: proposal.sites.map(({ kind, site, queueDepth, assetVariant }) => ({ kind, ...site, ...(queueDepth !== undefined && { queueDepth }), ...(assetVariant && { assetVariant }) })),
       };
       records.candidates.push(record);
       return record;

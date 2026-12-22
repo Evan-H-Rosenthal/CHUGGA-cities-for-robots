@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The latest checkpoint, **Upstream Civic Centers · Rooms, Rails & Bays**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and download geometry JSON to inspect the results. After the final clearance stage, **Export Plazas** saves a vector contact-sheet PDF (one plaza per page, including a dedicated live architecture overlay panel for Rooms, Rails & Bays), local metric spatial data, the current generation trace, and algorithm documentation to a chosen folder. [Plaza export methodology](docs/plaza-export-algorithm.md)
+Open the local address printed by Vite. The latest checkpoint, **Upstream Civic Centers · Activity Programming**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and download geometry JSON to inspect the results. The Plaza amenity goals settings affect Step 5 and express adjustable percentages of ordinary plazas. After the final clearance stage, **Export Plazas** saves a vector contact-sheet PDF (one plaza per page, including a dedicated live architecture overlay panel for the last two checkpoints), local metric spatial data, the current generation trace, and algorithm documentation to a chosen folder. [Plaza export methodology](docs/plaza-export-algorithm.md)
 
 ```sh
 npm test        # Run the automated test suite
@@ -23,7 +23,7 @@ npm run preview # Preview the production build
 
 ## Development checkpoints
 
-The dropdown presents eight ProbableTrain-based checkpoints in development order.
+The dropdown presents nine ProbableTrain-based checkpoints in development order.
 
 | Checkpoint | Focus |
 | --- | --- |
@@ -35,6 +35,7 @@ The dropdown presents eight ProbableTrain-based checkpoints in development order
 | Designed Plazas (composed modules) | Coordinated furniture modules and reconstructed radial street districts |
 | Upstream Civic Centers | Integrated radial parks, refined public spaces and buildings, and curbside bus stops |
 | Upstream Civic Centers · Rooms, Rails & Bays | Morphology-aware ordinary plaza rooms, shared paths and repeated architectural furnishing bays |
+| Upstream Civic Centers · Activity Programming | Room programs, citywide amenity goals, vendor and landmark pads, public seating patches and supporting fixtures |
 
 Earlier city and road-generation research experiments remain in the source and Git history.
 
@@ -54,6 +55,7 @@ Earlier stages can be rerun independently, invalidating dependent results. Seeds
 - [ProbableTrain integration, metric geometry and semantic surfaces](docs/probabletrain-mapgenerator.md)
 - [Plaza furniture algorithms](docs/plaza-furniture-algorithm.md)
 - [Rooms, Rails & Bays evaluation](docs/architectural-plaza-evaluation.md)
+- [Activity Programming evaluation](docs/activity-plaza-evaluation.md)
 - [Earlier agent-based land use](docs/agent-based-land-use.md), [tract development](docs/agent-based-tract-development.md) and [urban street experiments](docs/urban-street-experiments.md)
 
 The imported MapGenerator engine and its modifications are distributed under LGPL-3.0-only. Its original source, changes, build instructions and notices are available in [vendor/mapgenerator](vendor/mapgenerator/NOTICE.md). The browser application builds the engine as a separately replaceable module. The upstream project and its contributors retain attribution for their work. Additional geometry-library notices are in [public/semantic-geometry-notices.txt](public/semantic-geometry-notices.txt).

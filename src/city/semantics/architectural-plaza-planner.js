@@ -4,6 +4,8 @@ import { moduleProposals } from './plaza-modules.js';
 import { vehicleBarrierProposals } from './ordinary-plaza-refinement.js';
 import { add, clamp, decomposePlaza, describeRoom, distance, dot, gatheringVoid } from './plaza-rooms.js';
 import { retainsTerminals, sharedPlazaRoutes, terminalAccess } from './plaza-shared-routes.js';
+import { attachAmenities, placeSocialPatch, placeVendorPad, programRooms, scoreActivityPlan } from './plaza-activity-program.js';
+import { vendorVariants } from './plaza-activity-settings.js';
 
 const nonBollard = modules => modules.filter(module=>module.items.some(item=>item.kind!=='bollard'));
 
@@ -16,6 +18,7 @@ function moduleProposal(type, variant, pose, sites, allowSingle=false) {
 }
 
 function makeState(context, terminals, initialAccess, mandatory=[]) {
+  terminals=[...terminals];initialAccess=initialAccess.map(layer=>[...layer]);
   const state = { modules:[], items:[], clearance:context.clearance, physicalArea:context.existingArea, operatingArea:context.existingArea,
     rejectionCounts:{}, attemptCount:0 };
   const reject = (candidate, reason, phase) => {
@@ -23,6 +26,7 @@ function makeState(context, terminals, initialAccess, mandatory=[]) {
     context.trace?.event('architectural-reject',{phase,candidateId:candidate?.traceId??null,reason});
     return false;
   };
+  state.reject=reject;
   state.install = (candidate,phase,room=null) => {
     if (!candidate) return reject(null,'module-validation',phase);
     if (room && !room.shape.buffer(0.01).covers(candidate.boundary)) return reject(candidate,'outside-room',phase);
@@ -42,6 +46,11 @@ function makeState(context, terminals, initialAccess, mandatory=[]) {
   };
   state.context=(phase,protectedSpace,circulation,profile=context.profile)=>({...context,tracePhase:phase,protectedSpace,circulation,profile,
     earlier:[...context.earlier,...state.items],clearance:state.clearance,civicComposition:true});
+  state.protectTerminal=at=>{
+    const terminal={at,kind:'amenity-approach'};
+    const access=terminalAccess(state.clearance,[terminal]);
+    terminals.push(terminal);initialAccess.forEach((layer,i)=>layer.push(access[i][0]));
+  };
   for(const module of mandatory) {
     state.modules.push(module);state.items.push(...module.items);state.clearance=module.nextClearance;
     state.physicalArea+=module.physicalArea;state.operatingArea+=module.operatingArea;
@@ -73,6 +82,7 @@ function anchorPlan(room, state, context, validate, seed, kind) {
     const phase = 'anchor';
     const candidate = validate(proposal, state.context(phase, empty, empty, 'public'), seed + ':landmark:' + index);
     if (candidate && state.install(candidate, phase, room)) {
+      candidate.expectedSites=proposal.sites.map(spec=>({kind:spec.kind,center:spec.site.center,tangent:spec.site.tangent}));
       return { roomId: room.id, kind, module: candidate,
         halo: cleanArea(intersection(room.shape, candidate.boundary.buffer(0.65))) };
     }
@@ -238,8 +248,10 @@ export function scoreArchitecturalPlan(rooms,rails,voids,modules,anchors=[]) {
     canopyArea:canopy,canopyTarget,edgeCoverage,alignment,relationships,activeRooms:utilized.length,furnishableRooms:activeRooms.length,installedBays:installed.length,attemptedBays:bays.length};
 }
 
-export function planArchitecturalPlaza({shape,context,design,architecture,findBuilding,validate,options,seed}){
+export function planArchitecturalPlaza({shape,context,design,architecture,findBuilding,validate,options,seed,activityRequests}){
   const {rooms,morphology}=decomposePlaza(shape,architecture);
+  const programmed=activityRequests!==undefined;
+  const roomPrograms=programmed?programRooms(rooms,design,activityRequests):null;
   const terminals=[...design.circulation.portals.map(at=>({at,kind:'portal'})),...design.circulation.doorAnchors.map(at=>({at,kind:'entrance'}))];
   const initialAccess=terminalAccess(context.clearance,terminals);
   const mandatory=installBarriers({shape,context,architecture,findBuilding,validate,seed,terminals,initialAccess});
@@ -247,36 +259,72 @@ export function planArchitecturalPlaza({shape,context,design,architecture,findBu
   const alternatives=[];
   for(const index of [0,1,2]){
     const state=makeState(context,terminals,initialAccess,mandatory);
-    const anchor=index===2?anchorPlan(rooms[0],state,context,validate,seed+':'+index,options.landmark):null;
+    const requestedPad=programmed?roomPrograms.find(program=>program.requested.some(kind=>kind!=='social')):null;
+    const padKind=requestedPad?.requested.find(kind=>kind!=='social');
+    const padRoom=rooms.find(room=>room.id===requestedPad?.roomId);
+    const anchor=programmed?(padKind&&!(padKind in vendorVariants)?anchorPlan(padRoom,state,context,validate,seed+':'+index,padKind):null):
+      index===2?anchorPlan(rooms[0],state,context,validate,seed+':'+index,options.landmark):null;
+    if(programmed&&anchor){anchor.module.roomId=anchor.roomId;anchor.module.items.filter(item=>item.kind===padKind).forEach(item=>item.activityKind=padKind);}
+    const vendor=programmed&&padKind in vendorVariants?placeVendorPad({kind:padKind,room:padRoom,state,context,architecture,design,validate,seed:seed+':'+index,alternative:index}):null;
     const anchors=anchor?[anchor]:[];
-    const routing=sharedPlazaRoutes({shape,rooms,design,architecture,clearance:state.clearance,anchors,alternative:index});
+    const pads=[...anchors,...(vendor?[vendor]:[])];
+    if(vendor?.approach)state.protectTerminal(vendor.approach);
+    const routing=sharedPlazaRoutes({shape,rooms,design,architecture,clearance:state.clearance,anchors:pads,alternative:index,
+      ...(vendor?.approach && {amenityAccess:[vendor.approach]})});
     // Route reservations and named gathering pockets are part of the same
     // alternative. The void can be traversed; furnishing cannot occupy it.
-    const voids=rooms.map(room=>gatheringVoid(room,anchor?.roomId===room.id?anchor.halo:null)).filter(Boolean);
-    const reserved=cleanArea(union([routing.corridors,...voids.map(v=>v.shape),...anchors.map(a=>a.halo)]));
+    const voids=rooms.map(room=>gatheringVoid(room,pads.find(pad=>pad.roomId===room.id)?.halo)).filter(Boolean);
+    const reserved=cleanArea(union([routing.corridors,...voids.map(v=>v.shape),...pads.map(a=>a.halo)]));
     const rails=[];
+    const patches=[],supporting=[];
+    const social=room=>{
+      const program=roomPrograms.find(program=>program.roomId===room.id);
+      const module=placeSocialPatch({room,program,state,context,protectedSpace:reserved,circulation:routing.corridors,validate,seed:seed+':'+index,alternative:index});
+      if(module)patches.push(module);
+    };
     for(const room of rooms.filter(room=>room.parti!=='passage')){
+      // One alternative reserves a complete social patch before repetitive
+      // rails. The other two retain the existing frontage-first rhythm.
+      if(programmed&&index===1)social(room);
       rails.push(...furnishRails({room,rails:roomRailMap.get(room.id),state,context,protectedSpace:reserved,circulation:routing.corridors,
         validate,seed:seed+':'+index,alternative:index,functionArchetype:design.archetype}));
+      if(programmed&&index!==1)social(room);
+      if(programmed)supporting.push(...attachAmenities({room,state,context,design,validate,seed:seed+':'+index,
+        protectedSpace:reserved,circulation:routing.corridors}));
     }
-    const score=scoreArchitecturalPlan(rooms,rails,voids,state.modules,anchors);
-    score.sharedRouteCoverage=1-routing.unlinked.length/Math.max(1,routing.terminals.length);
-    score.total*=0.9+0.1*score.sharedRouteCoverage;
+    let score=scoreArchitecturalPlan(rooms,rails,voids,state.modules,anchors);
+    if(programmed)score=scoreActivityPlan(score,rooms,roomPrograms,state.modules,voids,routing);
+    else {
+      score.sharedRouteCoverage=1-routing.unlinked.length/Math.max(1,routing.terminals.length);
+      score.total*=0.9+0.1*score.sharedRouteCoverage;
+    }
     const roomDecisions=rooms.map(room=>({roomId:room.id,reason:room.parti==='passage'?'intentional-clear-passage':
-      rails.some(rail=>rail.roomId===room.id&&rail.bays.some(bay=>bay.installed))||anchors.some(a=>a.roomId===room.id)?'furnished':
+      rails.some(rail=>rail.roomId===room.id&&rail.bays.some(bay=>bay.installed))||anchors.some(a=>a.roomId===room.id)||programmed&&state.modules.some(module=>module.roomId===room.id)?'furnished':
         roomRailMap.get(room.id).length?'no-complete-bay-fit':'no-usable-frontage-rail'}));
     const result={index,score,program:state.modules.map(module=>module.type),modules:state.modules,clearance:state.clearance,
       physicalArea:state.physicalArea,operatingArea:state.operatingArea,rails,voids,anchors,routing,roomDecisions,rejections:state.rejectionCounts};
+    if(programmed){
+      const feature=(module,kind,geometry,extra={})=>{
+        module.activityId='activity-'+state.modules.indexOf(module);
+        return {id:module.activityId,roomId:module.roomId,kind,candidateId:module.traceId,geometry:write(geometry),...extra};
+      };
+      result.activity={requested:activityRequests,roomPrograms,pads:pads.map(pad=>feature(pad.module,pad.kind,pad.halo,pad.approach?{approach:pad.approach,approachGeometry:pad.approachGeometry}:{})),
+        patches:patches.map(module=>feature(module,module.variant,module.boundary)),supportingAmenities:supporting.map(module=>feature(module,module.variant,module.boundary)),
+        unfulfilled:activityRequests.filter(kind=>!state.items.some(item=>item.activityKind===kind||kind==='social'&&item.kind==='tableSet'))
+          .map(kind=>({kind,reason:roomPrograms.some(program=>program.requested.includes(kind))?'no-complete-validated-arrangement-in-selected-composition':'no-suitable-room'}))};
+    }
     alternatives.push(result);
     context.trace?.event('architectural-alternative',{index,score,roomDecisions,rails,sharedPaths:routing.paths,unlinked:routing.unlinked,
-      namedVoids:voids.map(v=>({...v,shape:undefined,geometry:write(v.shape)})),modules:state.modules.map(module=>module.traceId),rejections:state.rejectionCounts});
+      namedVoids:voids.map(v=>({...v,shape:undefined,geometry:write(v.shape)})),modules:state.modules.map(module=>module.traceId),rejections:state.rejectionCounts,
+      ...(programmed&&{activity:result.activity})});
   }
   const selected=[...alternatives].sort((a,b)=>b.score.total-a.score.total||a.index-b.index)[0];
   const architectural={morphology,rooms:rooms.map(describeRoom),rails:selected.rails,sharedPaths:selected.routing.paths,
     terminals:selected.routing.terminals,unlinkedTerminals:selected.routing.unlinked,fallbackAccess:write(selected.routing.fallback),routeWidth:selected.routing.width,routeLength:selected.routing.length,
     namedVoids:selected.voids.map(v=>({roomId:v.roomId,reason:v.reason,target:v.target,geometry:write(v.shape)})),
     anchors:selected.anchors.map(a=>({roomId:a.roomId,kind:a.kind,geometry:write(a.halo),candidateId:a.module.traceId})),
-    roomDecisions:selected.roomDecisions,mandatoryModules:mandatory.length,alternatives:alternatives.map(a=>({index:a.index,score:a.score,roomDecisions:a.roomDecisions}))};
+    roomDecisions:selected.roomDecisions,mandatoryModules:mandatory.length,alternatives:alternatives.map(a=>({index:a.index,score:a.score,roomDecisions:a.roomDecisions})),
+    ...(programmed&&{activity:selected.activity})};
   const selectedDesign={...design,morphology,circulation:{...design.circulation,routes:selected.routing.paths,corridors:selected.routing.corridors,
     unlinkedAnchors:selected.routing.unlinked.map(t=>t.at)},
     zones:{...design.zones,circulation:selected.routing.corridors,openSpace:cleanArea(union(selected.voids.map(v=>v.shape))),

@@ -6,6 +6,7 @@ import { PedestrianDiagnostics, semanticOverlays, StreetFurnitureLegend, PlazaDe
 import { TrafficInspector } from './IntersectionTrafficOverlay.jsx';
 import { selectPlazaDestination, savePlazaFiles } from './plaza-export-files.js';
 import { contains } from './city/urban/geometry.js';
+import { amenityDefaults } from './city/semantics/plaza-activity-settings.js';
 
 const stages = [
   { label: 'Terrain, tensor fields, water, and parks', description: 'Establish the terrain, directional fields, waterways and major park reserves.' },
@@ -21,12 +22,13 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false }) {
   const [fields, setFields] = useState([]);
   const [draft, setDraft] = useState(null);
   const [streetSettings, setStreetSettings] = useState(expandedDefaults);
   const [roomier, setRoomier] = useState(true);
   const [robot, setRobot] = useState(robotDefaults);
+  const [amenitySettings, setAmenitySettings] = useState(amenityDefaults);
   const [checkpoints, setCheckpoints] = useState([]);
   const [running, setRunning] = useState(null);
   const [progress, setProgress] = useState({});
@@ -106,11 +108,12 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     ...(stage === 1 ? [seed.trim()] : []),
     ...fields.filter(field => settingStage(field.key) === stage).map(field => settings?.[field.key]),
     ...(stage === 2 ? Object.values(streetSettings) : []),
+    ...(stage === 5 && activityPlazas ? [...Object.values(amenitySettings),...Object.values(robot)] : []),
     ...(stage === 6 ? Object.values(robot) : []),
   ]);
   const validStage = stage => draft && fields.filter(field => settingStage(field.key) === stage).every(field =>
     typeof field.initial === 'boolean' || Number.isFinite(draft[field.key]) && draft[field.key] >= field.min && draft[field.key] <= field.max)
-    && (stage !== 6 || validRobot(robot));
+    && (stage !== 6 && !(stage === 5 && activityPlazas) || validRobot(robot));
   const matches = index => checkpoints[index]?.signature === signature(index + 1);
   const current = checkpoints.at(-1);
   const completed = checkpoints.length;
@@ -133,7 +136,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, amenitySettings,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -232,6 +235,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         <button type="button" disabled={!draft || !!running} onClick={() => {
           setDraft(defaults.current);
           setStreetSettings(expandedDefaults);
+          setAmenitySettings(amenityDefaults);
         }}>Reset layout settings</button>
         {running ? <span role="status">{progress.message}</span> : stale >= 0 ?
           <span role="status">Settings changed. Rerun step {stale + 1} before continuing.</span> :
@@ -255,6 +259,14 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
             </label>)}
           </fieldset>
         </details>)}
+        {activityPlazas && <details className="agent-settings">
+          <summary>Plaza amenity goals (% of ordinary plazas)</summary>
+          <fieldset disabled={!!running} className="agent-fields mg-settings">
+            {Object.entries({social:'Public seating',cart:'Food carts',newsstand:'Newsstands',kiosk:'Kiosks',fountain:'Fountains',sculpture:'Sculptures'}).map(([key,label])=><label key={key}>{label}
+              <input type="number" min="0" max="100" step="1" value={amenitySettings[key]} onChange={event=>setAmenitySettings(current=>({...current,[key]:Math.max(0,Math.min(100,Number(event.target.value)))}))} />
+            </label>)}
+          </fieldset>
+        </details>}
         <details className="agent-settings">
           <summary>Robot dimensions and buffer</summary>
           <fieldset disabled={!!running} className="agent-fields mg-settings">
@@ -347,7 +359,16 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       {overlays.architecturalRooms && <div className="agent-metrics">
         <span>Dashed purple: rooms</span><span>Blue: shared routes</span><span>Orange: rails</span>
         <span>Green: installed bays / gathering areas</span><span>Red circles: omitted bays</span>
+        {activityPlazas && <><span>Pink: vendor / landmark pads</span><span>Ochre: table patches</span><span>Teal: supporting amenities</span><span>Pink circles: vendor approach targets</span></>}
       </div>}
+      {activityPlazas && semantics?.plazaAmenityAllocation && <details className="mg-geometry-checks">
+        <summary>Citywide plaza amenity goals</summary>
+        {Object.entries(semantics.plazaAmenityAllocation.goals).map(([kind,goal])=><div key={kind} className="agent-metrics">
+          <strong>{kind==='social'?'Public table seating':kind==='cart'?'Food carts':kind}</strong>
+          <span>{goal.installed.length} plazas furnished / {goal.target} requested</span>
+          <span>{goal.screenedSites} screened sites</span><span>{goal.shortfall} below goal</span>
+        </div>)}
+      </details>}
       {upstreamCivic && semantics?.plazaFurnitureStats?.some(plaza => plaza.civic) && <details className="mg-geometry-checks">
         <summary>Circular civic plaza composition checks</summary>
         {overlays.civicSectors && <div className="agent-metrics"><span>Green dots: installed tree stations</span><span>Dashed brown dots: omitted stations</span></div>}

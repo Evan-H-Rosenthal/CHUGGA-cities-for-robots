@@ -72,7 +72,7 @@ function connection(clear, from, targets, frame) {
 /** Grow one shared network inside each existing walk component. All routes
  * are checked on the metric eroded domain; route failure reserves the
  * affected site rather than allowing furniture to consume uncertain access. */
-export function sharedPlazaRoutes({ shape, rooms, design, architecture, clearance, anchors, alternative }) {
+export function sharedPlazaRoutes({ shape, rooms, design, architecture, clearance, anchors, alternative, amenityAccess = [] }) {
   // Reuse the same pedestrian-center components already proven by the
   // production validator after installing mandatory fixtures.
   const components = clearance[0].components.flatMap(component => anchors.length ?
@@ -88,6 +88,7 @@ export function sharedPlazaRoutes({ shape, rooms, design, architecture, clearanc
   const terminals = [
     ...design.circulation.portals.map(at => ({ at, kind:'portal' })),
     ...design.circulation.doorAnchors.map(at => ({ at, kind:'entrance' })),
+    ...amenityAccess.map(at=>({at,kind:'amenity-approach'})),
   ];
   const paths = [], unlinked = [];
   const snapped = terminals.map(terminal => {

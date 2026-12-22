@@ -11,6 +11,8 @@ import { planCircularCivicPlaza } from './civic-plaza-furniture.js';
 import { planArchitecturalPlaza } from './architectural-plaza-planner.js';
 import { createPlazaTrace } from './plaza-trace.js';
 import { refineOrdinaryComposition } from './ordinary-plaza-refinement.js';
+import { allocatePlazaAmenities, describeAmenityAllocation } from './plaza-activity-program.js';
+import { vendorVariants } from './plaza-activity-settings.js';
 
 const robotRadius = Math.hypot(robotDefaults.width, robotDefaults.length) / 2 + robotDefaults.margin;
 const offset = (at, vector, distance) => at.map((value, axis) => value + vector[axis] * distance);
@@ -23,11 +25,13 @@ const clamp = value => Math.max(0, Math.min(1, value));
 
 function occupiedItem(spec, palette, profile, random) {
   const { kind, site } = spec;
-  const item = plazaFurnitureFootprint(kind, { ...site, at: site.center, role: 'activity' }, profile, random, palette);
-  const queue = kind === 'kiosk' && spec.queueDepth
-    ? furnitureRectangle(offset(site.center, site.inward, item.width / 2 + spec.queueDepth / 2 + 0.04),
-      site.tangent, site.inward, 1.5, spec.queueDepth) : null;
-  const occupiedShape = cleanArea(union([occupiedFootprint(item, site), ...(queue ? [queue] : [])]));
+  const item = plazaFurnitureFootprint(kind, { ...site, at: site.center, role: 'activity' }, profile, random, palette, spec.assetVariant);
+  const vendor = kind === 'kiosk' ? vendorVariants[spec.assetVariant] : null;
+  const queueDepth = vendor?.queueDepth ?? spec.queueDepth;
+  const queue = kind === 'kiosk' && queueDepth
+    ? furnitureRectangle(offset(site.center, site.inward, item.width / 2 + queueDepth / 2 + 0.04 + (vendor?.serviceDepth ?? 0)),
+      site.tangent, site.inward, vendor ? Math.min(item.length, 1.5) : 1.5, queueDepth) : null;
+  const occupiedShape = cleanArea(union([occupiedFootprint(item, site), ...(vendor && item.service ? [item.service] : []), ...(queue ? [queue] : [])]));
   // The parked bikes project beyond the rack. Leave a full access strip beyond them.
   const access = kind === 'bikeRack'
     ? furnitureRectangle(offset(site.center, site.inward, 1.565), site.tangent, site.inward, item.length, 1.2)
@@ -193,7 +197,7 @@ function assemble(program, context, library, preference) {
 }
 
 export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedestrian, buildings, curbs, streetFurniture,
-  crossings = [], entrances = [], bridges = [], progress, auditCircular = false, refinedOrdinary = false, tracePlazas = false, architecturalPlazas = false }) {
+  crossings = [], entrances = [], bridges = [], progress, auditCircular = false, refinedOrdinary = false, tracePlazas = false, architecturalPlazas = false, activityPlazas = false, amenitySettings, preallocatedAmenities, activityRobot = robotDefaults }) {
   const findBuilding = spatialIndex(buildings, building => building.shape);
   const findCurb = spatialIndex(curbs);
   const findPlaza = spatialIndex(polygons(plazaSurface));
@@ -209,6 +213,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     ...streetFurniture.flatMap(item => [item.occupiedShape ?? item.shape, item.bypass, item.curbLane].filter(Boolean)),
   ]);
   const items = [], stats = [], designs = [], traces = [];
+  const allocation = activityPlazas ? preallocatedAmenities ?? allocatePlazaAmenities(plazas, seed, amenitySettings, findBuilding) : null;
   for (const plaza of plazas.filter(space => space.use === 'plaza')) {
     const random = seededRandom(seed + ':composed-plaza:' + plaza.id);
     const shape = cleanArea(intersection(plaza.shape, union(findPlaza(plaza.shape))));
@@ -231,7 +236,8 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     const compact = ['residential-courtyard', 'pocket-plaza', 'pedestrian-thoroughfare'].includes(design.archetype);
     const palette = selectPalette(design.archetype, random);
     const profile = compact ? 'neighborhood' : design.archetype === 'public-square' ? 'public' : 'mixed';
-    const clearance = [0.75, robotRadius].map(radius => ({ radius, components: polygons(walk.buffer(-radius)) }));
+    const requiredRadius = activityPlazas && !civicMode ? Math.hypot(activityRobot.width,activityRobot.length)/2 + activityRobot.margin : robotRadius;
+    const clearance = [0.75, requiredRadius].map(radius => ({ radius, components: polygons(walk.buffer(-radius)) }));
     const vehicleEntries = findCrossings(neighborhood, 4).flatMap(crossing => (crossing.ends ?? [])
       .filter(end => end.ramp && shape.isWithinDistance(point(end.curb), 4))
       .map(end => ({ curb: end.curb, towardCrossing: end.ramp.towardCrossing })));
@@ -246,8 +252,9 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
       rejections: {}, proposalsTested: 0, proposalsAccepted: 0,
       reservedArea: context.protectedSpace.getArea(), physicalBudget: area * 0.15, operatingBudget: area * 0.22,
     };
-    trace?.event('strategy', { strategy: civicMode ? 'circular-civic' : architecturalPlazas ? 'rooms-rails-bays' : refinedOrdinary && !plaza.publicReserve ? 'composed-and-ordinary-refinement' : 'composed',
-      archetype: design.archetype, context: design.context, palette, options, existingArea: context.existingArea,
+    trace?.event('strategy', { strategy: civicMode ? 'circular-civic' : activityPlazas ? 'activity-programmed-rooms-rails-bays' : architecturalPlazas ? 'rooms-rails-bays' : refinedOrdinary && !plaza.publicReserve ? 'composed-and-ordinary-refinement' : 'composed',
+      archetype: design.archetype, context: design.context, palette,
+      options: allocation && !civicMode ? { vehicleEntries, activityRequests: allocation.assigned.get(plaza.id) ?? [] } : options, existingArea: context.existingArea,
       physicalBudget: area * 0.15, occupiedBudget: area * 0.22, clearanceRadii: clearance.map(layer => layer.radius),
       initialZones: civicMode ? null : Object.fromEntries(Object.entries(design.zones).map(([name, zone]) => [name, write(zone)])),
       initialActivityAnchors: design.anchors ?? [], architecturalFrame: architecture.frame });
@@ -259,6 +266,7 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
     } else if (architecturalPlazas) {
       ({ design, alternatives, selected, architectural } = planArchitecturalPlaza({
         shape, context, design, architecture, findBuilding, validate: completeModule, options, seed: seed + ':architectural:' + plaza.id,
+        ...(allocation && { activityRequests: allocation.assigned.get(plaza.id) ?? [] }),
       }));
     } else {
       const libraries = new Map();
@@ -302,7 +310,8 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
         const placed = { ...item, id: streetFurniture.length + items.length + 1, context: 'plaza',
           plazaId: plaza.id, archetype: design.archetype, group: moduleId, moduleId, moduleType: module.type,
           ...(civic && { sectorId: module.sectorId, band: module.band }),
-          ...(module.railId && { roomId: module.roomId, railId: module.railId, bayId: module.bayId }) };
+          ...(module.railId && { roomId: module.roomId, railId: module.railId, bayId: module.bayId }),
+          ...(activityPlazas && module.roomId && { roomId: module.roomId }) };
         items.push(placed);
         itemIds.push(placed.id);
       }
@@ -310,12 +319,18 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
         const bay = architectural.rails.flatMap(rail => rail.bays).find(bay => bay.id === module.bayId);
         if (bay) { bay.moduleId = moduleId; bay.itemIds = itemIds; }
       }
+      if (architectural?.activity) {
+        for (const feature of [...architectural.activity.pads, ...architectural.activity.patches, ...architectural.activity.supportingAmenities]) {
+          if (feature.id === module.activityId) Object.assign(feature, { moduleId, itemIds });
+        }
+      }
       trace?.event('final-module', { candidateId: module.traceId, moduleId, itemIds, moduleType: module.type, variant: module.variant });
       records.push({ id: moduleId, type: module.type, variant: module.variant, axis: module.axis, itemIds,
         geometry: write(module.boundary), occupiedGeometry: write(module.occupied),
         labelAt: xy(module.boundary.getInteriorPoint().getCoordinate()),
         ...(civic && { sectorId: module.sectorId, band: module.band }),
-        ...(module.railId && { roomId: module.roomId, railId: module.railId, bayId: module.bayId }) });
+        ...(module.railId && { roomId: module.roomId, railId: module.railId, bayId: module.bayId }),
+        ...(activityPlazas && module.roomId && { roomId: module.roomId }) });
       // Publish complete modules together, so the staged preview never shows a half installation.
       progress?.(items.slice(-module.items.length));
     }
@@ -344,8 +359,10 @@ export function placeComposedPlazaFurniture({ seed, plazas, plazaSurface, pedest
         physicalBudget: civic.physicalBudget, operatingBudget: civic.operatingBudget,
         radialAccessCount: civic.accessAxes.length, gateCount: civic.gateCount, landingCount: civic.landingCount }) });
     trace?.event('final-selection', { stats: stats.at(-1), composition, finalCounts: Object.fromEntries([...new Set(selected.modules.flatMap(module => module.items.map(item => item.kind)))].map(kind => [kind, selected.modules.reduce((count, module) => count + module.items.filter(item => item.kind === kind).length, 0)])),
-      furnitureCountTarget: null, targetUnavailableReason: 'Ordinary compositions use module programs and coverage caps; circular tree station targets are in civic grids.' });
+      furnitureCountTarget: null, ...(architectural?.activity ? { activityGoalRequests: architectural.activity.requested,
+        targetUnavailableReason: 'Citywide amenity goals are soft site assignments. Room activity targets are recorded in the composition score; individual fixture counts emerge from complete modules.' } :
+        { targetUnavailableReason: 'Ordinary compositions use module programs and coverage caps; circular tree station targets are in civic grids.' }) });
   }
   // The trace is exported separately from normal map geometry.
-  return { items, stats, designs, ...(tracePlazas && { traces }) };
+  return { items, stats, designs, ...(tracePlazas && { traces }), ...(allocation && { amenityAllocation: describeAmenityAllocation(allocation, items) }) };
 }

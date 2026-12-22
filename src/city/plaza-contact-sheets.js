@@ -1,8 +1,8 @@
-import { architecturalOverlayStyles, ARCHITECTURAL_OVERLAY_VERSION } from './plaza-architectural-overlay.js';
+import { architecturalOverlayStyles, ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION } from './plaza-architectural-overlay.js';
 
 const W = 1500, H = 690;
 const architecturalPageWidth = 1992;
-const pageWidth = metadata => metadata.visualDiagnostics?.version === ARCHITECTURAL_OVERLAY_VERSION ? architecturalPageWidth : W;
+const pageWidth = metadata => [ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION].includes(metadata.visualDiagnostics?.version) ? architecturalPageWidth : W;
 const panelWidth = 472, panelHeight = 490;
 const colors = {
   water: '#a8d6ef', waterfront: '#e6dfd0', shoreline: '#e6dfd0', road: '#91979a', median: '#b7d397',
@@ -37,6 +37,7 @@ function pageCommands(plaza, metadata, page, total) {
   text([22, H - 29], plaza.id + '  |  ' + (plaza.archetype ?? 'unclassified') + (plaza.design?.morphology ? ' / ' + plaza.design.morphology : ''), 23, true);
   text([22, H - 49], 'Seed ' + metadata.seed + '  |  ' + plaza.area.toFixed(1) + ' m2  |  ' + plaza.perimeter.toFixed(1) +
     ' m perimeter  |  ' + plaza.bounds.width.toFixed(1) + ' x ' + plaza.bounds.height.toFixed(1) + ' m bounds', 12);
+  if (metadata.replayNote) text([pageWidth(metadata) - 710, H - 49], metadata.replayNote, 10);
   const hasArchitecture = pageWidth(metadata) === architecturalPageWidth;
   text([pageWidth(metadata) - 140, H - 30], page + ' / ' + total, 12, true);
   const scale = Math.min((panelWidth - 10) / Math.max(0.1, plaza.crop.width), (panelHeight - 10) / Math.max(0.1, plaza.crop.height));
@@ -164,18 +165,20 @@ function pageCommands(plaza, metadata, page, total) {
   renderPanel(1, '02  Furnished plaza', plaza.afterSurfaces, false, true);
   renderPanel(2, '03  Diagnostics / final clearance', plaza.afterSurfaces, true, true);
   if (hasArchitecture) renderPanel(3, '04  Rooms, shared paths, rails and bays', plaza.afterSurfaces, false, true, true);
-  const kinds = [...new Set(plaza.furniture.map(item => item.kind))].sort();
+  const kinds = [...new Map(plaza.furniture.map(item => [item.kind + ':' + (item.assetVariant ?? ''), {kind:item.kind,variant:item.assetVariant}])).values()]
+    .sort((a,b)=>a.kind.localeCompare(b.kind)||(a.variant??'').localeCompare(b.variant??''));
   let x = 22, y = 78;
   text([x, y + 14], 'Fixture key (white tick: orientation, dark tick: facing)', 10, true);
-  for (const kind of kinds) {
+  for (const {kind,variant} of kinds) {
     rect(x, y - 3, 8, 8, fixtureColors[kind] ?? '#705c49');
-    const label = fixtureNames[kind] ?? kind; text([x + 12, y - 2], label, 9);
+    const label = variant ? ({cart:'Food cart',newsstand:'Newsstand',bistro:'Two-seat bistro', 'four-seat':'Four-seat table', kiosk:'Kiosk'}[variant] ?? variant) : (fixtureNames[kind] ?? kind); text([x + 12, y - 2], label, 9);
     x += 18 + label.length * 5.1;
     if (x > pageWidth(metadata) - 130) { x = 22; y -= 15; }
   }
   text([22, 34], 'Diagnostics: blue = robot-center area / routes; red = keepout or clearance footprint; green = open space; gold = activity; purple = axes; dashed amber = module / reservation.', 10);
   text([22, 17], 'Building zoning: green residential, teal office, blue commercial, purple mixed-use. Magenta ticks mark doors. All panels use the same metric scale and crop.', 10);
-  if (hasArchitecture) text([22, 48], '04: dashed purple rooms + labels; blue shared paths; dashed orange rails; green filled bays / voids; red omitted markers. Live overlay: ' + ARCHITECTURAL_OVERLAY_VERSION, 10);
+  if (hasArchitecture) text([22, 48], '04: dashed purple rooms + labels; blue shared paths; dashed orange rails; green filled bays / voids; red omitted markers.' +
+    (metadata.visualDiagnostics.version === ACTIVITY_OVERLAY_VERSION ? ' Pink = pads; ochre = social patches; teal = supporting amenities; pink circle = approach target.' : ' Live overlay: ' + ARCHITECTURAL_OVERLAY_VERSION), 10);
   if (plaza.design?.architectural) text([22, H - 64], 'Score ' +
     Math.round(plaza.design.composition.score.total) + '/100; ' + plaza.design.architectural.roomDecisions.map(decision => 'R' + decision.roomId + ' ' + decision.reason).join(', '), 9);
   return commands.join('\n');

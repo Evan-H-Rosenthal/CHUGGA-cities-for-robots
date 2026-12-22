@@ -46,7 +46,7 @@ export function occupiedFootprint(item, site) {
   if (kind === 'tableSet') {
     const directions = [tangent, tangent.map(v => -v), ...(item.chairCount === 4 ? [inward, inward.map(v => -v)] : [])];
     return union([shape, ...directions.map(direction =>
-      furnitureRectangle(offset(center, direction, 0.85), [-direction[1], direction[0]], direction, 0.65, 0.75))]);
+      furnitureRectangle(offset(center, direction, item.assetVariant === 'bistro' ? 0.67 : 0.85), [-direction[1], direction[0]], direction, 0.65, 0.75))]);
   }
   if (kind === 'bikeRack') {
     // A bank of three parked bicycles projects into the plaza from the rack.

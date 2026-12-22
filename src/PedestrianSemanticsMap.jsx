@@ -51,9 +51,9 @@ export function StreetFurniture({ items, highlight }) {
   const paths = useMemo(() => {
     const footprints = {};
     let canopies = '';
-    for (const { kind, geometry, center: [x, y], canopyDiameter, fixtureStyle } of items) {
-      const key = kind + ':' + (fixtureStyle?.color ?? '');
-      footprints[key] ??= { kind, color: fixtureStyle?.color, d: '' };
+    for (const { kind, geometry, center: [x, y], canopyDiameter, fixtureStyle, assetVariant } of items) {
+      const key = kind + ':' + (fixtureStyle?.color ?? '') + ':' + (assetVariant ?? '');
+      footprints[key] ??= { kind, assetVariant, color: fixtureStyle?.color, d: '' };
       footprints[key].d += geometryPath(geometry);
       if (canopyDiameter) {
         const radius = canopyDiameter / 2;
@@ -65,9 +65,9 @@ export function StreetFurniture({ items, highlight }) {
   const opacity = kind => highlight && highlight !== kind ? 0.22 : undefined;
   return <g className="mg-street-furniture">
     <g opacity={opacity('tree')}><path className="mg-tree-canopy" d={paths.canopies} /></g>
-    {Object.entries(paths.footprints).map(([key, { kind, color, d }]) =>
+    {Object.entries(paths.footprints).map(([key, { kind, assetVariant, color, d }]) =>
       <g key={key} opacity={opacity(kind)}>
-        <Footprint className={'mg-furniture-' + kind} d={d} style={color ? { '--fixture': color } : undefined}><title>{furnitureLabels[kind]}</title></Footprint>
+        <Footprint className={'mg-furniture-' + kind} d={d} style={color ? { '--fixture': color } : undefined}><title>{assetVariant ? `${furnitureLabels[kind]} (${assetVariant})` : furnitureLabels[kind]}</title></Footprint>
       </g>)}
 
   </g>;

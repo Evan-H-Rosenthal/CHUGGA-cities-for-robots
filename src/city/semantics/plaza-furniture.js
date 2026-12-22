@@ -2,6 +2,7 @@ import { seededRandom } from '../../streets/geometry.js';
 import { angularBuffer, cleanArea, edges, intersection, line, point, polygons, spatialIndex, subtract, union, write, xy } from './geometry.js';
 import { furnitureRectangle, streetFurnitureStyles } from './furniture.js';
 import { robotDefaults } from './robot.js';
+import { vendorVariants } from './plaza-activity-settings.js';
 
 const pedestrianRadius = 0.75;
 const robotRadius = Math.hypot(robotDefaults.width, robotDefaults.length) / 2 + robotDefaults.margin;
@@ -57,7 +58,7 @@ function activitySites(shape, core, frontages, area, random) {
     .map(center => ({ at: center, tangent, inward, role: 'activity' })));
 }
 
-export function plazaFurnitureFootprint(kind, site, profile, random, palette) {
+export function plazaFurnitureFootprint(kind, site, profile, random, palette, assetVariant) {
   let { length, width, round } = streetFurnitureStyles[kind] ?? {};
   let canopyDiameter, planter, parts;
   if (kind === 'tree') {
@@ -67,8 +68,8 @@ export function plazaFurnitureFootprint(kind, site, profile, random, palette) {
     planter = { type: size >= 1.75 ? 'raised-planter' : 'planting-well', shape: round ? 'round' : 'square', width: size, length: size };
     canopyDiameter = palette ? palette.canopyDiameter + (random() - 0.5) * 0.55 : 3.5 + random() * 1.6;
   } else if (kind === 'tableSet') {
-    length = 2.14;
-    width = profile === 'neighborhood' ? 0.95 : 2.14;
+    length = assetVariant === 'bistro' ? 1.72 : 2.14;
+    width = assetVariant === 'bistro' ? 0.7 : profile === 'neighborhood' ? 0.95 : 2.14;
   } else if (kind === 'planter') {
     length = 1.65;
     width = 0.7;
@@ -79,8 +80,8 @@ export function plazaFurnitureFootprint(kind, site, profile, random, palette) {
     length = width = 0.22;
     round = true;
   } else if (kind === 'kiosk') {
-    length = profile === 'public' ? 3 : 2.6;
-    width = 2.1;
+    length = vendorVariants[assetVariant]?.length ?? (profile === 'public' ? 3 : 2.6);
+    width = vendorVariants[assetVariant]?.width ?? 2.1;
   } else if (kind === 'sculpture' || kind === 'fountain') {
     length = width = kind === 'fountain' ? 2.8 + random() * 1.2 : 1.8 + random() * 0.7;
     round = kind === 'fountain' || random() < 0.5;
@@ -94,23 +95,26 @@ export function plazaFurnitureFootprint(kind, site, profile, random, palette) {
   let service;
   let reservation = shape.buffer(0.15);
   if (kind === 'tableSet') {
-    const table = palette?.tableShape === 'square' ? rect(center, 0.95, 0.95) : point(center).buffer(0.475);
-    const directions = [tangent, tangent.map(value => -value), ...(profile === 'neighborhood' ? [] : [inward, inward.map(value => -value)])];
+    const bistro = assetVariant === 'bistro';
+    const tableSize = bistro ? 0.65 : 0.95;
+    const table = palette?.tableShape === 'square' ? rect(center, tableSize, tableSize) : point(center).buffer(tableSize / 2);
+    const directions = [tangent, tangent.map(value => -value), ...(bistro || profile === 'neighborhood' ? [] : [inward, inward.map(value => -value)])];
     const seats = directions.map(direction => {
-      const chairCenter = offset(center, direction, 0.82);
+      const chairCenter = offset(center, direction, bistro ? 0.61 : 0.82);
       const lateral = [-direction[1], direction[0]];
       return furnitureRectangle(chairCenter, lateral, direction, 0.48, 0.5);
     });
     shape = union([table, ...seats]);
     parts = [{ kind: 'table', geometry: write(table) }, ...seats.map(chair => ({ kind: 'chair', geometry: write(chair) }))];
-    reservation = rect(center, 2.5, profile === 'neighborhood' ? 1.8 : 2.5);
+    reservation = rect(center, bistro ? 2.15 : 2.5, bistro ? 1.35 : profile === 'neighborhood' ? 1.8 : 2.5);
   }
   if (kind === 'bench' || kind === 'bikeRack' || kind === 'kiosk') {
-    const depth = kind === 'kiosk' ? 1.5 : 1.2;
+    const depth = kind === 'kiosk' ? vendorVariants[assetVariant]?.serviceDepth ?? 1.5 : 1.2;
     service = rect(offset(center, inward, width / 2 + depth / 2 + 0.04), length, depth);
     reservation = union([reservation, service]);
   }
   return { kind, center, length, width, bearingRadians: Math.atan2(tangent[1], tangent[0]), shape, reservation,
+    ...(assetVariant && { assetVariant }),
     ...(service && { facing: inward, accessArea: write(service), service }),
     ...(canopyDiameter && { canopyDiameter, planter }),
     ...(parts && { parts, chairCount: parts.length - 1 }),

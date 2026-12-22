@@ -111,7 +111,7 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false } = {}) {
+export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false, activityPlazas = false } = {}) {
   metricStreets ||= expandedSettings !== null;
   const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
   const bounds = polygon([[0, 0], [city.width, 0], [city.width, city.height], [0, city.height]]);
@@ -474,7 +474,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           streetFurniture: [],
         };
       }
-      function furnitureStage(report) {
+      function furnitureStage(report, amenitySettings, activityRobot, programmed = activityPlazas) {
         const surfaces = { ...groundSurfaces };
         report?.({ message: 'Placing street furniture' });
         const { items: streetFurniture, trafficSignals, busRoutes } = placeStreetFurniture({
@@ -497,7 +497,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           const furnish = composedPlazas ? placeComposedPlazaFurniture : designedPlazas ? placeDesignedPlazaFurniture : placePlazaFurniture;
           plazaFurniture = furnish({
             seed: city.seed, plazas: plazaCandidates, plazaSurface: surfaces.plaza, pedestrian,
-            auditCircular: radialRecords.some(record => record.upstream), refinedOrdinary: refinedUrban, tracePlazas, architecturalPlazas,
+            auditCircular: radialRecords.some(record => record.upstream), refinedOrdinary: refinedUrban, tracePlazas, architecturalPlazas, activityPlazas: programmed, amenitySettings, activityRobot,
             buildings: buildingPlans, curbs, streetFurniture, crossings,
             entrances: [...entrancesOnLand, ...parking.map(site => ({ transition: site.crossing }))], bridges,
             progress: report ? items => report({ message: 'Furnishing plazas', furniture: writeFurniture(items) }) : undefined,
@@ -539,6 +539,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
             ...(refinedUrban && expanded && { busRoutes }),
             ...(expanded && { plazaFurnitureStats: plazaFurniture.stats }),
             ...(designedPlazas && { plazaDesigns: plazaFurniture.designs ?? [] }),
+            ...(plazaFurniture.amenityAllocation && { plazaAmenityAllocation: plazaFurniture.amenityAllocation }),
             ...(metricStreets && {
               intersectionTraffic: planIntersectionTraffic(roadJunctions, crossingRoads, crossings, streetFurniture, pavement, median, expanded,
                 expandedLayout?.parkingGround),

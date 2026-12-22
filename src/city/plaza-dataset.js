@@ -1,5 +1,5 @@
 import * as jstsModule from 'jsts';
-import { architecturalOverlayPrimitives, architecturalOverlayStyles, ARCHITECTURAL_OVERLAY_VERSION } from './plaza-architectural-overlay.js';
+import { architecturalOverlayPrimitives, architecturalOverlayStyles, ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION } from './plaza-architectural-overlay.js';
 import { validateArchitecturalExport } from './plaza-export-validation.js';
 import { angularBuffer, edges, intersection, line, lines, point, polygon, polygons, spatialIndex, union, write } from './semantics/geometry.js';
 
@@ -9,6 +9,7 @@ const read = geometry => reader.read(geometry);
 const box = (left, top, right, bottom) => polygon([[left, top], [right, top], [right, bottom], [left, bottom]]);
 export const PLAZA_SCHEMA = 'chugga-plaza-dataset/1';
 export const ARCHITECTURAL_PLAZA_SCHEMA = 'chugga-plaza-dataset/2';
+export const ACTIVITY_PLAZA_SCHEMA = 'chugga-plaza-dataset/3';
 const boundsFor = shape => {
   const envelope = shape.getEnvelopeInternal();
   return { minX: envelope.getMinX(), minY: envelope.getMinY(), maxX: envelope.getMaxX(), maxY: envelope.getMaxY(),
@@ -34,12 +35,16 @@ function cropSurfaces(indexes, crop) {
 /** Collect only a local context per plaza, but preserve canonical plaza/building/furniture geometry. */
 export function createPlazaDataset({ city, before, after, model, stageInputs, revision, sourceModified = null }) {
   const architectural = stageInputs.some(stage => stage.architecturalPlazas);
+  const activity = stageInputs.some(stage => stage.activityPlazas);
+  if (activity && (!architectural || !model.geometry?.plazaAmenityAllocation)) throw new Error('Activity checkpoint export is missing its citywide amenity allocation. Rerun Step 5.');
+  const overlayVersion = activity ? ACTIVITY_OVERLAY_VERSION : ARCHITECTURAL_OVERLAY_VERSION;
   const architecturalSummary = architectural ? validateArchitecturalExport(after, model) : null;
-  const metadata = { schemaVersion: architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA,
-    experiment: architectural ? 'Upstream Civic Centers / Rooms, Rails & Bays' : 'Upstream Civic Centers',
-    experimentVersion: architectural ? 'rooms-rails-bays-v1' : 'focal-composition-v1',
+  const metadata = { schemaVersion: activity ? ACTIVITY_PLAZA_SCHEMA : architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA,
+    experiment: activity ? 'Upstream Civic Centers / Activity Programming' : architectural ? 'Upstream Civic Centers / Rooms, Rails & Bays' : 'Upstream Civic Centers',
+    experimentVersion: activity ? 'rooms-rails-bays-activity-v1' : architectural ? 'rooms-rails-bays-v1' : 'focal-composition-v1',
     sourceRevision: revision, sourceModified, seed: city.seed, world: { width: city.width, height: city.height },
-    ...(architectural && { visualDiagnostics: { version: ARCHITECTURAL_OVERLAY_VERSION, styles: architecturalOverlayStyles,
+    ...(activity && { amenityAllocation: model.geometry.plazaAmenityAllocation }),
+    ...(architectural && { visualDiagnostics: { version: overlayVersion, styles: architecturalOverlayStyles,
       panel: '04 Rooms, shared paths, rails and bays', coordinateUnits: 'meters',
       scope: 'Live overlay primitives from all plazas visible in each page crop; the PDF clips these to the crop.',
       validation: architecturalSummary } }),
@@ -49,7 +54,7 @@ export function createPlazaDataset({ city, before, after, model, stageInputs, re
       geometry: 'GeoJSON in local planar metric coordinates; rings include holes. Local context geometries marked clippedToContext are clipped to the crop rectangle.' },
     interpretation: { actual: 'Generated physical boundaries, surfaces, fixtures, doors, roads and crossings.',
       derived: 'Planner zones, axes, module envelopes, reservations and robot-center clearance are derived geometry, not physical obstacles. Robot clearance footprints are occupied-use footprints buffered by the configured final robot radius.',
-      unavailable: ['No surveyed geographic coordinates or elevations.', 'No separate target count per furniture kind in ordinary plazas.', 'No numerical per-fixture score exists for boolean placement checks.', 'Pre-candidate geometric filters are aggregated where no candidate record was constructed.'] } };
+      unavailable: ['No surveyed geographic coordinates or elevations.', ...(activity ? [] : ['No separate target count per furniture kind in ordinary plazas.']), 'No numerical per-fixture score exists for boolean placement checks.', 'Pre-candidate geometric filters are aggregated where no candidate record was constructed.'] } };
   const preSurfaces = surfaceIndexes(before.surfaces), postSurfaces = surfaceIndexes(after.surfaces);
   const buildings = recordIndex(after.buildings);
   const furniture = recordIndex(model.exportFurniture);
@@ -121,7 +126,7 @@ export function createPlazaDataset({ city, before, after, model, stageInputs, re
       beforeSurfaces: cropSurfaces(preSurfaces, crop), afterSurfaces: cropSurfaces(postSurfaces, crop),
       robotCenterComponents: cropped(robotAreas, crop), furniture: localFurniture,
       protectedRegions, design: design ?? null, statistics: stats ?? null,
-      ...(architectural && { visualDiagnostics: { version: ARCHITECTURAL_OVERLAY_VERSION, primitives: visualDiagnostics } }) };
+      ...(architectural && { visualDiagnostics: { version: overlayVersion, primitives: visualDiagnostics } }) };
   });
   return { metadata, plazaCount: plazas.length, plazas };
 }

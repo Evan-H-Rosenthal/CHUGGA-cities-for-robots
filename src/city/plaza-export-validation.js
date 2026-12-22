@@ -1,4 +1,4 @@
-import { architecturalOverlayPrimitives, ARCHITECTURAL_OVERLAY_VERSION } from './plaza-architectural-overlay.js';
+import { architecturalOverlayPrimitives, ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION } from './plaza-architectural-overlay.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function requireMatch(condition, plazaId, detail) {
@@ -14,7 +14,7 @@ export function architecturalTraceRecords(model) {
       ...trace,
       architectural: design.architectural,
       selectedComposition: design.composition,
-      visualDiagnostics: { version: ARCHITECTURAL_OVERLAY_VERSION, primitives: architecturalOverlayPrimitives(design) },
+      visualDiagnostics: { version: model.geometry.plazaAmenityAllocation ? ACTIVITY_OVERLAY_VERSION : ARCHITECTURAL_OVERLAY_VERSION, primitives: architecturalOverlayPrimitives(design) },
     };
   });
 }
@@ -25,7 +25,9 @@ export function validateArchitecturalExport(after, model) {
   const placedDesigns = new Map((model.geometry?.plazaDesigns ?? []).map(design => [design.plazaId, design]));
   const traces = new Map((model.plazaTrace ?? []).map(trace => [trace.plazaId, trace]));
   const fixtures = new Map(model.exportFurniture.map(item => [item.id, item]));
+  const allocation = model.geometry?.plazaAmenityAllocation;
   const summary = { ordinaryPlazas: 0, civicPlazas: 0, skippedPlazas: 0, rooms: 0, rails: 0, installedBays: 0, omittedBays: 0, sharedPaths: 0 };
+  if (allocation) Object.assign(summary,{activityPads:0,socialPatches:0,supportingAttachments:0,approachTargets:0});
   for (const plaza of after.plazaCandidates.filter(record => record.use === 'plaza')) {
     const id = plaza.id, design = designs.get(id), trace = traces.get(id);
     requireMatch(trace, id, 'generation trace is missing');
@@ -45,6 +47,21 @@ export function validateArchitecturalExport(after, model) {
     const roomIds = new Set(plan.rooms.map(room => room.id));
     const modules = new Map(design.modules.map(module => [module.id, module]));
     const finalModules = new Map(trace.events.filter(event => event.type === 'final-module').map(event => [event.moduleId, event]));
+    if (allocation) requireMatch(plan.activity, id, 'activity checkpoint is missing its room program');
+    if (plan.activity) {
+      requireMatch(allocation,id,'activity program is missing the citywide allocation');
+      requireMatch(same(selected.activity, plan.activity), id, 'selected activity program differs from the trace');
+      for (const feature of [...plan.activity.pads, ...plan.activity.patches, ...plan.activity.supportingAmenities]) {
+        const module = modules.get(feature.moduleId), final = finalModules.get(feature.moduleId);
+        requireMatch(roomIds.has(feature.roomId) && feature.geometry && feature.itemIds?.length && module && final?.candidateId === feature.candidateId &&
+          same(feature.itemIds,module.itemIds) && feature.itemIds.every(itemId=>fixtures.get(itemId)?.moduleId===module.id),id,'activity feature differs from installed module: '+feature.id);
+        if (feature.approach) requireMatch(feature.approachGeometry,id,'vendor approach region is missing');
+      }
+      summary.activityPads+=plan.activity.pads.length;
+      summary.socialPatches+=plan.activity.patches.length;
+      summary.supportingAttachments+=plan.activity.supportingAmenities.length;
+      summary.approachTargets+=plan.activity.pads.filter(pad=>pad.approach).length;
+    }
     summary.ordinaryPlazas++;
     summary.rooms += plan.rooms.length;
     summary.rails += plan.rails.length;
@@ -70,6 +87,14 @@ export function validateArchitecturalExport(after, model) {
         }
         summary.installedBays++;
       }
+    }
+  }
+  if (allocation) {
+    const ordinaryIds=new Set([...designs.values()].filter(design=>design.architectural).map(design=>design.plazaId));
+    for (const [kind,goal] of Object.entries(allocation.goals)) {
+      const installed=new Set([...fixtures.values()].filter(item=>ordinaryIds.has(item.plazaId)&&
+        (item.activityKind===kind||kind==='social'&&item.kind==='tableSet')).map(item=>item.plazaId));
+      requireMatch(goal.installed.length===installed.size&&goal.installed.every(id=>installed.has(id))&&goal.shortfall===Math.max(0,goal.target-installed.size),'city','amenity allocation totals disagree for '+kind);
     }
   }
   return summary;
