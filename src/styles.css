@@ -543,3 +543,4 @@ form > label:first-child select { width: 100%; }
 .lab-controls input[type=number] { width:100px; }
 .park-lab-map { flex:1; width:100%; min-height:320px; max-height:calc(100vh - 165px); background:#eeeee8; border:1px solid #afb6aa; }
 .lab-notices { padding:6px 0; font-size:11px; }
+.park-vertex-handle { fill: #fff; stroke: #42664a; stroke-width: .28; cursor: grab; touch-action: none; } .park-vertex-handle:active { cursor: grabbing; } .park-lab-map { touch-action: none; }
