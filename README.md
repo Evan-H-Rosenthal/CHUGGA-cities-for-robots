@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The latest checkpoint, **Upstream Civic Centers · Landscape Rooms**, is selected by default. Enter a seed and generate each stage in order. The dedicated Step 3 plans ordinary large parks using the actual street checkpoint; its path widths are adjustable. Pan and zoom the map, toggle diagnostic overlays, and export large park geometry and vector contact sheets from Step 3 onward. Plaza amenity goals affect the Street Furniture stage and express adjustable percentages of ordinary plazas. After the final clearance stage, **Export Plazas** saves a vector contact-sheet PDF, local metric spatial data, the generation trace, algorithm documentation and, in the latest checkpoint, the large park dataset. [Plaza export methodology](docs/plaza-export-algorithm.md)
+Open the local address printed by Vite. The latest checkpoint, **Upstream Civic Centers · Landscape Composition**, is selected by default. Enter a seed and generate each stage in order. The dedicated Step 3 plans ordinary large parks using the actual street checkpoint; its path widths are adjustable. Pan and zoom the map, toggle diagnostic overlays, and export large park geometry and vector contact sheets from Step 3 onward. Plaza amenity goals affect the Street Furniture stage and express adjustable percentages of ordinary plazas. After the final clearance stage, **Export Plazas** saves a vector contact-sheet PDF, local metric spatial data, the generation trace, algorithm documentation and, in the latest checkpoint, the large park dataset. [Plaza export methodology](docs/plaza-export-algorithm.md)
 
 ```sh
 npm test        # Run the automated test suite
@@ -23,7 +23,7 @@ npm run preview # Preview the production build
 
 ## Development checkpoints
 
-The dropdown presents eleven ProbableTrain-based checkpoints in development order.
+The dropdown presents twelve ProbableTrain-based checkpoints in development order.
 
 | Checkpoint | Focus |
 | --- | --- |
@@ -38,6 +38,7 @@ The dropdown presents eleven ProbableTrain-based checkpoints in development orde
 | Upstream Civic Centers · Activity Programming | Room programs, citywide amenity goals, vendor and landmark pads, public seating patches and supporting fixtures |
 | Upstream Civic Centers · Large Park Architecture | Independent park planning stage with destination programs, recreational facilities, lawns, ponds and connected path hierarchy |
 | Upstream Civic Centers · Landscape Rooms | Room-first landscape allocation, interior circulation, scenic circuits and context-specific facility programs |
+| Upstream Civic Centers · Landscape Composition | Site-specific concepts, shared field-driven water and canopy masses, activity centers and evaluated circulation plans |
 
 Earlier city and road-generation research experiments remain in the source and Git history.
 
@@ -52,7 +53,7 @@ Earlier city and road-generation research experiments remain in the source and G
 
 Earlier stages can be rerun independently, invalidating dependent results. Seeds reproduce the same generation with the same settings and version.
 
-The Large Park Architecture and Landscape Rooms checkpoints insert **Large Parks** at Step 3 and shifts the remaining stages forward by one. Earlier checkpoints retain their six-stage sequence. Changes to robot dimensions or park path width settings invalidate the park stage and its dependencies.
+The Large Park Architecture, Landscape Rooms and Landscape Composition checkpoints insert **Large Parks** at Step 3 and shift the remaining stages forward by one. Earlier checkpoints retain their six-stage sequence. Changes to robot dimensions or park path width settings invalidate the park stage and its dependencies.
 
 ## Research and attribution
 
@@ -62,6 +63,7 @@ The Large Park Architecture and Landscape Rooms checkpoints insert **Large Parks
 - [Activity Programming evaluation](docs/activity-plaza-evaluation.md)
 - [Large Park Architecture design and evaluation](docs/large-park-architecture.md)
 - [Landscape Rooms design and regression evaluation](docs/landscape-rooms-evaluation.md)
+- [Landscape Composition design and regression evaluation](docs/landscape-composition-evaluation.md)
 - [Earlier agent-based land use](docs/agent-based-land-use.md), [tract development](docs/agent-based-tract-development.md) and [urban street experiments](docs/urban-street-experiments.md)
 
 The imported MapGenerator engine and its modifications are distributed under LGPL-3.0-only. Its original source, changes, build instructions and notices are available in [vendor/mapgenerator](vendor/mapgenerator/NOTICE.md). The browser application builds the engine as a separately replaceable module. The upstream project and its contributors retain attribution for their work. Additional geometry-library notices are in [public/semantic-geometry-notices.txt](public/semantic-geometry-notices.txt).

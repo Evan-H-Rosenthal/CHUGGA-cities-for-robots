@@ -8,6 +8,7 @@ export function LargeParkMap({parks,diagnostics,rejected,roomBoundaries}) {
   if(!parks?.length)return null;
   return <g className="mg-large-parks" pointerEvents="none">{parks.map(park=><g key={park.id}>
     {!park.actualPedestrianSurface&&<path d={geometryPath(park.perimeterSidewalk)} fill="#f5efe3" fillRule="evenodd" />}
+    {park.landscape&&<><path d={geometryPath(park.landscape.openLawn)} fill="#c9dda7" fillRule="evenodd"/><path d={geometryPath(park.landscape.canopyMass)} fill="#7fa472" fillRule="evenodd"/></>}
     {park.rooms?.map(room=><path key={room.id} d={geometryPath(room.landscapeGeometry)} fill={landscapeRoomColors[room.role]} fillRule="evenodd" />)}
     <path d={geometryPath(park.actualPedestrianSurface??park.pedestrianSurface)} fill="#f5efe3" fillRule="evenodd" />
     <clipPath id={clipId+'-'+park.id}><path d={geometryPath(park.actualPedestrianSurface??park.pedestrianSurface)} clipRule="evenodd" /></clipPath>
@@ -21,6 +22,7 @@ export function LargeParkMap({parks,diagnostics,rejected,roomBoundaries}) {
     {park.bridges?.map(bridge=><Footprint key={bridge.id} d={geometryPath(bridge.geometry)} style={{fill:'#d9c8a5',stroke:'#7a6d55',strokeWidth:0.3}} />)}
     {park.entrances.filter(gate=>gate.reconciled!==false).map(gate=><path key={gate.id} d={geometryPath(gate.transition)} fill="#f4edde" fillOpacity="0.88" fillRule="evenodd" />)}
     {rejected&&park.rejections.flatMap((decision,i)=>decision.samples?.map((sample,j)=><path key={i+'-'+j} d={geometryPath(sample.geometry)} fill="none" stroke="#b54338" strokeWidth="0.4" strokeDasharray="1 0.7"><title>{decision.kind} · {sample.reason}</title></path>)??[])}
+    {roomBoundaries&&park.landscape&&<g><path d={geometryPath(park.landscape.meadowCore)} fill="none" stroke="#718d45" strokeWidth="0.4" strokeDasharray="1.5 0.8"/>{park.activityCenters.map(c=><g key={c.id}><path d={geometryPath(c.geometry)} fill="none" stroke="#996b36" strokeWidth="0.5" strokeDasharray="1 0.6"/><text x={c.at[0]} y={c.at[1]} fontSize="2" textAnchor="middle">{c.id}</text></g>)}</g>}
     {roomBoundaries&&park.rooms?.map(room=><g key={room.id}><path d={geometryPath(room.geometry)} fill="none" stroke="#56775a" strokeWidth="0.35" strokeDasharray="1.5 0.8"/><text x={room.center[0]} y={room.center[1]} textAnchor="middle" fontSize="2.1" stroke="#fff8ed" strokeWidth="0.3" paintOrder="stroke" fill="#26352e">{room.role}</text></g>)}
     {diagnostics&&<g>
       <path d={geometryPath(park.actualRobotCenterSurface??park.robotCenterSurface)} fill="#557ec9" fillOpacity="0.28" fillRule="evenodd" />

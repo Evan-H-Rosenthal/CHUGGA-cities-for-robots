@@ -21,7 +21,7 @@ async function saveDiagnostics() {
   const architectural = stageInputs.some(stage => stage.architecturalPlazas);
   const activity = stageInputs.some(stage => stage.activityPlazas);
   diagnosticsText = JSON.stringify({ schemaVersion: activity ? ACTIVITY_PLAZA_SCHEMA : architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA, seed: buildingCity.seed, sourceRevision: revision, sourceModified,
-    stageInputs, experiment: stageInputs.some(stage=>stage.landscapeRooms)?'Landscape Rooms':stageInputs.some(stage=>stage.largeParkArchitecture)?'Large Park Architecture':activity ? 'Activity Programming' : architectural ? 'Rooms, Rails & Bays' : 'Upstream Civic Centers',
+    stageInputs, experiment: stageInputs.some(stage=>stage.landscapeComposition)?'Landscape Composition':stageInputs.some(stage=>stage.landscapeRooms)?'Landscape Rooms':stageInputs.some(stage=>stage.largeParkArchitecture)?'Large Park Architecture':activity ? 'Activity Programming' : architectural ? 'Rooms, Rails & Bays' : 'Upstream Civic Centers',
     ...(activity && { amenityAllocation: model.geometry.plazaAmenityAllocation }),
     ...(architectural && { visualDiagnostics: { version: activity ? ACTIVITY_OVERLAY_VERSION : ARCHITECTURAL_OVERLAY_VERSION, styles: architecturalOverlayStyles } }),
     plazas: architectural ? architecturalTraceRecords(model) : model.plazaTrace });
@@ -61,7 +61,7 @@ async function exportPlazas(requestId) {
       { name: 'plazas.json', blob: new Blob([JSON.stringify(dataset)], { type: 'application/json' }) },
       { name: 'plaza-generation-diagnostics.json', blob: trace },
       { name: 'plaza-algorithm.md', blob: new Blob([header, documentation], { type: 'text/markdown' }) },
-      ...(finalSemantics.largeParkArchitecture?[{name:'large-park-architecture.json',blob:new Blob([JSON.stringify({schema:stageInputs.some(stage=>stage.landscapeRooms)?'chugga-large-parks/2':'chugga-large-parks/1',experimentVersion:stageInputs.some(stage=>stage.landscapeRooms)?'landscape-rooms-v1':'large-park-architecture-v1',units:'meters',coordinates:{origin:[0,0],x:'right',y:'down'},sourceRevision:revision,sourceModified,seed:buildingCity.seed,world:{width:buildingCity.width,height:buildingCity.height},stageInputs,parks:finalSemantics.largeParkArchitecture})],{type:'application/json'})},
+      ...(finalSemantics.largeParkArchitecture?[{name:'large-park-architecture.json',blob:new Blob([JSON.stringify({schema:stageInputs.some(stage=>stage.landscapeComposition)?'chugga-large-parks/3':stageInputs.some(stage=>stage.landscapeRooms)?'chugga-large-parks/2':'chugga-large-parks/1',experimentVersion:stageInputs.some(stage=>stage.landscapeComposition)?'landscape-composition-v1':stageInputs.some(stage=>stage.landscapeRooms)?'landscape-rooms-v1':'large-park-architecture-v1',units:'meters',coordinates:{origin:[0,0],x:'right',y:'down'},sourceRevision:revision,sourceModified,seed:buildingCity.seed,world:{width:buildingCity.width,height:buildingCity.height},stageInputs,parks:finalSemantics.largeParkArchitecture})],{type:'application/json'})},
         {name:'large-park-contact-sheet.svg',blob:new Blob([createParkContactSheet(finalSemantics.largeParkArchitecture,buildingCity.seed)],{type:'image/svg+xml'})}]:[]),
     ] });
   } catch (error) { postMessage({ type: 'plaza-export-error', requestId, message: error.message }); }
@@ -119,7 +119,7 @@ self.onmessage = async ({ data }) => {
         streetSourceKey = key;
       } else report({ message: 'Reusing the generated street graph', roads: streetCity.roads });
       report({ message: 'Assigning lane configurations and road widths' });
-      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic, architecturalPlazas: !!data.architecturalPlazas, activityPlazas: !!data.activityPlazas, largeParkArchitecture:parkMode,landscapeRooms:!!data.landscapeRooms });
+      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic, architecturalPlazas: !!data.architecturalPlazas, activityPlazas: !!data.activityPlazas, largeParkArchitecture:parkMode,landscapeRooms:!!data.landscapeRooms,landscapeComposition:!!data.landscapeComposition });
       result = { city: streetCity, streets: streets.preview() };
     } else if (parkStage) {
       result={parkArchitecture:streets.parks(report,data.parkSettings,data.robot)};
@@ -141,7 +141,7 @@ self.onmessage = async ({ data }) => {
     }
     stageInputs.push({ stage, seed: data.seed, settings: data.settings, streetSettings: data.streetSettings,
       robot: data.robot, designedPlazas: data.designedPlazas, composedPlazas: data.composedPlazas, upstreamCivic: data.upstreamCivic, architecturalPlazas: data.architecturalPlazas,
-      ...(data.activityPlazas && {activityPlazas: true, amenitySettings: data.amenitySettings}),...(parkMode&&{largeParkArchitecture:true,parkSettings:data.parkSettings}),...(data.landscapeRooms&&{landscapeRooms:true}) });
+      ...(data.activityPlazas && {activityPlazas: true, amenitySettings: data.amenitySettings}),...(parkMode&&{largeParkArchitecture:true,parkSettings:data.parkSettings}),...(data.landscapeRooms&&{landscapeRooms:true}),...(data.landscapeComposition&&{landscapeComposition:true}) });
     if (data.upstreamCivic && (phase === 5 || phase === 6)) await saveDiagnostics();
     completed = stage;
     postMessage({ type: 'checkpoint', requestId, stage, elapsed: performance.now() - started, ...result });

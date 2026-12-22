@@ -29,6 +29,8 @@ import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
 import { planLargePark } from './large-park-planner.js';
 import { planLandscapePark } from './landscape-park-planner.js';
+import { planLandscapeComposition } from './landscape-composition-planner.js';
+import { compositionDiagnostics } from './landscape-composition-diagnostics.js';
 import { parkLayoutDiagnostics } from './park-layout-diagnostics.js';
 
 // The map's original visible carriageway widths, without display outlines.
@@ -114,8 +116,8 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false } = {}) {
-  largeParkArchitecture ||= landscapeRooms;
+export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false } = {}) {
+  largeParkArchitecture ||= landscapeRooms || landscapeComposition;
   metricStreets ||= expandedSettings !== null;
   const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
   const bounds = polygon([[0, 0], [city.width, 0], [city.width, city.height], [0, city.height]]);
@@ -201,7 +203,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       report?.({message:'Designing large park '+(index+1)+' destinations and paths'});
       const nearby=expanded?.profiles.filter(profile=>profile.pavement.isWithinDistance(land,14))??[];
       const junctions=expanded?.junctions.filter(junction=>Array.isArray(junction.at)&&land.isWithinDistance(point(junction.at),30))??[];
-      const planner=landscapeRooms?planLandscapePark:planLargePark;
+      const planner=landscapeComposition?planLandscapeComposition:landscapeRooms?planLandscapePark:planLargePark;
       return planner({id:'large-park-'+(index+1)+'-'+(part+1),shape,land,pavement,seed:city.seed,settings,robot,streetProfiles:nearby,junctions});
     }));
     return parkPlans.map(plan=>plan.record);
@@ -607,7 +609,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
 
 export function derivePedestrianGeometry(city, options) {
   const stages=createPedestrianStages(city,options);
-  if(options?.largeParkArchitecture||options?.landscapeRooms)stages.parks(undefined,options.parkSettings,options.robot);
+  if(options?.largeParkArchitecture||options?.landscapeRooms||options?.landscapeComposition)stages.parks(undefined,options.parkSettings,options.robot);
   return stages.buildings().ground().furniture();
 }
 
@@ -634,6 +636,7 @@ export function buildPedestrianSemantics(model, robot) {
         finalInaccessibleRobotEntrances:entrances.filter(gate=>!gate.robotAccessible).map(gate=>gate.id),
         finalInaccessibleDestinations:facilities.filter(f=>!f.interaction.robotAccessible).map(f=>f.id),
         finalInaccessibleBuildings:facilities.filter(f=>f.building&&!f.building.robotAccessible).map(f=>f.id)}};
+      if(park.planner==='landscape-composition-v1')finalPark.layoutDiagnostics=compositionDiagnostics(finalPark);
       if(park.planner==='landscape-rooms-v1')finalPark.layoutDiagnostics=parkLayoutDiagnostics(finalPark);
       return finalPark;
     });
