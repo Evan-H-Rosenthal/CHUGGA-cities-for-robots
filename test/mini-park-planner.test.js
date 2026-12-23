@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanArea, empty, intersection, line, point, polygon, polygons, subtract, union } from '../src/city/semantics/geometry.js';
-import { planMiniParks, describeMiniPark } from '../src/city/semantics/mini-park-planner.js';
+import { canopyFootprint } from '../src/city/semantics/tree-model.js';
+import { planMiniParks, describeMiniPark, openCellsFrontage } from '../src/city/semantics/mini-park-planner.js';
 
 const rectangular=(x,y,w,h)=>polygon([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
 const shape=polygon([[0,0],[35,0],[37,30],[0,32]]);
@@ -27,7 +28,7 @@ for(const [seed,algorithm] of [['42','ProbableTrain Modified'],['100','Cells'],[
       for(const kind of ['restaurant','playground','foodCourt'])assert(park.facilities.filter(f=>f.kind===kind).length<=1);
     }
     if(algorithm==='ParkManager')assert(park.facilities.every(f=>f.kind==='water'));
-    if(algorithm==='ProbableTrain Modified')assert(!park.plaza.isEmpty()&&park.items.some(i=>['sculpture','fountain'].includes(i.kind)));
+    if(algorithm==='ProbableTrain Modified'){assert(!park.plaza.isEmpty()&&park.items.some(i=>['sculpture','fountain'].includes(i.kind)));assert(park.items.filter(i=>i.kind==='tree').every(i=>!canopyFootprint(i.tree).intersects(park.plaza)));}
   });
 }
 
@@ -45,4 +46,12 @@ test('park style weights constrain eligible selection',()=>{
   const [park]=planMiniParks(shape,{...options,seed:'42',parkProbabilities:{ParkManager:100,'ProbableTrain Modified':0,Cells:0}});
   assert.equal(park.site.style,'ParkManager');
   assert(park.vegetation.coverage>=0&&park.vegetation.coverage<=1);
+});
+test('open Cells paving connects across the sidewalk seam along its full frontage',()=>{
+  const paved=rectangular(0,0,20,12),sidewalk=rectangular(-3,0,2.98,12);
+  const links=openCellsFrontage([{cellData:{},pathSurface:paved}],sidewalk);
+  const clear=union([paved,sidewalk,links]).buffer(-.6);
+  assert(clear.covers(line([[-1.5,6],[3,6]])));
+  assert(clear.covers(line([[-1.5,2],[3,2]])));
+  assert(openCellsFrontage([{pathSurface:paved}],sidewalk).isEmpty());
 });

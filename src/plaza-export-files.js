@@ -35,14 +35,14 @@ export async function selectPlazaDestination(seed, kind='plazas') {
     new Date().toISOString().replace(/[:.]/g, '-');
   if (typeof window.showDirectoryPicker === 'function') {
     try {
-      const directory = await window.showDirectoryPicker({ id: kind==='plazas'?'chugga-plaza-exports':'chugga-park-exports', mode: 'readwrite' });
+      const directory = await window.showDirectoryPicker({ id: kind==='plazas'?'chugga-plaza-exports':kind==='roads'?'chugga-road-exports':'chugga-park-exports', mode: 'readwrite' });
       return { directory, name };
     } catch (error) { if (error.name !== 'SecurityError' && error.name !== 'NotSupportedError') throw error; }
   }
   if (typeof window.showSaveFilePicker === 'function') {
     try {
       const file = await window.showSaveFilePicker({ suggestedName: name + '.zip',
-        types: [{ description: kind==='plazas'?'Plaza dataset':'Park dataset', accept: { 'application/zip': ['.zip'] } }] });
+        types: [{ description: kind==='plazas'?'Plaza dataset':kind==='roads'?'Road dataset':'Park dataset', accept: { 'application/zip': ['.zip'] } }] });
       return { file, name };
     } catch (error) { if (error.name !== 'SecurityError' && error.name !== 'NotSupportedError') throw error; }
   }

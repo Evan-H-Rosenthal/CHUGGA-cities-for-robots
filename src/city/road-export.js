@@ -1,0 +1,36 @@
+import { geometryPath } from './large-park-diagrams.js';
+const roadColors={coastal:'#646a70',riverbank:'#758189',main:'#62686d',major:'#858a8e',minor:'#a0a4a6',oneway:'#b2b5b5'};
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+function layers(data){
+  const list=[],draw=(geometry,fill,stroke=null,width=.12)=>{if(geometry)list.push({geometry,fill,stroke,width});};
+  draw(data.water,'#abd7ed');draw(data.sidewalk,'#e7e1d6');draw(data.pavement,'#4c5257');
+  for(const [kind,geometry] of Object.entries(data.byKind).sort(([a],[b])=>['minor','oneway','major','main','riverbank','coastal'].indexOf(a)-['minor','oneway','major','main','riverbank','coastal'].indexOf(b)))draw(geometry,roadColors[kind]??'#858a8e');
+  draw(data.median,'#a8c78e');
+  const markings=data.laneLayout?.markings;
+  if(markings){draw(markings.center,null,'#f8d879',.18);draw(markings.separators,null,'#fff',.12);draw(markings.oneWayArrows,null,'#fff',.18);draw(markings.turns,null,'#fff',.15);}
+  for(const crossing of data.crossings)draw(crossing.geometry,'#f5f4ef','#62686d',.1);
+  for(const pole of data.signalPoles)draw(pole.geometry,'#e1a139','#392f1b',.08);
+  return list;
+}
+const geoPath=g=>g?.type==='GeometryCollection'?g.geometries.map(geoPath).join(''):geometryPath(g);
+export function createRoadSvg(data){
+  const height=4096*data.height/data.width;
+  const graphics=layers(data).map(({geometry,fill,stroke,width})=>'<path d="'+geoPath(geometry)+'" fill="'+(fill??'none')+'" stroke="'+(stroke??'none')+'" stroke-width="'+width+'" fill-rule="evenodd"/>').join('');
+  const legend=Object.entries(roadColors).map(([kind,color],i)=>'<rect x="'+(8+i*82)+'" y="34" width="11" height="11" rx="1" fill="'+color+'"/><text x="'+(23+i*82)+'" y="43">'+kind+'</text>').join('');
+  const unit=[5,10,20,50,100,200].filter(n=>n<=data.width*.18).at(-1)??1;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="4096" height="'+Math.round(height+160)+'" viewBox="0 0 '+data.width+' '+(data.height+160*data.width/4096)+'"><rect width="100%" height="100%" fill="#f5f2e9"/>'+graphics+
+    '<g transform="translate(0 '+data.height+') scale('+data.width/4096*3+') " font-family="Arial" font-size="12"><text x="8" y="18">Road network · seed '+escape(data.seed)+' · provisional crossings and signals</text>'+legend+'</g><rect x="5" y="'+(data.height-8)+'" width="'+unit+'" height="1" fill="#202830"/><text x="5" y="'+(data.height-10)+'" font-family="Arial" font-size="3">'+unit+' m</text></svg>';
+}
+export async function createRoadPng(data){
+  if(typeof OffscreenCanvas==='undefined'||typeof Path2D==='undefined')return null;
+  const scale=4096/Math.max(data.width,data.height);
+  const mapHeight=Math.ceil(data.height*scale),canvas=new OffscreenCanvas(Math.ceil(data.width*scale),mapHeight+100);
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#f5f2e9';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.scale(scale,scale);
+  for(const {geometry,fill,stroke,width} of layers(data)){const path=new Path2D(geoPath(geometry));if(fill){ctx.fillStyle=fill;ctx.fill(path,'evenodd');}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke(path);}}
+  ctx.resetTransform();ctx.fillStyle='#f5f2e9';ctx.fillRect(0,mapHeight,canvas.width,100);ctx.fillStyle='#26332f';ctx.font='20px Arial';
+  ctx.fillText('Road network · seed '+data.seed+' · provisional crossings and signals',16,mapHeight+27);
+  let x=16;for(const [kind,color] of Object.entries(roadColors)){ctx.fillStyle=color;ctx.fillRect(x,mapHeight+43,22,18);ctx.fillStyle='#26332f';ctx.fillText(kind,x+30,mapHeight+59);x+=110;}
+  const unit=[5,10,20,50,100,200].filter(n=>n<=data.width*.18).at(-1)??1;
+  ctx.fillRect(16,mapHeight+81,unit*scale,5);ctx.fillText(unit+' m',22+unit*scale,mapHeight+91);
+  return canvas.convertToBlob({type:'image/png'});
+}

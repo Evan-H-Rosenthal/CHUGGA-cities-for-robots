@@ -38,7 +38,7 @@ export function SettingField({ field, settings, onChange, label = field.label })
     </label>;
 }
 
-function MetricRoads({ layout, median, trees, vegetation, crossings, crossingSurface }) {
+function MetricRoads({ layout, median, trees, vegetation, crossings, crossingSurface, showCanopies=true }) {
   const clip = useId();
   const crossingClip = useId();
   const paths = useMemo(() => ({
@@ -79,7 +79,7 @@ function MetricRoads({ layout, median, trees, vegetation, crossings, crossingSur
       {paths.parking && <path className="mg-street-parking-stalls" fillRule="evenodd" d={paths.parking} />}
     </g>
     <Footprint className="mg-median" d={paths.median} />
-    <path className="mg-tree-canopy" d={paths.canopies} />
+    {showCanopies&&<path className="mg-tree-canopy" d={paths.canopies} />}
     <path className="mg-median-tree" d={paths.trunks} />
     <Footprint className="mg-scramble" d={zebra.scrambles} />
     <clipPath id={crossingClip}><path d={zebra.clip} clipRule="evenodd" /></clipPath>
@@ -151,7 +151,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
     <LargeParkMap parks={semantics?.largeParkArchitecture??checkpoint?.parkArchitecture} diagnostics={overlays.largeParkDiagnostics} rejected={overlays.largeParkRejected} roomBoundaries={overlays.landscapeRooms} />
     <Footprint className="mg-buildings" d={buildingFootprints} />
     {metricStreets && semantics?.metricRoads ? <MetricRoads layout={semantics.metricRoads} median={semantics.surfaces.median}
-      trees={semantics.medianTrees} vegetation={semantics.medianVegetation} crossings={semantics.crossings} crossingSurface={semantics.surfaces.crossing} /> :
+      trees={semantics.medianTrees} vegetation={semantics.medianVegetation} showCanopies={overlays.treeCanopies!==false} crossings={semantics.crossings} crossingSurface={semantics.surfaces.crossing} /> :
       metricStreets && checkpoint?.streets?.layout ? <MetricRoads layout={checkpoint.streets.layout}
         median={checkpoint.streets.median} trees={[]} crossings={[]} crossingSurface={{ type: 'Polygon', coordinates: [] }} /> :
       metricStreets && checkpoint?.streets ? Object.entries(checkpoint.streets.byKind).map(([kind, shape]) =>
@@ -198,7 +198,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
       <PlazaDesignOverlay semantics={semantics} overlays={overlays} />}
     {overlays.busRoute && semantics?.busRoutes?.map(route => <path key={route.id} className="mg-bus-route" d={geometryPath(route.geometry)}><title>Bus route ({Math.round(route.length)} m, {route.stops.length} stops)</title></path>)}
     {overlays.parkAccess && semantics?.miniParkPlans?.flatMap(park=>park.destinations.map(d=><circle key={d.id} cx={d.at[0]} cy={d.at[1]} r=".5" fill={d.robotAccessible===false?'#c24b51':'#6b348e'}><title>{d.kind} access</title></circle>))}
-    {semantics && <StreetFurniture items={checkpoint?.furnitureProgress ?? semantics.streetFurniture} highlight={furnitureHighlight} />}
+    {semantics && <StreetFurniture items={checkpoint?.furnitureProgress ?? semantics.streetFurniture} highlight={furnitureHighlight} showCanopies={overlays.treeCanopies!==false} />}
     {overlays.traffic && semantics?.intersectionTraffic &&
       <IntersectionTrafficOverlay junctions={semantics.intersectionTraffic} selection={trafficSelection} />}
     {expandedStreets && overlays.scaleReferences && semantics?.expandedStreetConfiguration && semantics.connectivity && <ScaleReferences semantics={semantics} />}
@@ -232,7 +232,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
   const [robot, setRobot] = useState(robotDefaults);
   const [semanticBusy, setSemanticBusy] = useState(true);
   const [semanticError, setSemanticError] = useState('');
-  const [overlays, setOverlays] = useState({});
+  const [overlays, setOverlays] = useState({treeCanopies:true});
   const [furnitureHighlight, setFurnitureHighlight] = useState(null);
   const [buildingId, setBuildingId] = useState(null);
   const [trafficSelection, setTrafficSelection] = useState(null);
@@ -431,6 +431,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
         <fieldset className="agent-fields mg-overlays">
           <legend>Map overlays</legend>
           {semanticOverlays.map(overlayControl)}
+          {overlayControl(["treeCanopies","Tree canopies"])}
           {metricStreets && overlayControl(['traffic', 'Traffic layout'])}
           {expandedStreets && overlayControl(['scaleReferences', 'Scale references'])}
         </fieldset>

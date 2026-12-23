@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import jsts from 'jsts';
 import { angularBuffer, edges, intersection, line, lines, point, polygon, polygons, subtract, union } from '../src/city/semantics/geometry.js';
-import { streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
+import { createRoadSvg } from '../src/city/road-export.js';
+import { streetGenerationSettings, expandedDefaults } from '../src/city/mapgenerator-profiles.js';
 import { roadCrossings } from '../src/city/semantics/links.js';
 import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
 import { placePlazaFurniture } from '../src/city/semantics/plaza-furniture.js';
@@ -1559,4 +1560,16 @@ test('ordinary focal planning provides public destinations and courtyard shade o
   const tiny = placeComposedPlazaFurniture(input(5, 6, true, '0'));
   assert.equal(tiny.stats[0].focalVariant, undefined);
   assert(!tiny.items.some(item => ['tree', 'kiosk', 'fountain', 'sculpture'].includes(item.kind)));
+});
+test('stage two road export produces provisional crossings and signal poles without buildings',()=>{
+  const city=cityFixture();delete city.buildings;
+  const stages=createPedestrianStages(city,{metricStreets:true,expandedSettings:expandedDefaults});
+  const before=stages.preview(),roads=stages.roadsExport();
+  assert(roads.provisional&&roads.checkpointStage===2);
+  assert(roads.roadTypes.main.length&&roads.crossings.length&&roads.signalPoles.length);
+  assert(roads.signalPoles.every(p=>p.kind==='trafficLight'));
+  assert(roads.laneLayout.configurations.length>0);
+  assert.deepEqual(before,stages.preview());
+  assert.equal(JSON.parse(JSON.stringify(roads)).signalPoles.length,roads.signalPoles.length);
+  assert(createRoadSvg(roads).includes('width="4096"'));
 });

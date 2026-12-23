@@ -9,7 +9,7 @@ export function createParkDataset({city,before,after,model,stageInputs,revision,
     world:{width:city.width,height:city.height},sourceRevision:revision,sourceModified,stageInputs,robot:after.robot,
     experiment:stageInputs.some(s=>s.miniParkAlgorithms)?'Mini-park algorithms':stageInputs.some(s=>s.landscapeComposition)?'Landscape Composition':stageInputs.some(s=>s.landscapeRooms)?'Landscape Rooms':'Upstream Civic Centers',
     diagnosticAvailability:'Final geometry, installed vegetation statistics, recorded planner diagnostics and authoritative accessibility results. Candidate-level logs are unavailable where the original planner did not record them.'};
-  const mini=(after.miniParkPlans??[]).map(plan=>({id:plan.id,shape:readGeometry(plan.geometry),kind:'mini',plan}));
+  const mini=(after.miniParkPlans??[]).map(plan=>({id:plan.id,shape:readGeometry(plan.geometry),kind:plan.kind??'mini',plan}));
   const large=(after.largeParkArchitecture??[]).map(plan=>({id:String(plan.id).startsWith('large-park-')?String(plan.id):'large-park-'+plan.id,shape:readGeometry(plan.boundary),kind:'large',plan}));
   const covered=union([...mini,...large].map(p=>p.shape));
   const native=(after.parkRegions??[]).flatMap(region=>polygons(subtract(readGeometry(region.geometry),covered)).filter(p=>p.getArea()>0.1)
@@ -42,11 +42,11 @@ export function createParkDataset({city,before,after,model,stageInputs,revision,
     const civic=(city.radialCenters??city.civicReservations??[]).find(c=>c.center&&shape.covers(point([c.center.x,c.center.y])));
     const park={id,kind:civic?'civic':kind,algorithm:civic?'Radial civic park':plan?.algorithm??plan?.planner??'Native warped tensor',...(civic&&{civicReservation:civic}),boundary:write(shape),geometry:write(shape),area:shape.getArea(),perimeter:shape.getLength(),
       bounds:boundsOf(shape),crop:boundsOf(crop),entrances,destinations:plan?.destinations??[],facilities:plan?.facilities??[],planner:plan,
-      paths:write(paths),centerlines:plan?.centerlines??nativePaths,robotCenterSurface:write(clearance),pathComponents,
+      paths:write(paths),...(after.openParkFrontage&&{openFrontage:write(area(shape.buffer(.12),readGeometry(after.openParkFrontage)))}),centerlines:plan?.centerlines??nativePaths,robotCenterSurface:write(clearance),pathComponents,
       vegetation:plan?.vegetation??vegetation??null,furniture:nearbyFurniture,adjacentBuildings:findBuildings(crop).filter(e=>e.shape.intersects(crop)).map(e=>e.item),
       crossings:findCrossings(crop).filter(e=>e.shape.intersects(crop)).map(e=>e.item),beforeSurfaces:cropSurfaces(beforeIndex,crop),afterSurfaces:cropSurfaces(afterIndex,crop),
       robotClearanceContext:write(area(crop,union(findClear(crop).map(e=>e.shape))))};
-    park.diagnostics={pathArea:paths.getArea(),pathCoverage:paths.getArea()/shape.getArea(),robotCenterArea:clearance.getArea(),
+    park.diagnostics={...(park.openFrontage&&{openFrontageArea:readGeometry(park.openFrontage).getArea()}),pathArea:paths.getArea(),pathCoverage:paths.getArea()/shape.getArea(),robotCenterArea:clearance.getArea(),
       entranceCount:entrances.length,accessibleEntrances:entrances.filter(g=>g.robotAccessible).length,
       destinationCount:park.destinations.length,accessibleDestinations:park.destinations.filter(d=>d.robotAccessible).length,
       vegetation:park.vegetation,plannerValidation:plan?.validation??null,omissions:plan?.omissions??null,

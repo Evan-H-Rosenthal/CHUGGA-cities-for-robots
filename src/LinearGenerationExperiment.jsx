@@ -43,7 +43,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   const [exporting, setExporting] = useState('');
   const [exportStatus, setExportStatus] = useState('');
   const exportDestination = useRef(null);
-  const [overlays, setOverlays] = useState({ tensor: true, buildingUse: true });
+  const [overlays, setOverlays] = useState({ tensor: true, buildingUse: true, treeCanopies:true });
   const [highlight, setHighlight] = useState(null);
   const [trafficSelection, setTrafficSelection] = useState(null);
   const [buildingId, setBuildingId] = useState(null);
@@ -56,19 +56,19 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     const instance = new Worker(new URL('./city/linear-generation.worker.js', import.meta.url), { type: 'module' });
     worker.current = instance;
     instance.onmessage = async ({ data }) => {
-      if (data.type.startsWith('plaza-export') || data.type.startsWith('park-export')) {
-        const parkExport=data.type.startsWith('park-export');
+      if (data.type.startsWith('plaza-export') || data.type.startsWith('park-export') || data.type.startsWith('road-export')) {
+        const parkExport=data.type.startsWith('park-export'),roadExport=data.type.startsWith('road-export');
         const target = exportDestination.current;
         if (!target || data.requestId !== target.requestId) return;
         if (data.type.endsWith('-export-progress')) { setExporting(data.message); return; }
         try {
           if (data.type.endsWith('-export-error')) throw new Error(data.message);
-          setExporting(parkExport?'Saving park files':'Saving plaza files');
+          setExporting(roadExport?'Saving road files':parkExport?'Saving park files':'Saving plaza files');
           const saved = await savePlazaFiles(target, data.files);
-          setExportStatus((parkExport?data.parkCount+' parks':data.plazaCount+' plazas') + ' exported to ' + saved +
+          setExportStatus((roadExport?data.roadCount+' road routes':parkExport?data.parkCount+' parks':data.plazaCount+' plazas') + ' exported to ' + saved +
             (data.visualDiagnosticVersion ? ' · verified live architecture overlay included' : '') +
             (data.diagnosticStorage === 'memory' ? ' (diagnostics retained in memory; browser storage unavailable)' : ''));
-        } catch (error) { setExportStatus((parkExport?'Park':'Plaza')+' export failed: ' + error.message); }
+        } catch (error) { setExportStatus((roadExport?'Road':parkExport?'Park':'Plaza')+' export failed: ' + error.message); }
         finally { setExporting(''); exportDestination.current = null; }
         return;
       }
@@ -233,6 +233,16 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     }
   }
 
+  async function exportRoads(){
+    if(completed<2||(stale>=0&&stale<2)||running||exporting)return;
+    setExportStatus('');setExporting('Choose road export folder');
+    try{
+      const target=await selectPlazaDestination(current.city.seed,'roads');
+      target.requestId=request.current.id;exportDestination.current=target;setExporting('Preparing road export');
+      worker.current.postMessage({type:'export-roads',requestId:target.requestId});
+    }catch(error){if(error.name!=='AbortError')setExportStatus('Road export failed: '+error.message);setExporting('');}
+  }
+
   async function exportParks(){
     if(completed!==finalStage||stale>=0||running||exporting)return;
     setExportStatus('');setExporting('Choose park export folder');
@@ -269,8 +279,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         {largeParkArchitecture&&<button type="button" className="mg-essential-export" onClick={downloadParks} disabled={completed<3||stale>=0||!!running||!!exporting}>Export Large Parks</button>}
         {upstreamCivic && <button type="button" className="mg-essential-export" onClick={exportPlazas}
           disabled={completed !== finalStage || stale >= 0 || !!running || !!exporting}>Export Plazas</button>}
+        <button type="button" className="mg-essential-export" onClick={exportRoads} disabled={completed<2||(stale>=0&&stale<2)||!!running||!!exporting}>Export Roads</button>
         {upstreamCivic && <button type="button" className="mg-essential-export" onClick={exportParks} disabled={completed!==finalStage||stale>=0||!!running||!!exporting}>Export Parks</button>}
-        {upstreamCivic && (exporting || exportStatus) && <span role="status">{exporting || exportStatus}</span>}
+        {(exporting || exportStatus) && <span role="status">{exporting || exportStatus}</span>}
         <button type="button" disabled={!draft || !!running} onClick={() => {
           setDraft(defaults.current);
           setStreetSettings(expandedDefaults);
@@ -305,7 +316,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
             {parkPathFields.map(({key,label,min,max})=><label key={key}>{label}<input type="number" min={min} max={max} step="0.1" value={parkSettings[key]} onChange={event=>setParkSettings(current=>({...current,[key]:Number(event.target.value)}))} /></label>)}
           </fieldset>
         </details>}
-        {miniParkAlgorithms && <details className="agent-settings"><summary>Mini-park style probabilities</summary>
+        {miniParkAlgorithms && <details className="agent-settings"><summary>Park style probabilities</summary>
           <fieldset disabled={!!running} className="agent-fields mg-settings">
             {Object.entries(parkProbabilities).map(([style,value])=><label key={style}>{style}<input type="number" min="0" max="100" step="1" value={value} onChange={e=>setParkProbabilities(old=>({...old,[style]:Math.max(0,Math.min(100,Number(e.target.value)))}))}/></label>)}
           </fieldset><small>Relative weights among suitable styles. ParkManager is the fallback if no weighted style fits.</small>
@@ -337,6 +348,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         {(landscapeRooms||landscapeComposition) && overlayControl(['landscapeRooms',landscapeComposition?'Landscape composition':'Landscape room boundaries'],completed>=3)}
         {largeParkArchitecture && overlayControl(['largeParkRejected','Rejected park candidates'],completed>=3)}
         {composedPlazas && overlayControl(['radialBuildable', 'Buildable radial parcels'], completed >= 2)}
+        {overlayControl(["treeCanopies","Tree canopies"],completed>=stageOf(5))}
         {semanticOverlays.map(([key, label]) => overlayControl([key, label],
           key === 'buildingUse' || key === 'buildingAccess' ? completed >= stageOf(3) : hasClearance))}
         {overlayControl(['ramps', 'Ramp locations'], hasClearance)}
@@ -463,7 +475,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
       {miniParkAlgorithms && semantics?.largeParkVegetation?.length>0 && <details className="mg-geometry-checks"><summary>Large park vegetation</summary>{semantics.largeParkVegetation.map(p=><div key={p.id}>{p.id} · {p.count} trees · {Math.round(p.coverage*100)}% canopy · {Object.entries(p.archetypes).map(([k,v])=>k+" "+v).join(", ")} · trunks {p.trunkDiameterRange.map(v=>v.toFixed(2)).join("–")} m · {Object.values(p.rejections).reduce((a,b)=>a+b,0)} rejected</div>)}</details>}
-      {miniParkAlgorithms && semantics?.miniParkPlans && <details className="mg-geometry-checks"><summary>Mini-parks · {semantics.miniParkPlans.length}</summary>
+      {miniParkAlgorithms && semantics?.miniParkPlans && <details className="mg-geometry-checks"><summary>Designed parks · {semantics.miniParkPlans.length}</summary>
         {semantics.miniParkPlans.map(park=><div key={park.id}>{park.id} · {park.algorithm} · {Math.round(park.area)} m² · {park.entrances.length} entrances · {park.furnitureCount??0} fixtures{park.vegetation && <> · {park.vegetation.count} trees · {Math.round(park.vegetation.coverage*100)}% landscape canopy · {Object.entries(park.vegetation.archetypes).map(([k,v])=>k+" "+v).join(", ")} · trunks {park.vegetation.trunkDiameterRange.map(v=>v.toFixed(2)).join("–")} m · {Object.values(park.vegetation.rejections).reduce((a,b)=>a+b,0)} rejected</>}{hasClearance && ` · ${park.entrances.filter(g=>g.robotAccessible).length} accessible · ${park.destinations.filter(d=>d.robotAccessible).length}/${park.destinations.length} destinations`}</div>)}
         <div>Green lawn and canopy · pale paths and terraces · blue commercial building · ochre playground · teal water · violet pickup/dropoff · orange gates. Furniture uses the shared legend.</div>
       </details>}

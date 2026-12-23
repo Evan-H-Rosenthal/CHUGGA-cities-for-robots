@@ -17,7 +17,7 @@ export function linearPlanting(route,spacing){
 export const perimeterPlanting=(region,spacing)=>lines(region.getBoundary()).flatMap(route=>linearPlanting(route,spacing));
 
 export function plantVegetation({region,domain=region,random,seed,palette=['broadCanopy'],target=canopyTargets.neighborhood,
-  method='scatter',density=.65,minimumTrunkGap=.6,protectedGround,road,existing=[],route,spacing=8,maturityRange=[0,1]}){
+  method='scatter',density=.65,minimumTrunkGap=.6,protectedGround,road,crownKeepout,existing=[],route,spacing=8,maturityRange=[0,1]}){
   const trees=[],crowns=[],rejections={outside:0,spacing:0,clearance:0};
   if(region.isEmpty()||domain.isEmpty())return {trees,statistics:{count:0,coverage:0,rejections,archetypes:{},trunkDiameterRange:[]}};
   const desired=target[0]+random()*(target[1]-target[0]),box=domain.getEnvelopeInternal();
@@ -37,7 +37,7 @@ export function plantVegetation({region,domain=region,random,seed,palette=['broa
     const trunk=point(at).buffer(tree.trunkDiameter/2),crown=canopyFootprint(tree);
     if(!domain.covers(trunk)){rejections.outside++;continue;}
     if([...existing,...trees].some(other=>distance(at,other.position)<Math.max((tree.trunkDiameter+other.trunkDiameter)/2+minimumTrunkGap,(tree.canopy.dimensions[0]+other.canopy.dimensions[0])/2*density))){rejections.spacing++;continue;}
-    if((protectedGround&&(trunk.intersects(protectedGround)||tree.canopy.baseHeight<2.5&&crown.intersects(protectedGround)))||(road&&(trunk.intersects(road)||tree.canopy.baseHeight<4.5&&crown.intersects(road)))){rejections.clearance++;continue;}
+    if((crownKeepout&&crown.intersects(crownKeepout))||(protectedGround&&(trunk.intersects(protectedGround)||tree.canopy.baseHeight<2.5&&crown.intersects(protectedGround)))||(road&&(trunk.intersects(road)||tree.canopy.baseHeight<4.5&&crown.intersects(road)))){rejections.clearance++;continue;}
     trees.push(tree);crowns.push(crown);
     coverage=cleanArea(intersection(region,union(crowns))).getArea()/region.getArea();
   }

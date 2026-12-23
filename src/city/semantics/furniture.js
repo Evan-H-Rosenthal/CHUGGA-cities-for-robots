@@ -28,7 +28,7 @@ export function furnitureRectangle(center, tangent, normal, length, width) {
   ]);
 }
 
-export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges, parkingFrontage, busNetwork, busWalk, progress }) {
+export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges, parkingFrontage, busNetwork, busWalk, progress, signalsOnly=false }) {
   const sidewalkParts = polygons(sidewalks);
   const findSidewalk = spatialIndex(sidewalkParts.map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape);
   const findSignalGround = signalSidewalks
@@ -294,6 +294,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     return poleIds.length ? [{ id: index + 1, junction, poleIds }] : [];
   });
 
+  if(signalsOnly)return {items:placed,trafficSignals,busRoutes};
   // A shelter attracts a bin and a tree where the neighboring curb permits it.
   for (const route of busRoutes) for (const stop of route.stops) {
     const shelter = placed[stop.shelterId - 1];

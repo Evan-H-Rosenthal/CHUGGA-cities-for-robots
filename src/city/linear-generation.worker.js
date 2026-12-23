@@ -5,6 +5,7 @@ import { createPlazaPdf } from './plaza-contact-sheets.js';
 import { createParkContactSheet } from './large-park-diagrams.js';
 import { createParkDataset, parkDiagnostics } from './park-dataset.js';
 import { createParkPdf, createParkSvg } from './park-contact-sheets.js';
+import { createRoadSvg, createRoadPng } from './road-export.js';
 import parkDocumentation from '../../docs/park-export.md?raw';
 import miniParkDocumentation from '../../docs/mini-park-algorithms.md?raw';
 import vegetationDocumentation from '../../docs/vegetation.md?raw';
@@ -100,6 +101,20 @@ self.onmessage = async ({ data }) => {
     } catch (error) {
       postMessage({ type: 'error', message: error.message });
     }
+    return;
+  }
+  if(data.type==='export-roads'&&!running){
+    running=true;
+    try{
+      if(completed<2||!streets)throw new Error('Complete Stage 2 first.');
+      postMessage({type:'road-export-progress',requestId:data.requestId,message:'Generating provisional crosswalks and traffic signals'});
+      const network={schema:'chugga-road-export/1',sourceRevision:revision,sourceModified,stageInputs:stageInputs.slice(0,2),...streets.roadsExport()};
+      const files=[{name:'roads.json',blob:new Blob([JSON.stringify(network)],{type:'application/json'})},
+        {name:'road-network.svg',blob:new Blob([createRoadSvg(network)],{type:'image/svg+xml'})}];
+      const png=await createRoadPng(network).catch(()=>null);if(png)files.push({name:'road-network.png',blob:png});
+      postMessage({type:'road-export',requestId:data.requestId,roadCount:Object.values(network.roadTypes).flat().length,files});
+    }catch(error){postMessage({type:'road-export-error',requestId:data.requestId,message:error.message});}
+    finally{running=false;}
     return;
   }
   if(data.type==='export-parks'&&!running){

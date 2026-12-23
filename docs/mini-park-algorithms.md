@@ -45,3 +45,9 @@ All four cities reported zero invalid semantic polygons and zero overlapping sem
 The roadmap and constrained field are simplified adaptations, particularly for irregular narrow sites. Entrances or facilities may be omitted when the geometry cannot support access. Neighbor coordination uses the closest transverse road and eligible crossing landings; it does not force a crossing or a symmetric entrance across an unsafe road. The Cells contract-and-smooth algorithm retains its topology, but facility population uses a small planar grammar rather than the thesis's complete grammar framework. The current contact sheets are plan views and do not model detailed playground equipment or 3D assets.
 
 The existing LGPL ProbableTrain engine and notices remain in place. The Park Laboratory's independent external research engines remain separate.
+
+## Shared park styles and open frontage
+
+The latest checkpoint also uses the three existing park grammars for ordinary large park interiors. Their area-dependent gate limits, site sampling and capped woodland plaza dimensions scale to larger sites. The park-style weights apply to both sizes. Reserved radial civic parks continue to use their established path treatment. Designed parks are exported with stable mini-park or large-park identifiers and a size classification.
+
+Cells park paving can meet a sidewalk across its entire unobstructed frontage. A small geometric seam connector joins the actual paving and sidewalk polygons before the authoritative clearance calculation. Grass and excluded land remain restricted. Large Cells parks are open along the boundary, while non-Cells large parks retain perimeter fences with gate openings and a furniture keepout. Woodland planting now rejects full canopy footprints that intersect the central plaza.

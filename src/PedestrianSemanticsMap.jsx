@@ -47,7 +47,7 @@ const furnitureLabels = {
   planter: 'Planter', sign: 'Wayfinding sign',
 };
 
-export function StreetFurniture({ items, highlight }) {
+export function StreetFurniture({ items, highlight, showCanopies=true }) {
   const paths = useMemo(() => {
     const footprints = {};
     let canopies = '';
@@ -69,12 +69,12 @@ export function StreetFurniture({ items, highlight }) {
   }, [items]);
   const opacity = kind => highlight && highlight !== kind ? 0.22 : undefined;
   return <g className="mg-street-furniture">
-    <g opacity={opacity('tree')}><path className="mg-tree-canopy" d={paths.canopies} /></g>
+    {showCanopies&&<g opacity={opacity('tree')}><path className="mg-tree-canopy" d={paths.canopies} /></g>}
     {Object.entries(paths.footprints).map(([key, { kind, assetVariant, color, d }]) =>
       <g key={key} opacity={opacity(kind)}>
         <Footprint className={'mg-furniture-' + kind} d={d} style={color ? { '--fixture': color } : undefined}><title>{assetVariant ? `${furnitureLabels[kind]} (${assetVariant})` : furnitureLabels[kind]}</title></Footprint>
       </g>)}
-    <g opacity={opacity("tree")}>{Object.entries(paths.crowns).map(([kind,d])=><path key={kind} className={"mg-vegetation-crown mg-crown-"+kind} d={d}/>)}<path className="mg-vegetation-trunk" d={paths.trunks}/></g>
+    <g opacity={opacity("tree")}>{showCanopies&&Object.entries(paths.crowns).map(([kind,d])=><path key={kind} className={"mg-vegetation-crown mg-crown-"+kind} d={d}/>)}<path className="mg-vegetation-trunk" d={paths.trunks}/></g>
   </g>;
 }
 

@@ -30,6 +30,7 @@ function primitives(park,mode){
   for(const crossing of park.crossings)draw(crossing.geometry,'#dad8ca','#f6f5f0',.1);
   if(mode===2){
     draw(park.robotClearanceContext,'#426dcc',null,0,true);
+    draw(park.openFrontage,'#36987e',null,0);
     for(const cell of park.planner?.voronoi?.cells??[])draw(cell.original,null,'#8b4da7',.14);
     for(const centerline of park.centerlines)draw(centerline,null,'#346c91',.18);
     for(const recess of park.planner?.seatingRecesses??[])draw(recess,null,'#ba8039',.16);
