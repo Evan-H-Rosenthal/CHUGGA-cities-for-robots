@@ -139,6 +139,15 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
       <path className="mg-plaza" d={geometryPath(checkpoint.groundProgress.plazas)} fillRule="evenodd" />
       <path className="mg-greenspace" d={geometryPath(checkpoint.groundProgress.greenspaces)} fillRule="evenodd" />
     </>}
+    {semantics?.miniParkPlans?.map(park=><g key={park.id} pointerEvents="none">
+      <title>{park.algorithm} · {park.id}</title>
+      {park.facilities.map(f=><g key={f.id}>
+        {f.kind==='restaurant' && <Footprint className="mg-mini-restaurant" d={geometryPath(f.restricted)} />}
+        {f.kind==='playground' && <Footprint className="mg-mini-playground" d={geometryPath(f.restricted)} />}
+        {f.kind==='water' && <Footprint className="mg-water" d={geometryPath(f.restricted)} />}
+      </g>)}
+      {!semantics.connectivity && park.entrances.map(g=><circle key={g.id} cx={g.threshold[0]} cy={g.threshold[1]} r=".48" fill="#e68a39"/>)}
+    </g>)}
     <LargeParkMap parks={semantics?.largeParkArchitecture??checkpoint?.parkArchitecture} diagnostics={overlays.largeParkDiagnostics} rejected={overlays.largeParkRejected} roomBoundaries={overlays.landscapeRooms} />
     <Footprint className="mg-buildings" d={buildingFootprints} />
     {metricStreets && semantics?.metricRoads ? <MetricRoads layout={semantics.metricRoads} median={semantics.surfaces.median}
@@ -188,6 +197,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
     {semantics?.plazaDesigns && (overlays.plazaArchetypes || overlays.plazaZones || overlays.plazaCirculation || overlays.plazaAxes || overlays.plazaModules || overlays.plazaComposition || overlays.civicSectors || overlays.architecturalRooms) &&
       <PlazaDesignOverlay semantics={semantics} overlays={overlays} />}
     {overlays.busRoute && semantics?.busRoutes?.map(route => <path key={route.id} className="mg-bus-route" d={geometryPath(route.geometry)}><title>Bus route ({Math.round(route.length)} m, {route.stops.length} stops)</title></path>)}
+    {overlays.parkAccess && semantics?.miniParkPlans?.flatMap(park=>park.destinations.map(d=><circle key={d.id} cx={d.at[0]} cy={d.at[1]} r=".5" fill={d.robotAccessible===false?'#c24b51':'#6b348e'}><title>{d.kind} access</title></circle>))}
     {semantics && <StreetFurniture items={checkpoint?.furnitureProgress ?? semantics.streetFurniture} highlight={furnitureHighlight} />}
     {overlays.traffic && semantics?.intersectionTraffic &&
       <IntersectionTrafficOverlay junctions={semantics.intersectionTraffic} selection={trafficSelection} />}

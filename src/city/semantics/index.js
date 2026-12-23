@@ -27,6 +27,7 @@ import { finalizeExpandedStreets, laneDimensions, planExpandedStreets } from './
 import { describeBuildingEntrances, planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
 import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
+import { planMiniParks, describeMiniPark } from './mini-park-planner.js';
 import { planLargePark } from './large-park-planner.js';
 import { planLandscapePark } from './landscape-park-planner.js';
 import { planLandscapeComposition } from './landscape-composition-planner.js';
@@ -116,7 +117,7 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false } = {}) {
+export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, miniParkAlgorithms = false, miniParkRobot } = {}) {
   largeParkArchitecture ||= landscapeRooms || landscapeComposition;
   metricStreets ||= expandedSettings !== null;
   const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
@@ -228,7 +229,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     };
   }
 
-  function buildingsStage(nextCity = city, report) {
+  function buildingsStage(nextCity = city, report, parkRobot = miniParkRobot) {
     if (largeParkArchitecture && !parkPlans) throw new Error('Generate the Large Parks checkpoint before buildings.');
     const inputPolygonIssues = [...streetIssues];
     report?.({ message: 'Fitting footprints to the street corridors' });
@@ -332,7 +333,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       polygonal(intersection(originalInterior, union(retainedSmall.map(({ shape }) => shape))))]));
     const largeReserve = cleanArea(subtract(originalInterior, smallReserve));
     report?.({ message: 'Connecting park paths and gates' });
-    const pocketPaths = polygons(smallReserve).flatMap((shape, i) => smallParkPaths(shape, i + 1, city.seed));
+    const pocketPaths = miniParkAlgorithms ? [] : polygons(smallReserve).flatMap((shape, i) => smallParkPaths(shape, i + 1, city.seed));
     const plannedReserve = parkPlans ? intersection(largeReserve, union(parkPlans.map(plan=>plan.shape))) : empty;
     const regularNetwork = parkNetwork(parkTraces, parkPlans?masked(largeReserve,ordinaryParkLand,0):largeReserve, publicGround, bounds);
     const plannedPaths = parkPlans ? masked(intersection(union(parkPlans.map(plan=>plan.paths)),plannedReserve),obstacles,0) : empty;
@@ -346,16 +347,21 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
         statistics:{...plan.record.statistics,facilityCount:facilities.length},entrances:plan.record.entrances.map(gate=>({...gate,reconciled:entrances.some(g=>g.id===gate.id)})),
         validation:{...plan.record.validation,unreconciledEntrances:plan.entrances.filter(gate=>!entrances.includes(gate)).map(gate=>gate.id),incompatibleFacilities:incompatible.map(f=>f.id)}}};
     })??[];
-    const smallNetwork = parkNetwork(pocketPaths.map(({ centerline }) => centerline), smallReserve, publicGround, bounds, smallParkPathWidth);
+    const miniPlans = miniParkAlgorithms && !smallReserve.isEmpty() ? planMiniParks(smallReserve, {seed:city.seed,sidewalk:publicGround,road,streetLines,robot:parkRobot,
+      crossings:roadCrossings(Object.fromEntries(Object.entries(streetLines).map(([kind,routes])=>[kind,routes.map(route=>route.getCoordinates())])),
+        road,publicGround,empty,bounds,widthAt,isAvenue,undefined,expanded?.profiles.map(profile=>profile.widthForCrossing)).crossings}) : [];
+    const smallNetwork = miniParkAlgorithms ? {centerlines:miniPlans.flatMap(plan=>plan.paths),entrances:miniPlans.flatMap(plan=>plan.gates),
+      paths:cleanArea(union(miniPlans.map(plan=>plan.pathSurface)))} : parkNetwork(pocketPaths.map(({ centerline }) => centerline), smallReserve, publicGround, bounds, smallParkPathWidth);
     const centerlines = [...regularNetwork.centerlines, ...smallNetwork.centerlines,...reconciled.flatMap(plan=>plan.centerlines)];
     const entrances = [...regularNetwork.entrances, ...smallNetwork.entrances,...reconciled.flatMap(plan=>plan.entrances)];
-    const { barrier: parkFence, linework: parkFences } = fencePark(reserve, entrances, bounds);
+    const { barrier: parkFence, linework: parkFences } = fencePark(miniParkAlgorithms ? largeReserve : reserve, entrances, bounds);
     const initialPedestrian = masked(publicGround, parkFence, 0);
     const parkSidewalk = masked(ring, parkFence, 0);
     const sidewalks = masked(coastal, parkFence, 0);
     const paths = masked(union([regularNetwork.paths, smallNetwork.paths,plannedPaths]), parkFence, 0);
     const parkFacilities = reconciled.flatMap(plan=>plan.facilities);
-    const parkRestricted = masked(intersection(plannedReserve,union(parkFacilities.map(f=>f.restricted))),paths,0);
+    const miniFacilities = miniPlans.flatMap(plan=>plan.facilities);
+    const parkRestricted = masked(union([intersection(plannedReserve,union(parkFacilities.map(f=>f.restricted))),...miniFacilities.map(f=>f.restricted)]),paths,0);
     const parkPedestrianOnly=cleanArea(intersection(paths,union(reconciled.map(plan=>plan.pedestrianOnly))));
     report?.({ message: 'Extracting curb frontages and plaza candidates' });
     const findPedestrian = spatialIndex(polygons(initialPedestrian).map(shape => shape.buffer(seam)));
@@ -459,6 +465,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           const membership=parkFacilities.filter(f=>category==='building'?['court','service','cultural'].includes(f.category):f.category===category);
           return ['park'+category[0].toUpperCase()+category.slice(1),masked(intersection(parkRestricted,union(membership.map(f=>f.restricted))),parkFence,0)];
         }))),
+        ...(miniParkAlgorithms && Object.fromEntries(['restaurant','playground','water','decorative'].map(kind=>['miniPark'+kind[0].toUpperCase()+kind.slice(1),cleanArea(union(miniFacilities.filter(f=>f.kind===kind).map(f=>f.restricted)))]))),
         parkFence,
         fencedLot: fenced,
         waterfront: designedPlazas ? maskedSequential(waterfront, [road, water, dryBridgeApproaches], 0.005)
@@ -489,6 +496,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           minorRoadExclusion: write(cleanArea(union([smallReserve, ring, waterfront]))),
           smallParkPaths: pocketPaths.map(({ centerline, ...path }) => ({ ...path, centerline: write(centerline) })),
           smallParkSurface: write(masked(smallNetwork.paths, parkFence, 0)),
+          ...(miniParkAlgorithms && {miniParkPlans:miniPlans.map(plan=>describeMiniPark(plan)),parkPathDisplay:write(paths)}),
           curbs: curbs.map(write), parkPathCenterlines: centerlines.map(write),
           parkRegions: parkRegions.map((shape, i) => ({ id: i + 1, area: shape.getArea(), geometry: write(shape),
             hasPaths: intersection(shape, paths).getArea() > areaTolerance })),
@@ -546,10 +554,13 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
             progress: report ? items => report({ message: 'Furnishing plazas', furniture: writeFurniture(items) }) : undefined,
           });
         }
-        const furniture = [...streetFurniture, ...plazaFurniture.items];
+        const miniFurniture = miniPlans.flatMap(plan=>plan.items);
+        const furniture = [...streetFurniture, ...plazaFurniture.items, ...miniFurniture];
         const furnitureGround = cleanArea(union(furniture.map(item => item.occupiedShape ?? item.shape)));
+        const classifiedFurniture = miniParkAlgorithms ? masked(furnitureGround,parkRestricted,0) : furnitureGround;
         const furnitureMask = designedPlazas && !furnitureGround.isEmpty() ? furnitureGround.buffer(0.003) : furnitureGround;
-        surfaces.streetFurniture = furnitureGround;
+        surfaces.streetFurniture = classifiedFurniture;
+        if (miniParkAlgorithms) { surfaces.parkPath = masked(surfaces.parkPath,furnitureMask,0); surfaces.parkGrass = masked(surfaces.parkGrass,furnitureMask,0); }
         surfaces.pedestrian = masked(surfaces.pedestrian, furnitureMask, 0);
         surfaces.coastalSidewalk = masked(surfaces.coastalSidewalk, furnitureMask, 0);
         if (metricStreets) {
@@ -581,6 +592,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           geometry: {
             ...groundGeometry(surfaces),
             streetFurniture: writeFurniture(furniture), trafficSignals,
+            ...(miniParkAlgorithms && {miniParkPlans:miniPlans.map(plan=>describeMiniPark(plan,true))}),
             ...(refinedUrban && expanded && { busRoutes }),
             ...(expanded && { plazaFurnitureStats: plazaFurniture.stats }),
             ...(designedPlazas && { plazaDesigns: plazaFurniture.designs ?? [] }),
@@ -641,5 +653,21 @@ export function buildPedestrianSemantics(model, robot) {
       return finalPark;
     });
   }
-  return { ...model.geometry, ...result, ...(architecture&&{largeParkArchitecture:architecture}), validation: { ...model.validation, ...validation } };
+  const miniClearance = model.geometry.miniParkPlans ? spatialIndex(result.connectivity.robotComponents.map(component=>readGeometry(component.geometry))) : null;
+  const miniParkPlans = model.geometry.miniParkPlans?.map(park=>{
+    const gates=result.parkEntrances.filter(g=>g.miniParkId===park.id);
+    const same=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<.01);
+    const accessible=at=>miniClearance(point(at)).some(part=>part.covers(point(at))&&gates.some(g=>g.robotAccessible&&part.covers(point(g.sidewalkProbe))));
+    const shape=readGeometry(park.geometry);
+    const entrances=park.entrances.map(g=>{
+      const actual=gates.find(actual=>same(actual.threshold,g.threshold));
+      const crossing=result.crossings.find(c=>actual?.robotAccessible&&c.robotAccessible&&actual.robotComponent===c.robotComponent&&c.ends.some(e=>g.preferredCrossing&&same(e.probe,g.preferredCrossing))&&
+        c.ends.some(e=>Math.hypot(e.probe[0]-g.sidewalkProbe[0],e.probe[1]-g.sidewalkProbe[1])<4));
+      return {...g,robotAccessible:!!actual?.robotAccessible,...(crossing&&{crossingId:crossing.id})};
+    });
+    const destinations=park.destinations.map(d=>({...d,robotAccessible:accessible(d.at)}));
+    return {...park,entrances,destinations,actualRobotCenterSurface:write(intersection(shape,union(miniClearance(shape)))),
+      validation:{inaccessibleEntrances:entrances.filter(g=>!g.robotAccessible).map(g=>g.id),inaccessibleDestinations:destinations.filter(d=>!d.robotAccessible).map(d=>d.id)}};
+  });
+  return { ...model.geometry, ...result, ...(miniParkPlans&&{miniParkPlans}), ...(architecture&&{largeParkArchitecture:architecture}), validation: { ...model.validation, ...validation } };
 }

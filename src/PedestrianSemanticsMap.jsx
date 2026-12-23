@@ -51,13 +51,14 @@ export function StreetFurniture({ items, highlight }) {
   const paths = useMemo(() => {
     const footprints = {};
     let canopies = '';
-    for (const { kind, geometry, center: [x, y], canopyDiameter, fixtureStyle, assetVariant } of items) {
+    for (const { kind, geometry, center: [x, y], canopyDiameter, fixtureStyle, assetVariant, tree } of items) {
       const key = kind + ':' + (fixtureStyle?.color ?? '') + ':' + (assetVariant ?? '');
       footprints[key] ??= { kind, assetVariant, color: fixtureStyle?.color, d: '' };
       footprints[key].d += geometryPath(geometry);
       if (canopyDiameter) {
         const radius = canopyDiameter / 2;
-        canopies += `M${x - radius} ${y}a${radius} ${radius} 0 1 0 ${canopyDiameter} 0a${radius} ${radius} 0 1 0 ${-canopyDiameter} 0Z`;
+        const height = tree?.canopy?.dimensions?.[1] / 2 || radius;
+        canopies += `M${x - radius} ${y}a${radius} ${height} 0 1 0 ${canopyDiameter} 0a${radius} ${height} 0 1 0 ${-canopyDiameter} 0Z`;
       }
     }
     return { footprints, canopies };
@@ -229,7 +230,7 @@ export function CityGroundFeatures({ semantics, showAllParkPaths }) {
   const greenFenceClip = fenceClip + '-greenspace';
   const features = useMemo(() => ({
     parks: semantics.parkRegions.map(park => geometryPath(park.geometry)).join(''),
-    parkPaths: geometryPath(showAllParkPaths ? semantics.surfaces.parkPath : semantics.smallParkSurface),
+    parkPaths: geometryPath(showAllParkPaths ? (semantics.parkPathDisplay ?? semantics.surfaces.parkPath) : semantics.smallParkSurface),
     vacant: geometryPath(semantics.surfaces.fencedLot),
     plazas: geometryPath(semantics.surfaces.plaza),
     greenspace: geometryPath(semantics.surfaces.greenspace),

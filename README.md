@@ -27,7 +27,7 @@ Use **Go to park lab** to generate a park from a rerollable polygon and entrance
 
 ## Development checkpoints
 
-The dropdown presents nine ProbableTrain-based checkpoints in development order.
+The dropdown presents ten ProbableTrain-based checkpoints in development order.
 
 | Checkpoint | Focus |
 | --- | --- |
@@ -40,6 +40,7 @@ The dropdown presents nine ProbableTrain-based checkpoints in development order.
 | Upstream Civic Centers | Integrated radial parks, refined public spaces and buildings, and curbside bus stops |
 | Upstream Civic Centers · Rooms, Rails & Bays | Morphology-aware ordinary plaza rooms, shared paths and repeated architectural furnishing bays |
 | Upstream Civic Centers · Activity Programming | Room programs, citywide amenity goals, vendor and landmark pads, public seating patches and supporting fixtures |
+| Upstream Civic Centers · Mini-park algorithms | Site-specific neighborhood greens, woodland retreats and Voronoi activity gardens |
 
 Earlier city and road-generation research experiments remain in the source and Git history.
 
@@ -57,6 +58,8 @@ Earlier stages can be rerun independently, invalidating dependent results. Seeds
 The three large-park checkpoints are retired from the dropdown; their source and prior documentation remain in the repository history. The Park Lab is available separately.
 
 ## Research and attribution
+
+- [Mini-park algorithms and evaluation](docs/mini-park-algorithms.md)
 
 - [ProbableTrain integration, metric geometry and semantic surfaces](docs/probabletrain-mapgenerator.md)
 - [Plaza furniture algorithms](docs/plaza-furniture-algorithm.md)

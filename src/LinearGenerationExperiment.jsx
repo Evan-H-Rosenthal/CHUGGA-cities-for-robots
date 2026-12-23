@@ -24,7 +24,7 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, topCollapsed, bottomCollapsed, onToggleTop, onToggleBottom }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, miniParkAlgorithms = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, topCollapsed, bottomCollapsed, onToggleTop, onToggleBottom }) {
   const stageOf = legacy => largeParkArchitecture && legacy >= 3 ? legacy + 1 : legacy;
   const stages = largeParkArchitecture ? [legacyStages[0], {label: "Streets", description: "Establish roads and park boundaries."}, {label: "Large Parks", description: "Design facilities, entrances and hierarchical park paths."}, ...legacyStages.slice(2)] : legacyStages;
   const finalStage=stages.length;
@@ -115,12 +115,12 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     ...fields.filter(field => stageOf(settingStage(field.key)) === stage).map(field => settings?.[field.key]),
     ...(stage === 2 ? Object.values(streetSettings) : []),
     ...(stage === stageOf(5) && activityPlazas ? [...Object.values(amenitySettings),...Object.values(robot)] : []),
-    ...(stage === finalStage ? Object.values(robot) : []),
+    ...(stage === finalStage || miniParkAlgorithms && stage === stageOf(3) ? Object.values(robot) : []),
     ...(largeParkArchitecture && stage === 3 ? [...Object.values(parkSettings),...Object.values(robot)] : []),
   ]);
   const validStage = stage => draft && fields.filter(field => stageOf(settingStage(field.key)) === stage).every(field =>
     typeof field.initial === 'boolean' || Number.isFinite(draft[field.key]) && draft[field.key] >= field.min && draft[field.key] <= field.max)
-    && (stage !== finalStage && !(stage === stageOf(5) && activityPlazas) || validRobot(robot))
+    && (stage !== finalStage && !(stage === stageOf(5) && activityPlazas) && !(miniParkAlgorithms && stage === stageOf(3)) || validRobot(robot))
     && (!largeParkArchitecture || stage !== 3 || validParkWidths(parkSettings)&&validRobot(robot));
   const matches = index => checkpoints[index]?.signature === signature(index + 1);
   const current = checkpoints.at(-1);
@@ -144,7 +144,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, amenitySettings, largeParkArchitecture, parkSettings, landscapeRooms, landscapeComposition,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, miniParkAlgorithms, amenitySettings, largeParkArchitecture, parkSettings, landscapeRooms, landscapeComposition,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -443,7 +443,12 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       </details>}
       {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
+      {miniParkAlgorithms && semantics?.miniParkPlans && <details className="mg-geometry-checks"><summary>Mini-parks · {semantics.miniParkPlans.length}</summary>
+        {semantics.miniParkPlans.map(park=><div key={park.id}>{park.id} · {park.algorithm} · {Math.round(park.area)} m² · {park.entrances.length} entrances · {park.furnitureCount??0} fixtures{hasClearance && ` · ${park.entrances.filter(g=>g.robotAccessible).length} accessible · ${park.destinations.filter(d=>d.robotAccessible).length}/${park.destinations.length} destinations`}</div>)}
+        <div>Green lawn and canopy · pale paths and terraces · blue commercial building · ochre playground · teal water · violet pickup/dropoff · orange gates. Furniture uses the shared legend.</div>
+      </details>}
       <div className="agent-metrics mg-footer-links">
+        {miniParkAlgorithms && <><span><a href="https://github.com/tomkpunkt/ParkManager">ParkManager inspiration</a></span><span><a href="https://github.com/ProbableTrain/MapGenerator/blob/master/docs/algorithmoverview.md">Tensor field methodology</a></span><span><a href="https://www.cg.tuwien.ac.at/research/publications/2018/VASILJEVS-2018-PMPL/">Vasiljevs (2018) · Cells</a></span></>}
         <span><a href="https://github.com/ProbableTrain/MapGenerator">MapGenerator by ProbableTrain and contributors</a></span>
         <span><a href={new URL('COPYING.LESSER', root).href}>LGPL-3.0-only</a></span>
         <span><a href={new URL('NOTICE.md', root).href}>Notices and rebuild</a></span>

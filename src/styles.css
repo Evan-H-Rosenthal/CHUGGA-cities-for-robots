@@ -561,3 +561,5 @@ form > label:first-child select { width: 100%; }
 .mg-bottom-collapsed .mg-compact-feature { display:flex; }
 .mg-bottom-collapsed .agent-status { padding-block:4px; max-height:none; }
 .mg-panel-tab { position: sticky; bottom: 0; z-index: 1; background: var(--paper); }
+.mg-mini-restaurant { fill: #598bc4; stroke: #35577f; stroke-width: .25; }
+.mg-mini-playground { fill: #d9b477; stroke: #9b763c; stroke-width: .25; }
