@@ -56,18 +56,19 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     const instance = new Worker(new URL('./city/linear-generation.worker.js', import.meta.url), { type: 'module' });
     worker.current = instance;
     instance.onmessage = async ({ data }) => {
-      if (data.type.startsWith('plaza-export')) {
+      if (data.type.startsWith('plaza-export') || data.type.startsWith('park-export')) {
+        const parkExport=data.type.startsWith('park-export');
         const target = exportDestination.current;
         if (!target || data.requestId !== target.requestId) return;
-        if (data.type === 'plaza-export-progress') { setExporting(data.message); return; }
+        if (data.type.endsWith('-export-progress')) { setExporting(data.message); return; }
         try {
-          if (data.type === 'plaza-export-error') throw new Error(data.message);
-          setExporting('Saving plaza files');
+          if (data.type.endsWith('-export-error')) throw new Error(data.message);
+          setExporting(parkExport?'Saving park files':'Saving plaza files');
           const saved = await savePlazaFiles(target, data.files);
-          setExportStatus(data.plazaCount + ' plazas exported to ' + saved +
+          setExportStatus((parkExport?data.parkCount+' parks':data.plazaCount+' plazas') + ' exported to ' + saved +
             (data.visualDiagnosticVersion ? ' · verified live architecture overlay included' : '') +
             (data.diagnosticStorage === 'memory' ? ' (diagnostics retained in memory; browser storage unavailable)' : ''));
-        } catch (error) { setExportStatus('Plaza export failed: ' + error.message); }
+        } catch (error) { setExportStatus((parkExport?'Park':'Plaza')+' export failed: ' + error.message); }
         finally { setExporting(''); exportDestination.current = null; }
         return;
       }
@@ -232,6 +233,16 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     }
   }
 
+  async function exportParks(){
+    if(completed!==finalStage||stale>=0||running||exporting)return;
+    setExportStatus('');setExporting('Choose park export folder');
+    try{
+      const target=await selectPlazaDestination(current.city.seed,'parks');
+      target.requestId=request.current.id;exportDestination.current=target;setExporting('Preparing park export');
+      worker.current.postMessage({type:'export-parks',requestId:target.requestId});
+    }catch(error){if(error.name!=='AbortError')setExportStatus('Park export failed: '+error.message);setExporting('');}
+  }
+
   const overlayControl = ([key, label], enabled) => <label key={key} className="activity-control">
     <input type="checkbox" disabled={!enabled} checked={Boolean(overlays[key])}
       onChange={event => setOverlays(current => ({ ...current, [key]: event.target.checked }))} />{label}
@@ -258,6 +269,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         {largeParkArchitecture&&<button type="button" className="mg-essential-export" onClick={downloadParks} disabled={completed<3||stale>=0||!!running||!!exporting}>Export Large Parks</button>}
         {upstreamCivic && <button type="button" className="mg-essential-export" onClick={exportPlazas}
           disabled={completed !== finalStage || stale >= 0 || !!running || !!exporting}>Export Plazas</button>}
+        {upstreamCivic && <button type="button" className="mg-essential-export" onClick={exportParks} disabled={completed!==finalStage||stale>=0||!!running||!!exporting}>Export Parks</button>}
         {upstreamCivic && (exporting || exportStatus) && <span role="status">{exporting || exportStatus}</span>}
         <button type="button" disabled={!draft || !!running} onClick={() => {
           setDraft(defaults.current);

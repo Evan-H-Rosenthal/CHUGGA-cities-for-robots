@@ -3,6 +3,11 @@ import { architecturalTraceRecords } from './plaza-export-validation.js';
 import { ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION, architecturalOverlayStyles } from './plaza-architectural-overlay.js';
 import { createPlazaPdf } from './plaza-contact-sheets.js';
 import { createParkContactSheet } from './large-park-diagrams.js';
+import { createParkDataset, parkDiagnostics } from './park-dataset.js';
+import { createParkPdf, createParkSvg } from './park-contact-sheets.js';
+import parkDocumentation from '../../docs/park-export.md?raw';
+import miniParkDocumentation from '../../docs/mini-park-algorithms.md?raw';
+import vegetationDocumentation from '../../docs/vegetation.md?raw';
 import documentation from '../../docs/plaza-export-algorithm.md?raw';
 import { buildPedestrianSemantics, createPedestrianStages } from './semantics/index.js';
 
@@ -67,6 +72,24 @@ async function exportPlazas(requestId) {
   } catch (error) { postMessage({ type: 'plaza-export-error', requestId, message: error.message }); }
 }
 
+async function exportParks(requestId){
+  try{
+    if(completed!==(stageInputs.some(stage=>stage.largeParkArchitecture)?7:6)||!finalSemantics||!model)throw new Error('Complete street furniture and clearance first.');
+    postMessage({type:'park-export-progress',requestId,message:'Collecting park geometry and diagnostics'});
+    const dataset=createParkDataset({city:buildingCity,before:groundPreview,after:finalSemantics,model,stageInputs,revision,sourceModified});
+    postMessage({type:'park-export-progress',requestId,message:'Drawing park contact sheets'});
+    const pdf=await createParkPdf(dataset),diagnostics=JSON.stringify(parkDiagnostics(dataset));
+    const files=[
+      {name:'park-contact-sheets.pdf',blob:pdf},
+      {name:'parks.json',blob:new Blob([JSON.stringify(dataset)],{type:'application/json'})},
+      {name:'park-generation-diagnostics.json',blob:new Blob([diagnostics],{type:'application/json'})},
+      {name:'park-algorithm.md',blob:new Blob(['# Export metadata\n\n',JSON.stringify(dataset.metadata,null,2),'\n\n',parkDocumentation,'\n\n',miniParkDocumentation,'\n\n',vegetationDocumentation],{type:'text/markdown'})},
+      ...dataset.parks.map(park=>({name:park.id.replace(/[^a-zA-Z0-9_-]/g,'_')+'.svg',blob:new Blob([createParkSvg(park,dataset.metadata)],{type:'image/svg+xml'})})),
+    ];
+    postMessage({type:'park-export',requestId,parkCount:dataset.parkCount,files});
+  }catch(error){postMessage({type:'park-export-error',requestId,message:error.message});}
+}
+
 const pick = (settings, keys) => Object.fromEntries(keys.map(key => [key, settings[key]]));
 
 self.onmessage = async ({ data }) => {
@@ -77,6 +100,11 @@ self.onmessage = async ({ data }) => {
     } catch (error) {
       postMessage({ type: 'error', message: error.message });
     }
+    return;
+  }
+  if(data.type==='export-parks'&&!running){
+    running=true;
+    try{await exportParks(data.requestId);}finally{running=false;}
     return;
   }
   if (data.type === 'export-plazas' && !running) {

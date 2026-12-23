@@ -187,6 +187,12 @@ function pageCommands(plaza, metadata, page, total) {
 
 /** Minimal vector PDF writer. Page content uses actual polygon paths and is resolution independent. */
 export async function createPlazaPdf(dataset) {
+  const sheets = dataset.plazas.length ? dataset.plazas : [null];
+  return createVectorPdf(sheets.map((plaza,i)=>plaza ? pageCommands(plaza,dataset.metadata,i+1,dataset.plazaCount) :
+    'BT /F2 22 Tf 30 650 Td (No plazas generated for this city.) Tj ET'),pageWidth(dataset.metadata),H);
+}
+
+export async function createVectorPdf(contents,width,height) {
   const objects = [null, '', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>', '<< /Type /ExtGState /ca 0.24 /CA 0.48 >>'];
   const alphaResources = [];
@@ -196,16 +202,13 @@ export async function createPlazaPdf(dataset) {
     objects.push('<< /Type /ExtGState /ca ' + style.fillOpacity + ' /CA 1 >>');
   }
   const pages = [];
-  const sheets = dataset.plazas.length ? dataset.plazas : [null];
-  for (const [i, plaza] of sheets.entries()) {
-    const content = plaza ? pageCommands(plaza, dataset.metadata, i + 1, dataset.plazaCount) :
-      'BT /F2 22 Tf 30 650 Td (No plazas generated for this city.) Tj ET';
+  for (const content of contents) {
     const raw = new TextEncoder().encode(content);
     const compressed = typeof CompressionStream === 'function';
     const bytes = compressed ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()) : raw;
     const pageId = objects.length, streamId = pageId + 1;
     pages.push(pageId);
-    objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageWidth(dataset.metadata) + ' ' + H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << /GS1 5 0 R ' + alphaResources.join(' ') + ' >> >> /Contents ' + streamId + ' 0 R >>',
+    objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + width + ' ' + height + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << /GS1 5 0 R ' + alphaResources.join(' ') + ' >> >> /Contents ' + streamId + ' 0 R >>',
       ['<< /Length ' + bytes.length + (compressed ? ' /Filter /FlateDecode' : '') + ' >>\nstream\n', bytes, '\nendstream']);
   }
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';

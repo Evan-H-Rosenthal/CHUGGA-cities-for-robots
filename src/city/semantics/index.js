@@ -565,7 +565,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
           const planted=plantVegetation({region:domain,domain,seed,random:seededRandom(seed),palette:['broadCanopy','broadCanopy','ornamental','weeping'],
             target:canopyTargets.neighborhood,method:'grove',density:.65,protectedGround:intersection(near,union([paths,parkSidewalk,parkFence])),
             road:intersection(near,road)});
-          return {id:'large-park-'+(index+1),...planted.statistics,items:planted.trees.map((tree,i)=>({id:seed+':'+i,kind:'tree',center:tree.position,length:tree.trunkDiameter,width:tree.trunkDiameter,
+          return {id:'large-park-'+(index+1),geometry:write(region),...planted.statistics,items:planted.trees.map((tree,i)=>({id:seed+':'+i,kind:'tree',center:tree.position,length:tree.trunkDiameter,width:tree.trunkDiameter,
             shape:point(tree.position).buffer(tree.trunkDiameter/2),tree,canopyDiameter:tree.canopy.dimensions[0]}))};
         }):[];
         const vegetationFurniture=(items,street)=>miniParkAlgorithms?items.map(item=>item.kind==="tree"&&!item.tree?pavedTree(item,city.seed,road,{street}):item):items;
