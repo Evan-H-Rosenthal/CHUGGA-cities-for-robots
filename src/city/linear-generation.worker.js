@@ -125,7 +125,7 @@ self.onmessage = async ({ data }) => {
       result={parkArchitecture:streets.parks(report,data.parkSettings,data.robot)};
     } else if (phase === 3) {
       buildingCity = await session.buildings(pick(data.settings, ['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']), report);
-      buildings = streets.buildings(buildingCity, report, data.robot);
+      buildings = streets.buildings(buildingCity, report, data.robot, data.parkProbabilities);
       result = { city: buildingCity, ...buildings.preview() };
     } else if (phase === 4) {
       ground = buildings.ground(report);
@@ -141,7 +141,7 @@ self.onmessage = async ({ data }) => {
     }
     stageInputs.push({ stage, seed: data.seed, settings: data.settings, streetSettings: data.streetSettings,
       robot: data.robot, designedPlazas: data.designedPlazas, composedPlazas: data.composedPlazas, upstreamCivic: data.upstreamCivic, architecturalPlazas: data.architecturalPlazas,
-      ...(data.miniParkAlgorithms&&{miniParkAlgorithms:true}),...(data.activityPlazas && {activityPlazas: true, amenitySettings: data.amenitySettings}),...(parkMode&&{largeParkArchitecture:true,parkSettings:data.parkSettings}),...(data.landscapeRooms&&{landscapeRooms:true}),...(data.landscapeComposition&&{landscapeComposition:true}) });
+      ...(data.miniParkAlgorithms&&{miniParkAlgorithms:true,parkProbabilities:data.parkProbabilities}),...(data.activityPlazas && {activityPlazas: true, amenitySettings: data.amenitySettings}),...(parkMode&&{largeParkArchitecture:true,parkSettings:data.parkSettings}),...(data.landscapeRooms&&{landscapeRooms:true}),...(data.landscapeComposition&&{landscapeComposition:true}) });
     if (data.upstreamCivic && (phase === 5 || phase === 6)) await saveDiagnostics();
     completed = stage;
     postMessage({ type: 'checkpoint', requestId, stage, elapsed: performance.now() - started, ...result });

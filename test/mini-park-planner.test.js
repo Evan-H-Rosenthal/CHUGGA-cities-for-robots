@@ -41,3 +41,8 @@ test('opposite parks share a style but keep independent geometry',()=>{
   assert(p.site.pairedCrossings.has(1)&&q.site.pairedCrossings.has(1));
   assert.notDeepEqual(describeMiniPark(p).paths,describeMiniPark(q).paths);
 });
+test('park style weights constrain eligible selection',()=>{
+  const [park]=planMiniParks(shape,{...options,seed:'42',parkProbabilities:{ParkManager:100,'ProbableTrain Modified':0,Cells:0}});
+  assert.equal(park.site.style,'ParkManager');
+  assert(park.vegetation.coverage>=0&&park.vegetation.coverage<=1);
+});

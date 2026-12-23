@@ -4,7 +4,8 @@ import { cleanArea, empty, edges, intersection, line, lines, nearPoint, point, p
 import { routeInside } from './plaza-design.js';
 import { furnitureRectangle } from './furniture.js';
 import { plazaFurnitureFootprint, retainRoutes } from './plaza-furniture.js';
-import { treeRecord } from './tree-model.js';
+import { plantVegetation, canopyTargets } from './vegetation.js';
+import { canopyFootprint } from './tree-model.js';
 import { robotDefaults, validRobot } from './robot.js';
 import { vendorVariants } from './plaza-activity-settings.js';
 
@@ -425,25 +426,38 @@ function furnish(layout,random) {
     }
   }
   layout.pathSurface=cleanArea(union([layout.pathSurface,...layout.recesses]));
-  // Trunks are placed in landscape space; canopy overlap is intentional.
-  const planting=layout.cellData?union(layout.cellData.cells.filter(c=>c.use==='trees'||c.use==='grass').map(c=>c.island)):subtract(shape,layout.pathSurface);
-  const landscape=cleanArea(subtract(planting,union([...layout.facilities.map(f=>f.restricted),occupied(),layout.clearApproaches])).buffer(-.55));
+  // Plant only unprogrammed landscape and keep trunks clear of routes and reservations.
   const woodland=site.style==='ProbableTrain Modified';
-  const groups=sample(landscape,woodland?4.0:8,random,Math.ceil(shape.getArea()/(woodland?20:60)));
-  for(const at of groups){
-    if(!woodland&&!layout.cellData&&random()<.23)continue;
-    const tall=woodland||random()<.65||layout.items.some(item=>item.kind==='streetlight'&&distance(item.center,at)<3);
-    const tree=treeRecord({position:at,archetype:tall?'park':'ornamental',variationSeed:site.id+':'+at.join(',')});
-    const shape=point(at).buffer(tree.trunkDiameter/2);
-    if(!landscape.covers(shape)||layout.reservations.some(r=>r.intersects(shape)))continue;
-    layout.items.push({kind:'tree',center:at,length:tree.trunkDiameter,width:tree.trunkDiameter,shape,tree,canopyDiameter:tree.canopy.dimensions[0],miniParkId:site.id});
+  const planting=layout.cellData?union(layout.cellData.cells.filter(c=>c.use==='trees').map(c=>c.island)):subtract(shape,layout.pathSurface);
+  const keepouts=union([layout.pathSurface,...layout.facilities.map(f=>f.restricted),occupied(),layout.clearApproaches,...layout.reservations]);
+  const landscape=cleanArea(subtract(planting,keepouts));
+  const installed=[], diagnostics=[];
+  for(const region of polygons(planting)){
+    const domain=cleanArea(intersection(region,landscape)), large=region.getArea()>120;
+    const palette=woodland?['broadCanopy','coniferous']:layout.cellData?(large?['broadCanopy','ornamental']:['ornamental']):['broadCanopy','broadCanopy','ornamental'];
+    const result=plantVegetation({region,domain,random,seed:site.id+':'+diagnostics.length,palette,
+      target:woodland?canopyTargets.woodland:layout.cellData?canopyTargets.ornamental:canopyTargets.neighborhood,
+      method:woodland||!layout.cellData&&large?'grove':'scatter',density:woodland ? .35 : layout.cellData ? .65 : .72,
+      maturityRange:layout.cellData&&!large?[0,.55]:woodland?[.35,1]:[.2,.8],protectedGround:union([keepouts,site.sidewalk]),road:site.road,existing:installed});
+    installed.push(...result.trees);diagnostics.push(result.statistics);
   }
+  for(const tree of installed){
+    const shape=point(tree.position).buffer(tree.trunkDiameter/2);
+    layout.items.push({kind:'tree',center:tree.position,length:tree.trunkDiameter,width:tree.trunkDiameter,shape,tree,canopyDiameter:tree.canopy.dimensions[0],miniParkId:site.id});
+  }
+  const counts={},rejections={outside:0,spacing:0,clearance:0};
+  for(const tree of installed)counts[tree.archetype]=(counts[tree.archetype]??0)+1;
+  for(const summary of diagnostics)for(const key of Object.keys(rejections))rejections[key]+=summary.rejections[key];
+  const sizes=installed.map(t=>t.trunkDiameter);
+  layout.vegetation={count:installed.length,archetypes:counts,rejections,trunkDiameterRange:sizes.length?[Math.min(...sizes),Math.max(...sizes)]:[],
+    coverage:planting.isEmpty()?0:intersection(planting,union(installed.map(canopyFootprint))).getArea()/planting.getArea(),
+    parkCoverage:intersection(shape,union(installed.map(canopyFootprint))).getArea()/shape.getArea(),regions:diagnostics};
 }
 
-export function planMiniParks(reserve,{seed,sidewalk,road,streetLines,crossings=[],robot=robotDefaults}){
+export function planMiniParks(reserve,{seed,sidewalk,road,streetLines,crossings=[],robot=robotDefaults,parkProbabilities={ParkManager:1,"ProbableTrain Modified":1,Cells:1}}){
   const dimensions=validRobot(robot)?robot:robotDefaults;
   const clearanceRadii=[0.75,Math.hypot(dimensions.width,dimensions.length)/2+dimensions.margin];
-  const sites=polygons(reserve).filter(shape=>shape.getArea()>5).map((shape,i)=>({id:'mini-park-'+(i+1),shape,anchor:broadCenter(shape),group:i,neighbors:[],pairedCrossings:new Set(),clearanceRadii}));
+  const sites=polygons(reserve).filter(shape=>shape.getArea()>5).map((shape,i)=>({id:'mini-park-'+(i+1),shape,anchor:broadCenter(shape),group:i,neighbors:[],pairedCrossings:new Set(),clearanceRadii,road:intersection(road,shape.buffer(15)),sidewalk:intersection(sidewalk,shape.buffer(15))}));
   const find=spatialIndex(sites,s=>s.shape), centerlines=Object.values(streetLines).flat(),findRoad=spatialIndex(centerlines);
   for(const site of sites)for(const other of find(site.shape,27)){
     if(site===other||site.neighbors.includes(other.id))continue;
@@ -476,7 +490,10 @@ export function planMiniParks(reserve,{seed,sidewalk,road,streetLines,crossings=
       if(members.every(site=>site.cellData.cells.length>=2&&gatesFor(site,sidewalk,seededRandom(seed+':'+site.id),site.cellData.contacts,crossings).length>=2))eligible.push('Cells');
     }
     const random=seededRandom(seed+':mini-style:'+members[0].id);
-    const style=eligible[Math.floor(random()*eligible.length)];
+    const weights=eligible.map(style=>Math.max(0,Number(parkProbabilities[style])||0));
+    const total=weights.reduce((sum,w)=>sum+w,0);
+    let choice=random()*total;
+    const style=total>0?eligible[weights.findIndex(w=>(choice-=w)<0)]??eligible.at(-1):'ParkManager';
     for(const site of members)site.style=style;
   }
   return sites.map(site=>{const random=seededRandom(seed+':'+site.id);const layout=buildLayout(site,sidewalk,random,crossings);furnish(layout,random);layout.items.forEach((item,i)=>{item.id=site.id+'-fixture-'+(i+1);});return layout;});
@@ -487,6 +504,6 @@ export function describeMiniPark(layout, furnished=false){
   return {id:site.id,algorithm:site.style,group:site.group,neighbors:site.neighbors,pairedCrossingCandidates:[...site.pairedCrossings],area:site.shape.getArea(),geometry:write(site.shape),clearanceRadii:site.clearanceRadii,
     paths:write(layout.pathSurface),centerlines:layout.paths.map(write),entrances:layout.gates.map(({transition,...g})=>({...g,transition:write(transition)})),
     plaza:write(layout.plaza),seatingRecesses:layout.recesses.map(write),facilities:facilities.map(({shape,restricted,walkable,...f})=>({...f,geometry:write(shape),restricted:write(restricted),walkable:write(walkable)})),
-    destinations:layout.destinations,omissions:layout.omissions,...(cellData&&{voronoi:{cells:cellData.cells.map(({original,island,...c})=>({...c,original:write(original),island:write(island)})),edges:cellData.shared.map(write),vertices:cellData.vertices,boundaryIntersections:cellData.contacts}}),
+    vegetation:layout.vegetation,destinations:layout.destinations,omissions:layout.omissions,...(cellData&&{voronoi:{cells:cellData.cells.map(({original,island,...c})=>({...c,original:write(original),island:write(island)})),edges:cellData.shared.map(write),vertices:cellData.vertices,boundaryIntersections:cellData.contacts}}),
     ...(furnished&&{furnitureCount:layout.items.length}), pathArea:layout.pathSurface.getArea(),pathLength:lines(union(layout.paths)).reduce((sum,p)=>sum+p.getLength(),0),parallelPairs:layout.paths.flatMap((path,i)=>layout.paths.slice(i+1).filter(other=>parallel(path,other))).length};
 }

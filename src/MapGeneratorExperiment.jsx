@@ -38,7 +38,7 @@ export function SettingField({ field, settings, onChange, label = field.label })
     </label>;
 }
 
-function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
+function MetricRoads({ layout, median, trees, vegetation, crossings, crossingSurface }) {
   const clip = useId();
   const crossingClip = useId();
   const paths = useMemo(() => ({
@@ -50,9 +50,9 @@ function MetricRoads({ layout, median, trees, crossings, crossingSurface }) {
     turnArrows: layout.markings.turns ? geometryPath(layout.markings.turns) : '',
     parking: (layout.stalls ?? []).map(stall => geometryPath(stall.geometry)).join(''),
     median: geometryPath(median),
-    canopies: trees.map(([x, y]) => `M${x-1.65} ${y}a1.65 1.65 0 1 0 3.3 0a1.65 1.65 0 1 0 -3.3 0Z`).join(''),
-    trunks: trees.map(([x, y]) => `M${x-0.2} ${y}a0.2 0.2 0 1 0 0.4 0a0.2 0.2 0 1 0 -0.4 0Z`).join(''),
-  }), [layout, median, trees]);
+    canopies: vegetation ? vegetation.map(tree=>geometryPath(tree.canopyGeometry)).join("") : trees.map(([x, y]) => `M${x-1.65} ${y}a1.65 1.65 0 1 0 3.3 0a1.65 1.65 0 1 0 -3.3 0Z`).join(''),
+    trunks: vegetation ? vegetation.map(tree=>geometryPath(tree.trunkGeometry)).join("") : trees.map(([x, y]) => `M${x-0.2} ${y}a0.2 0.2 0 1 0 0.4 0a0.2 0.2 0 1 0 -0.4 0Z`).join(''),
+  }), [layout, median, trees, vegetation]);
   const zebra = useMemo(() => {
     const stripes = new Map();
     let scrambles = '';
@@ -151,7 +151,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
     <LargeParkMap parks={semantics?.largeParkArchitecture??checkpoint?.parkArchitecture} diagnostics={overlays.largeParkDiagnostics} rejected={overlays.largeParkRejected} roomBoundaries={overlays.landscapeRooms} />
     <Footprint className="mg-buildings" d={buildingFootprints} />
     {metricStreets && semantics?.metricRoads ? <MetricRoads layout={semantics.metricRoads} median={semantics.surfaces.median}
-      trees={semantics.medianTrees} crossings={semantics.crossings} crossingSurface={semantics.surfaces.crossing} /> :
+      trees={semantics.medianTrees} vegetation={semantics.medianVegetation} crossings={semantics.crossings} crossingSurface={semantics.surfaces.crossing} /> :
       metricStreets && checkpoint?.streets?.layout ? <MetricRoads layout={checkpoint.streets.layout}
         median={checkpoint.streets.median} trees={[]} crossings={[]} crossingSurface={{ type: 'Polygon', coordinates: [] }} /> :
       metricStreets && checkpoint?.streets ? Object.entries(checkpoint.streets.byKind).map(([kind, shape]) =>

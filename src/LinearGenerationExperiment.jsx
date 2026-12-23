@@ -33,6 +33,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   const [streetSettings, setStreetSettings] = useState(expandedDefaults);
   const [roomier, setRoomier] = useState(true);
   const [robot, setRobot] = useState(robotDefaults);
+  const [parkProbabilities,setParkProbabilities]=useState({ParkManager:33,"ProbableTrain Modified":33,Cells:34});
   const [amenitySettings, setAmenitySettings] = useState(amenityDefaults);
   const [parkSettings,setParkSettings]=useState(parkPathDefaults);
   const [checkpoints, setCheckpoints] = useState([]);
@@ -114,6 +115,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     ...(stage === 1 ? [seed.trim()] : []),
     ...fields.filter(field => stageOf(settingStage(field.key)) === stage).map(field => settings?.[field.key]),
     ...(stage === 2 ? Object.values(streetSettings) : []),
+    ...(miniParkAlgorithms && stage===stageOf(3)?Object.values(parkProbabilities):[]),
     ...(stage === stageOf(5) && activityPlazas ? [...Object.values(amenitySettings),...Object.values(robot)] : []),
     ...(stage === finalStage || miniParkAlgorithms && stage === stageOf(3) ? Object.values(robot) : []),
     ...(largeParkArchitecture && stage === 3 ? [...Object.values(parkSettings),...Object.values(robot)] : []),
@@ -144,7 +146,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, miniParkAlgorithms, amenitySettings, largeParkArchitecture, parkSettings, landscapeRooms, landscapeComposition,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, miniParkAlgorithms, parkProbabilities, amenitySettings, largeParkArchitecture, parkSettings, landscapeRooms, landscapeComposition,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -290,6 +292,11 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
           <fieldset className="agent-fields mg-settings" disabled={!!running}>
             {parkPathFields.map(({key,label,min,max})=><label key={key}>{label}<input type="number" min={min} max={max} step="0.1" value={parkSettings[key]} onChange={event=>setParkSettings(current=>({...current,[key]:Number(event.target.value)}))} /></label>)}
           </fieldset>
+        </details>}
+        {miniParkAlgorithms && <details className="agent-settings"><summary>Mini-park style probabilities</summary>
+          <fieldset disabled={!!running} className="agent-fields mg-settings">
+            {Object.entries(parkProbabilities).map(([style,value])=><label key={style}>{style}<input type="number" min="0" max="100" step="1" value={value} onChange={e=>setParkProbabilities(old=>({...old,[style]:Math.max(0,Math.min(100,Number(e.target.value)))}))}/></label>)}
+          </fieldset><small>Relative weights among suitable styles. ParkManager is the fallback if no weighted style fits.</small>
         </details>}
         {activityPlazas && <details className="agent-settings">
           <summary>Plaza amenity goals (% of ordinary plazas)</summary>
@@ -443,8 +450,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       </details>}
       {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
+      {miniParkAlgorithms && semantics?.largeParkVegetation?.length>0 && <details className="mg-geometry-checks"><summary>Large park vegetation</summary>{semantics.largeParkVegetation.map(p=><div key={p.id}>{p.id} · {p.count} trees · {Math.round(p.coverage*100)}% canopy · {Object.entries(p.archetypes).map(([k,v])=>k+" "+v).join(", ")} · trunks {p.trunkDiameterRange.map(v=>v.toFixed(2)).join("–")} m · {Object.values(p.rejections).reduce((a,b)=>a+b,0)} rejected</div>)}</details>}
       {miniParkAlgorithms && semantics?.miniParkPlans && <details className="mg-geometry-checks"><summary>Mini-parks · {semantics.miniParkPlans.length}</summary>
-        {semantics.miniParkPlans.map(park=><div key={park.id}>{park.id} · {park.algorithm} · {Math.round(park.area)} m² · {park.entrances.length} entrances · {park.furnitureCount??0} fixtures{hasClearance && ` · ${park.entrances.filter(g=>g.robotAccessible).length} accessible · ${park.destinations.filter(d=>d.robotAccessible).length}/${park.destinations.length} destinations`}</div>)}
+        {semantics.miniParkPlans.map(park=><div key={park.id}>{park.id} · {park.algorithm} · {Math.round(park.area)} m² · {park.entrances.length} entrances · {park.furnitureCount??0} fixtures{park.vegetation && <> · {park.vegetation.count} trees · {Math.round(park.vegetation.coverage*100)}% landscape canopy · {Object.entries(park.vegetation.archetypes).map(([k,v])=>k+" "+v).join(", ")} · trunks {park.vegetation.trunkDiameterRange.map(v=>v.toFixed(2)).join("–")} m · {Object.values(park.vegetation.rejections).reduce((a,b)=>a+b,0)} rejected</>}{hasClearance && ` · ${park.entrances.filter(g=>g.robotAccessible).length} accessible · ${park.destinations.filter(d=>d.robotAccessible).length}/${park.destinations.length} destinations`}</div>)}
         <div>Green lawn and canopy · pale paths and terraces · blue commercial building · ochre playground · teal water · violet pickup/dropoff · orange gates. Furniture uses the shared legend.</div>
       </details>}
       <div className="agent-metrics mg-footer-links">
