@@ -24,7 +24,7 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, topCollapsed, bottomCollapsed, onToggleTop, onToggleBottom }) {
   const stageOf = legacy => largeParkArchitecture && legacy >= 3 ? legacy + 1 : legacy;
   const stages = largeParkArchitecture ? [legacyStages[0], {label: "Streets", description: "Establish roads and park boundaries."}, {label: "Large Parks", description: "Design facilities, entrances and hierarchical park paths."}, ...legacyStages.slice(2)] : legacyStages;
   const finalStage=stages.length;
@@ -252,9 +252,9 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         })}
       </div>
       <div className="agent-toolbar">
-        <button type="button" onClick={download} disabled={!current || !!running}>Download geometry JSON</button>
-        {largeParkArchitecture&&<button type="button" onClick={downloadParks} disabled={completed<3||stale>=0||!!running||!!exporting}>Export Large Parks</button>}
-        {upstreamCivic && <button type="button" onClick={exportPlazas}
+        <button type="button" className="mg-essential-export" onClick={download} disabled={!current || !!running}>Download geometry JSON</button>
+        {largeParkArchitecture&&<button type="button" className="mg-essential-export" onClick={downloadParks} disabled={completed<3||stale>=0||!!running||!!exporting}>Export Large Parks</button>}
+        {upstreamCivic && <button type="button" className="mg-essential-export" onClick={exportPlazas}
           disabled={completed !== finalStage || stale >= 0 || !!running || !!exporting}>Export Plazas</button>}
         {upstreamCivic && (exporting || exportStatus) && <span role="status">{exporting || exportStatus}</span>}
         <button type="button" disabled={!draft || !!running} onClick={() => {
@@ -337,6 +337,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
           </>}
         </>}
       </fieldset>
+      <button className="mg-panel-tab" type="button" aria-expanded={!topCollapsed} onClick={onToggleTop}>{topCollapsed ? "Expand top panel" : "Collapse top panel"}</button>
     </div>
     <div className="agent-map-shell">
       {error && <p role="alert">{error}</p>}
@@ -346,6 +347,11 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       {!city && !error && <p className="mg-empty-stage">{running ? progress.message : 'Generate step 1 to begin.'}</p>}
     </div>
     <footer className="agent-status">
+      <div className="agent-metrics mg-compact-feature">
+        {city && <span>Seed {city.seed}</span>}
+        {selectedBuilding && <span>Building {selectedBuilding.id}</span>}
+        {traffic && trafficSelection && <span>Junction {trafficSelection.junctionId}{trafficSelection.poleId != null ? ' · Pole '+trafficSelection.poleId : ''}</span>}
+      </div>
       {city && <div className="agent-metrics">
         <span>{city.width} × {city.height} m</span><span>Seed {city.seed}</span>
         <span>{completed >= 2 ? city.blocks.length + ' blocks' : 'Terrain'}</span>
@@ -437,12 +443,13 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       </details>}
       {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
-      <div className="agent-metrics">
+      <div className="agent-metrics mg-footer-links">
         <span><a href="https://github.com/ProbableTrain/MapGenerator">MapGenerator by ProbableTrain and contributors</a></span>
         <span><a href={new URL('COPYING.LESSER', root).href}>LGPL-3.0-only</a></span>
         <span><a href={new URL('NOTICE.md', root).href}>Notices and rebuild</a></span>
         <span><a href={new URL('source.tar.gz', root).href} download>Engine source</a></span>
       </div>
+      <button className="mg-panel-tab" type="button" aria-expanded={!bottomCollapsed} onClick={onToggleBottom}>{bottomCollapsed ? "Expand bottom panel" : "Collapse bottom panel"}</button>
     </footer>
   </section>;
 }

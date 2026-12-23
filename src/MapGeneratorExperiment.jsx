@@ -202,7 +202,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
   </MapViewport>;
 }
 
-export default function MapGeneratorExperiment({ seed, metricStreets, expandedStreets }) {
+export default function MapGeneratorExperiment({ seed, metricStreets, expandedStreets, topCollapsed, bottomCollapsed, onToggleTop, onToggleBottom }) {
   const [groups, setGroups] = useState([]);
   const [draft, setDraft] = useState(null);
   const [applied, setApplied] = useState(null);
@@ -396,7 +396,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
               <input type="checkbox" checked={roomierBlocks} onChange={event => setRoomierBlocks(event.target.checked)} />
               Roomier blocks
             </label>}
-            <button type="button" disabled={!city || busy || semanticBusy} onClick={download}>
+            <button type="button" className="mg-essential-export" disabled={!city || busy || semanticBusy} onClick={download}>
               Download geometry JSON
             </button>
           </div>
@@ -441,6 +441,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
             <div className="agent-fields">{extraOverlays.map(overlayControl)}</div>
           </details>
         </div>
+        <button className="mg-panel-tab" type="button" aria-expanded={!topCollapsed} onClick={onToggleTop}>{topCollapsed ? "Expand top panel" : "Collapse top panel"}</button>
       </div>
       <div className="agent-map-shell">
         {error && <p role="alert">{error}</p>}
@@ -449,6 +450,11 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
           metricStreets={metricStreets} expandedStreets={expandedStreets} trafficSelection={trafficSelection} />}
       </div>
       <footer className="agent-status">
+        <div className="agent-metrics mg-compact-feature">
+          {city && <span>Seed {city.seed}</span>}
+          {selectedBuilding && <span>Building {selectedBuilding.id}</span>}
+          {traffic && trafficSelection && <span>Junction {trafficSelection.junctionId}{trafficSelection.poleId != null ? ' · Pole '+trafficSelection.poleId : ''}</span>}
+        </div>
         {busy && <div role="status">Generating MapGenerator geometry…</div>}
         {!busy && semanticBusy && <div role="status">Computing pedestrian surfaces…</div>}
         {semanticError && <div role="alert">Pedestrian geometry failed. {semanticError}</div>}
@@ -465,7 +471,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
           highlight={furnitureHighlight} onHighlight={setFurnitureHighlight} />}
         {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
         {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
-        <div className="agent-metrics">
+        <div className="agent-metrics mg-footer-links">
           {city && <>
             <span>{city.width} × {city.height} m</span><span>Seed {city.seed}</span>
             {metricStreets && <span>{city.settings.minorSpacing} m local street spacing</span>}
@@ -488,6 +494,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
           <span><a href={new URL('NOTICE.md', root).href}>Notices and rebuild</a></span>
           <span><a href={new URL('source.tar.gz', root).href} download>Engine source</a></span>
         </div>
+        <button className="mg-panel-tab" type="button" aria-expanded={!bottomCollapsed} onClick={onToggleBottom}>{bottomCollapsed ? "Expand bottom panel" : "Collapse bottom panel"}</button>
       </footer>
     </section>
   );

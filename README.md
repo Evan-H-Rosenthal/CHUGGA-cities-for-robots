@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The latest checkpoint, **Upstream Civic Centers · Landscape Composition**, is selected by default. Enter a seed and generate each stage in order. The dedicated Step 3 plans ordinary large parks using the actual street checkpoint; its path widths are adjustable. Pan and zoom the map, toggle diagnostic overlays, and export large park geometry and vector contact sheets from Step 3 onward. Plaza amenity goals affect the Street Furniture stage and express adjustable percentages of ordinary plazas. After the final clearance stage, **Export Plazas** saves a vector contact-sheet PDF, local metric spatial data, the generation trace, algorithm documentation and, in the latest checkpoint, the large park dataset. [Plaza export methodology](docs/plaza-export-algorithm.md)
+Open the local address printed by Vite. The latest selectable checkpoint, **Upstream Civic Centers · Activity Programming**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and collapse either control panel when needed. Plaza amenity goals affect the Street Furniture stage and express adjustable percentages of ordinary plazas. After final clearance, **Export Plazas** saves the contact-sheet PDF, metric spatial data, generation trace and algorithm documentation. [Plaza export methodology](docs/plaza-export-algorithm.md)
 
 ```sh
 npm test        # Run the automated test suite
@@ -27,7 +27,7 @@ Use **Go to park lab** to generate a park from a rerollable polygon and entrance
 
 ## Development checkpoints
 
-The dropdown presents twelve ProbableTrain-based checkpoints in development order.
+The dropdown presents nine ProbableTrain-based checkpoints in development order.
 
 | Checkpoint | Focus |
 | --- | --- |
@@ -40,9 +40,6 @@ The dropdown presents twelve ProbableTrain-based checkpoints in development orde
 | Upstream Civic Centers | Integrated radial parks, refined public spaces and buildings, and curbside bus stops |
 | Upstream Civic Centers · Rooms, Rails & Bays | Morphology-aware ordinary plaza rooms, shared paths and repeated architectural furnishing bays |
 | Upstream Civic Centers · Activity Programming | Room programs, citywide amenity goals, vendor and landmark pads, public seating patches and supporting fixtures |
-| Upstream Civic Centers · Large Park Architecture | Independent park planning stage with destination programs, recreational facilities, lawns, ponds and connected path hierarchy |
-| Upstream Civic Centers · Landscape Rooms | Room-first landscape allocation, interior circulation, scenic circuits and context-specific facility programs |
-| Upstream Civic Centers · Landscape Composition | Site-specific concepts, shared field-driven water and canopy masses, activity centers and evaluated circulation plans |
 
 Earlier city and road-generation research experiments remain in the source and Git history.
 
@@ -57,7 +54,7 @@ Earlier city and road-generation research experiments remain in the source and G
 
 Earlier stages can be rerun independently, invalidating dependent results. Seeds reproduce the same generation with the same settings and version.
 
-The Large Park Architecture, Landscape Rooms and Landscape Composition checkpoints insert **Large Parks** at Step 3 and shift the remaining stages forward by one. Earlier checkpoints retain their six-stage sequence. Changes to robot dimensions or park path width settings invalidate the park stage and its dependencies.
+The three large-park checkpoints are retired from the dropdown; their source and prior documentation remain in the repository history. The Park Lab is available separately.
 
 ## Research and attribution
 

@@ -544,3 +544,20 @@ form > label:first-child select { width: 100%; }
 .park-lab-map { flex:1; width:100%; min-height:320px; max-height:calc(100vh - 165px); background:#eeeee8; border:1px solid #afb6aa; }
 .lab-notices { padding:6px 0; font-size:11px; }
 .park-vertex-handle { fill: #fff; stroke: #42664a; stroke-width: .28; cursor: grab; touch-action: none; } .park-vertex-handle:active { cursor: grabbing; } .park-lab-map { touch-action: none; }
+/* Compact checkpoint controls and independently collapsible city panels. */
+.mg-linear-experiment .mg-stage-buttons { grid-template-columns: repeat(6,minmax(110px,1fr)); overflow-x:auto; }
+.mg-linear-experiment .mg-stage-description { display:none; }
+.mg-linear-experiment .mg-stage-buttons button { min-height:38px; font-size:.76rem; }
+.mg-panel-tab { display:block; margin:4px auto 0; height:21px; padding:0 12px; border-radius:4px; font-size:.72rem; line-height:18px; }
+.mg-compact-feature { display:none; }
+.mg-top-collapsed > form > :not(label) { display:none; }
+.mg-top-collapsed > form { padding-block:5px; }
+.mg-top-collapsed .agent-panel > :not(.agent-toolbar,.mg-layout-controls,.mg-panel-tab),
+.mg-top-collapsed .mg-layout-controls > :not(.agent-toolbar),
+.mg-top-collapsed .agent-toolbar > :not(.mg-essential-export) { display:none; }
+.mg-top-collapsed .agent-panel { padding-block:4px; max-height:none; }
+.mg-bottom-collapsed .agent-status > :not(.mg-compact-feature,.mg-footer-links,.mg-panel-tab),
+.mg-bottom-collapsed .mg-footer-links > :not(:has(a)) { display:none; }
+.mg-bottom-collapsed .mg-compact-feature { display:flex; }
+.mg-bottom-collapsed .agent-status { padding-block:4px; max-height:none; }
+.mg-panel-tab { position: sticky; bottom: 0; z-index: 1; background: var(--paper); }
