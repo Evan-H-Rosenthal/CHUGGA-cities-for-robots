@@ -159,16 +159,28 @@ function sectionLanes(profile, pocket) {
   return lanes;
 }
 
-export function planExpandedStreets(streets, bounds, water, seed, settings = {}, preserveClosedLoops = false, radialConfigurations = new Map()) {
+export function prepareStreetProfiles(streets,water,seed,settings={},preserveClosedLoops=false,radialConfigurations=new Map()){
   const preferences = { ...expandedDefaults, ...settings };
   const random = seededRandom(seed + ':expanded-street-configurations');
   const profiles = Object.entries(streets).flatMap(([kind, routes]) => routes.map((shape, index) =>
     ({ ...makeProfile(kind, shape, kind + ':' + index, water, preferences, random, preserveClosedLoops, radialConfigurations.get(shape)), index })));
+  return {profiles,preferences,random};
+}
+
+export function planExpandedStreets(streets,bounds,water,seed,settings={},preserveClosedLoops=false,radialConfigurations=new Map(),refinement=null){
+  const prepared=refinement?.prepared??prepareStreetProfiles(streets,water,seed,settings,preserveClosedLoops,radialConfigurations);
+  const {preferences,random}=prepared;
+  const bySource=new Map(prepared.profiles.map(profile=>[profile.shape,profile]));
+  const profiles=refinement?Object.entries(streets).flatMap(([kind,routes])=>routes.map((shape,index)=>{
+    const original=bySource.get(refinement.sourceShapes.get(shape)??shape);
+    return {...original,kind,index,shape,...measure(shape),junctions:[],pockets:[]};
+  })):prepared.profiles;
   const coordinates = Object.fromEntries(Object.entries(streets).map(([kind, routes]) => [kind, routes.map(route => route.getCoordinates())]));
-  const junctions = intersectionLegs(coordinates, subtract(bounds, water), 0.75).filter(j => j.approaches.length >= 3);
+  const junctions = intersectionLegs(coordinates, subtract(bounds, water), 0.75,!!refinement).filter(j => j.approaches.length >= 3);
   planPockets(profiles, junctions, preferences.turningFrequency, random);
   for (const profile of profiles) {
-    const cuts = [...new Set([0, profile.length, ...profile.pockets.flatMap(pocket => pocket.range)])].sort((a, b) => a - b);
+    const stations=refinement?profile.junctions.map(j=>j.station).filter(s=>s>.05&&s<profile.length-.05):[];
+    const cuts = [...new Set([0, profile.length, ...profile.pockets.flatMap(pocket => pocket.range),...stations])].sort((a, b) => a - b);
     profile.sections = cuts.slice(1).flatMap((end, i) => {
       const start = cuts[i];
       if (end - start < 0.01) return [];

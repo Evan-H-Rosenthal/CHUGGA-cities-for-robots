@@ -1,3 +1,4 @@
+import { canonicalizeJunctions, attachApproachLengths } from './road-topology.js';
 import { metricRoadWidths } from '../mapgenerator-profiles.js';
 import {
   areaTolerance, cleanArea, cleanPoints, containsPoint, intersection, line, lines, localPolygons, nearPoint, point, polygon,
@@ -74,7 +75,7 @@ export function parkNetwork(minor, reserve, pedestrian, bounds, width = parkPath
   return { centerlines, entrances, paths };
 }
 
-export function intersectionLegs(roads, paved, joinTolerance) {
+export function intersectionLegs(roads, paved, joinTolerance, refinement=false) {
   const segments = [];
   let route = 0;
   for (const [kind, points] of Object.entries(roads).flatMap(([kind, routes]) => routes.map(points => [kind, points]))) {
@@ -99,8 +100,10 @@ export function intersectionLegs(roads, paved, joinTolerance) {
       if (other.index <= leg.index || (other.route === leg.route && Math.abs(other.step - leg.step) <= 1)) continue;
       const [ux, uy] = leg.direction;
       const [vx, vy] = other.direction;
-      if (Math.abs(ux * vy - uy * vx) < 0.4) continue;
-      let at = segmentIntersection(leg, other);
+      const parallel=Math.abs(ux*vy-uy*vx)<(refinement ? .08 : .4);
+      const touch=refinement&&parallel&&leg.route!==other.route?leg.terminals.find(a=>other.terminals.some(b=>distance(a,b)<.1)):null;
+      if(parallel&&!touch)continue;
+      let at=touch??segmentIntersection(leg,other);
       let ends = [[leg, leg.a], [leg, leg.b], [other, other.a], [other, other.b]];
       if (!at && joinTolerance && leg.route !== other.route) {
         // Treat a terminal already in the receiving road's pavement as a T-junction.
@@ -127,12 +130,13 @@ export function intersectionLegs(roads, paved, joinTolerance) {
         }
       }
       if (!junction) {
-        junction = { at, directions: [], approaches: [], axes: [], legs: [] };
+        junction = { at, directions: [], approaches: [], axes: [], legs: [], ...(refinement&&{contacts:[]}) };
         const key = cell.join();
         if (!byCell.has(key)) byCell.set(key, []);
         byCell.get(key).push(junction);
         junctions.push(junction);
       }
+      if(refinement)junction.contacts.push(...[leg,other].map(s=>({route:s.route,step:s.step,kind:s.kind,at})));
       for (const { direction } of [leg, other]) {
         if (junction.directions.every(d => Math.abs(d[0] * direction[0] + d[1] * direction[1]) < 0.985)) {
           junction.directions.push(direction);
@@ -161,7 +165,7 @@ export function intersectionLegs(roads, paved, joinTolerance) {
       }
     }
   }
-  return junctions;
+  return refinement===true||refinement==="connections"?attachApproachLengths(canonicalizeJunctions(roads,junctions,refinement==="connections"?2:3),roads):junctions;
 }
 
 function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds, maxSpan) {
@@ -207,12 +211,12 @@ function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, 
   }
 }
 
-export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthAt, isAvenue, crossesBlockedGround, routeWidths) {
+export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthAt, isAvenue, crossesBlockedGround, routeWidths, refinement=false) {
   const maxSpan = routeWidths ? 38 : widthAt ? 28 : 8;
   const findRoad = localPolygons(pavement, widthAt ? maxSpan + 3 : undefined);
   const findPedestrian = spatialIndex(polygons(pedestrian));
   const findPaths = spatialIndex(polygons(paths));
-  const junctions = intersectionLegs(roads, pavement, widthAt ? 0.75 : 0);
+  const junctions = intersectionLegs(roads, pavement, widthAt ? 0.75 : 0, refinement);
   const crossings = [];
   const placed = new Map();
   const cellSize = 14;
@@ -242,7 +246,7 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthA
     const { at, directions, approaches, axes } = junction;
     const allArms = avenueIntersection(junction);
     const mainAxes = axes.filter(axis => axis.kind === 'main');
-    if (isAvenue && approaches.length === 4 && mainAxes.length === 2) {
+    if (isAvenue && approaches.length === 4 && mainAxes.length === 2 && (!refinement||junction.legs.every(leg=>leg.available>widthAt(at)/2+3))) {
       const bearings = approaches.map(([x, y]) => Math.atan2(y, x)).sort((a, b) => a - b);
       const diagonals = bearings.slice(0, 2).map((bearing, index) => {
         const angle = (bearing + bearings[index + 1]) / 2;
@@ -283,6 +287,7 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthA
         if (isAvenue && !approaches.some(approach => (approach[0] * direction[0] + approach[1] * direction[1]) * sign > 0.985)) continue;
         candidateLegs++;
         for (const offset of offsets) {
+          if(refinement&&!junction.legs.some(leg=>(leg.direction[0]*direction[0]+leg.direction[1]*direction[1])*sign>.985&&leg.available>=offset+1.5))continue;
           const center = advance(at, direction, sign * offset);
           const crossing = linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, bounds,
             routeWidths ? 30 : widthAt ? 21 : maxSpan);

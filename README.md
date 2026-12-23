@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The latest selectable checkpoint, **Upstream Civic Centers · Activity Programming**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and collapse either control panel when needed. Plaza amenity goals affect the Street Furniture stage and express adjustable percentages of ordinary plazas. After final clearance, **Export Plazas** saves the contact-sheet PDF, metric spatial data, generation trace and algorithm documentation. [Plaza export methodology](docs/plaza-export-algorithm.md)
+Open the local address printed by Vite. The latest selectable checkpoint, **Upstream Civic Centers Â· Activity Programming**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and collapse either control panel when needed. Plaza amenity goals affect the Street Furniture stage and express adjustable percentages of ordinary plazas. After final clearance, **Export Plazas** saves the contact-sheet PDF, metric spatial data, generation trace and algorithm documentation. [Plaza export methodology](docs/plaza-export-algorithm.md)
 
 ```sh
 npm test        # Run the automated test suite
@@ -27,7 +27,7 @@ Use **Go to park lab** to generate a park from a rerollable polygon and entrance
 
 ## Development checkpoints
 
-The dropdown presents ten ProbableTrain-based checkpoints in development order.
+The dropdown presents eleven ProbableTrain-based checkpoints in development order.
 
 | Checkpoint | Focus |
 | --- | --- |
@@ -38,26 +38,28 @@ The dropdown presents ten ProbableTrain-based checkpoints in development order.
 | Designed Plazas (individual placement) | Early navigation-aware plaza furnishing |
 | Designed Plazas (composed modules) | Coordinated furniture modules and reconstructed radial street districts |
 | Upstream Civic Centers | Integrated radial parks, refined public spaces and buildings, and curbside bus stops |
-| Upstream Civic Centers · Rooms, Rails & Bays | Morphology-aware ordinary plaza rooms, shared paths and repeated architectural furnishing bays |
-| Upstream Civic Centers · Activity Programming | Room programs, citywide amenity goals, vendor and landmark pads, public seating patches and supporting fixtures |
-| Upstream Civic Centers · Mini-park algorithms | Site-specific neighborhood greens, woodland retreats and Voronoi activity gardens |
+| Upstream Civic Centers Â· Rooms, Rails & Bays | Morphology-aware ordinary plaza rooms, shared paths and repeated architectural furnishing bays |
+| Upstream Civic Centers Â· Activity Programming | Room programs, citywide amenity goals, vendor and landmark pads, public seating patches and supporting fixtures |
+| Upstream Civic Centers Â· Mini-park algorithms | Site-specific neighborhood greens, woodland retreats and Voronoi activity gardens |
 
 Earlier city and road-generation research experiments remain in the source and Git history.
 
 ## Generation stages
 
-1. **Terrain, tensor fields, water and parks** — establish the directional fields and geographical constraints, including major park reserves.
-2. **Streets and large park paths** — finish the street graph and park paths, extract blocks and assign metric lane configurations.
-3. **Buildings, entrances and uses** — generate footprints, classify building uses and locate pedestrian-accessible entrances.
-4. **Parks, plazas and greenspaces** — resolve open space, sidewalks, fences, crossings and bridge connections.
-5. **Street furniture** — generate obstacles and coordinated furniture, with clearance-aware placement and occupied-use geometry.
-6. **Clearance calculation** — evaluate pedestrian connectivity and traversable area for the configured robot dimensions and buffer.
+1. **Terrain, tensor fields, water and parks** â€” establish the directional fields and geographical constraints, including major park reserves.
+2. **Streets and large park paths** â€” finish the street graph and park paths, extract blocks and assign metric lane configurations.
+3. **Buildings, entrances and uses** â€” generate footprints, classify building uses and locate pedestrian-accessible entrances.
+4. **Parks, plazas and greenspaces** â€” resolve open space, sidewalks, fences, crossings and bridge connections.
+5. **Street furniture** â€” generate obstacles and coordinated furniture, with clearance-aware placement and occupied-use geometry.
+6. **Clearance calculation** â€” evaluate pedestrian connectivity and traversable area for the configured robot dimensions and buffer.
 
 Earlier stages can be rerun independently, invalidating dependent results. Seeds reproduce the same generation with the same settings and version.
 
 The three large-park checkpoints are retired from the dropdown; their source and prior documentation remain in the repository history. The Park Lab is available separately.
 
 ## Research and attribution
+
+- [Road network refinement and regression evaluation](docs/road-network-refinement.md)
 
 - [Mini-park algorithms and evaluation](docs/mini-park-algorithms.md)
 

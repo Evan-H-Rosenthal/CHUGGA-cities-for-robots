@@ -176,6 +176,14 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
       {reservation.portals.map(({ node, tip }, i) => <path key={i} className="mg-civic-portal"
         d={line([node, tip])} />)}
     </g>)}
+    {overlays.roadRefinement && checkpoint?.streets?.roadRefinement && <g pointerEvents="none">
+      {checkpoint.streets.roadRefinement.after.issues.overlappingEnvelopes.map((issue,i)=><path key={'overlap-'+i} d={geometryPath({type:'LineString',coordinates:[issue.from,issue.to]})} className="mg-refinement-overlap"/>)}
+      {checkpoint.streets.roadRefinement.after.issues.closeJunctions.map((issue,i)=><path key={'close-'+i} d={geometryPath({type:'LineString',coordinates:[issue.from,issue.to]})} className="mg-refinement-close"/>)}
+      {checkpoint.streets.roadRefinement.after.issues.residualSegments.map((issue,i)=><path key={'stub-'+i} d={geometryPath(issue.geometry)} className="mg-refinement-before"/>)}
+      {[...checkpoint.streets.roadRefinement.after.issues.duplicateApproaches,...checkpoint.streets.roadRefinement.after.issues.bearingInconsistencies].map((issue,i)=><circle key={'bearing-'+i} cx={issue.at[0]} cy={issue.at[1]} r="2.8" className="mg-refinement-bearing"/>)}
+      {checkpoint.streets.roadRefinement.after.issues.acuteApproaches.map((issue,i)=><circle key={'acute-'+i} cx={issue.at[0]} cy={issue.at[1]} r="2.5" className="mg-refinement-acute"/>)}
+      {checkpoint.streets.roadRefinement.repairs.map((repair,i)=><g key={i}><path d={geometryPath(repair.before)} className="mg-refinement-before"/>{repair.after&&<path d={geometryPath(repair.after)} className="mg-refinement-repair"/>}<circle cx={repair.at[0]} cy={repair.at[1]} r="2" className="mg-refinement-marker"><title>{repair.reason}</title></circle></g>)}
+    </g>}
     {overlays.civicDiagnostics && checkpoint?.streets?.civicDiagnostics && <g pointerEvents="none">
       {checkpoint.streets.civicDiagnostics.approaches.map((approach, i) =>
         <path key={i} className="mg-civic-approach" d={line(approach.geometry)} />)}

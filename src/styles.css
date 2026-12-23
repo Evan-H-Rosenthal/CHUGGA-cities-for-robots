@@ -569,3 +569,10 @@ form > label:first-child select { width: 100%; }
 .mapgenerator .mg-crown-coniferous { fill: #28684a; }
 .mapgenerator .mg-crown-weeping { fill: #82a65b; }
 .mg-vegetation-trunk { fill: #60452e; stroke: #392d20; stroke-width: .08; pointer-events: none; }
+.mapgenerator .mg-refinement-overlap { fill:none;stroke:#c73942;stroke-width:1.25;stroke-dasharray:2 1; }
+.mapgenerator .mg-refinement-acute { fill:#f4aa35;fill-opacity:.65;stroke:#995c0d;stroke-width:.35; }
+.mapgenerator .mg-refinement-before { fill:none;stroke:#b44c45;stroke-width:1;stroke-dasharray:1.5 1; }
+.mapgenerator .mg-refinement-repair { fill:none;stroke:#277ad3;stroke-width:1.5; }
+.mapgenerator .mg-refinement-marker { fill:#277ad3;stroke:#fff;stroke-width:.35; }
+.mapgenerator .mg-refinement-close { fill:none;stroke:#c58a25;stroke-width:.85;stroke-dasharray:1 1; }
+.mapgenerator .mg-refinement-bearing { fill:#9655b1;fill-opacity:.75;stroke:#fff;stroke-width:.4; }

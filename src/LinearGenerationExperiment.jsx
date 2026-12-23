@@ -24,7 +24,7 @@ function settingStage(key) {
   return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
 }
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, miniParkAlgorithms = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, topCollapsed, bottomCollapsed, onToggleTop, onToggleBottom }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, miniParkAlgorithms = false, roadRefinement=false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, topCollapsed, bottomCollapsed, onToggleTop, onToggleBottom }) {
   const stageOf = legacy => largeParkArchitecture && legacy >= 3 ? legacy + 1 : legacy;
   const stages = largeParkArchitecture ? [legacyStages[0], {label: "Streets", description: "Establish roads and park boundaries."}, {label: "Large Parks", description: "Design facilities, entrances and hierarchical park paths."}, ...legacyStages.slice(2)] : legacyStages;
   const finalStage=stages.length;
@@ -147,7 +147,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, miniParkAlgorithms, parkProbabilities, amenitySettings, largeParkArchitecture, parkSettings, landscapeRooms, landscapeComposition,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, miniParkAlgorithms, roadRefinement, parkProbabilities, amenitySettings, largeParkArchitecture, parkSettings, landscapeRooms, landscapeComposition,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -349,6 +349,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         {largeParkArchitecture && overlayControl(['largeParkRejected','Rejected park candidates'],completed>=3)}
         {composedPlazas && overlayControl(['radialBuildable', 'Buildable radial parcels'], completed >= 2)}
         {overlayControl(["treeCanopies","Tree canopies"],completed>=stageOf(5))}
+        {roadRefinement&&overlayControl(["roadRefinement","Road diagnostics"],completed>=2)}
         {semanticOverlays.map(([key, label]) => overlayControl([key, label],
           key === 'buildingUse' || key === 'buildingAccess' ? completed >= stageOf(3) : hasClearance))}
         {overlayControl(['ramps', 'Ramp locations'], hasClearance)}
@@ -396,6 +397,16 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         {completed >= stageOf(4) && <span>{semantics?.metricRoads.stalls?.length ?? 0} street parking spaces</span>}
         {completed >= stageOf(5) && <span>{semantics?.streetFurniture.length ?? 0} furniture items</span>}
       </div>}
+      {roadRefinement&&checkpoint.streets?.roadRefinement&&<details className="mg-geometry-checks" open={overlays.roadRefinement||undefined}>
+        <summary>Road refinement · {checkpoint.streets.roadRefinement.repairs.length} repairs</summary>
+        <div className="agent-metrics">
+          {Object.entries(checkpoint.streets.roadRefinement.before.counts).map(([key,count])=><span key={key}>{key.replace(/([A-Z])/g,' $1')}: {count} → {checkpoint.streets.roadRefinement.after.counts[key]}</span>)}
+          <span>Connected components: {checkpoint.streets.roadRefinement.before.components} → {checkpoint.streets.roadRefinement.after.components}</span>
+          <span>Minimum junction gap: {checkpoint.streets.roadRefinement.before.minimumSpacing?.toFixed(2)??'—'} → {checkpoint.streets.roadRefinement.after.minimumSpacing?.toFixed(2)??'—'} m</span>
+          <span>Minimum approach angle: {checkpoint.streets.roadRefinement.before.minimumApproachAngle?.toFixed(1)??'—'} → {checkpoint.streets.roadRefinement.after.minimumApproachAngle?.toFixed(1)??'—'}°</span>
+          <span>Red: unresolved junction envelope overlap · Amber: acute approach · Blue: repair</span>
+        </div>
+      </details>}
       {upstreamCivic && checkpoint.streets?.civicDiagnostics && <details className="mg-geometry-checks" open={overlays.civicDiagnostics || undefined}>
         <summary>Civic street diagnostics</summary>
         <div className="agent-metrics">

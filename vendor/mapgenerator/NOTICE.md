@@ -36,3 +36,5 @@ The street checkpoint reports near-district connected components, dangling endpo
 The separately replaceable module now also exports generateParkStreamlines(seed, areas, bounds, options). src/park-lab.ts invokes the original TensorField, RK4Integrator and StreamlineGenerator, including native park noise, sample grids and dangling joins, with a local grid basis and polygon-domain land predicate. A second pass can reuse the first pass's grids for a finer path hierarchy. This adapter and its source are LGPL-3.0-only; the city pipeline remains unchanged. The browser application consumes the structured line data independently.
 
 The replacement Park Lab uses only the single native park integration pass. The previous secondary constrained pass was removed; no city streamlines or city checkpoint settings are changed.
+
+Road Network Refinement adds an opt-in headless API for re-extracting blocks and building lots from the post-normalization, refined centerline network. The original tensor fields, native park and water masks, and original building subdivision implementation remain available through the original checkpoints.

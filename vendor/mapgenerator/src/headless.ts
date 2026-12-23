@@ -236,7 +236,7 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
       };
     }
     const terrain = terrainSnapshot(terrainParks);
-    let streetCity, streetRandom, buildingRoads;
+    let streetCity, streetRandom, buildingRoads, parcelExclusions;
     let radialCenters = [];
     async function streets(overrides: any = {}, report?: (update: any) => void) {
         config = parameters({ ...terrainConfig, ...overrides });
@@ -293,7 +293,8 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
         streetRandom = randomState();
         buildingRoads = radialCenters.length ? groups.flat() : allRoads.concat(coastal, riverbank);
         report?.({ message: 'Extracting street blocks' });
-        const blocks = extractBlocks(groups.flat(), [...bigParks, ...smallParks, ...centralDisks, water?.seaPolygon ?? [], water?.riverPolygon ?? []]);
+        parcelExclusions = [...bigParks, ...smallParks, ...centralDisks, water?.seaPolygon ?? [], water?.riverPolygon ?? []];
+        const blocks = extractBlocks(groups.flat(), parcelExclusions);
         streetCity = { ...terrain, settings: config, tensor: tensorSnapshot(),
             parks: { large: lines([...bigParks, ...radialCenters.map(center => center.park)]), small: lines(smallParks) },
             roads: { main: lines(groups[0]), major: lines(groups[1]), minor: lines(groups[2]), coastal: lines(groups[3]), riverbank: lines(groups[4]) },
@@ -311,6 +312,23 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
             ...(civicDiagnostics && { civicDiagnostics }),
             development: { trimmedEnds },
         };
+        return streetCity;
+    }
+
+    // The refinement checkpoint supplies the actual post-normalization street
+    // centerlines. Keep the native tensor and park fields, but derive parcels
+    // from this same network instead of the old display-independent graph.
+    function refineParcelNetwork(roads: number[][][]) {
+        if (!streetCity) throw new Error('Generate streets first.');
+        const refined = roads.map(route => route.map(([x, y]) => new Vector(x, y)));
+        const parkBoundaries = [...streetCity.parks.large, ...streetCity.parks.small]
+            .map(points => points.map(({ x, y }) => new Vector(x, y)))
+            .filter(points => points.length >= 3)
+            .map(points => points[0].x === points[points.length-1].x && points[0].y === points[points.length-1].y ? points : [...points,new Vector(points[0].x,points[0].y)]);
+        buildingRoads = refined.concat(parkBoundaries);
+        const blocks = extractBlocks(buildingRoads, parcelExclusions);
+        streetCity.blocks = lines(blocks.map(block => block.shell));
+        streetCity.blockHoles = blocks.map(block => lines(block.holes));
         return streetCity;
     }
 
@@ -342,7 +360,7 @@ export async function createMapCheckpoints(seed: string, overrides: any = {}, pr
                 vacant: footprintLots.length - occupied.length, trimmedEnds: streetCity.development.trimmedEnds },
         };
     }
-    return { terrain, streets, buildings };
+    return { terrain, streets, buildings, refineParcelNetwork };
 }
 
 let active = false;

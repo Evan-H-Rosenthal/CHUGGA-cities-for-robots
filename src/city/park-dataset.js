@@ -7,7 +7,7 @@ const boundsOf=shape=>{const e=shape.getEnvelopeInternal();return {minX:e.getMin
 export function createParkDataset({city,before,after,model,stageInputs,revision,sourceModified}){
   const metadata={schema:'chugga-park-export/1',seed:city.seed,units:'meters',coordinates:{origin:[0,0],x:'right',y:'down'},
     world:{width:city.width,height:city.height},sourceRevision:revision,sourceModified,stageInputs,robot:after.robot,
-    experiment:stageInputs.some(s=>s.miniParkAlgorithms)?'Mini-park algorithms':stageInputs.some(s=>s.landscapeComposition)?'Landscape Composition':stageInputs.some(s=>s.landscapeRooms)?'Landscape Rooms':'Upstream Civic Centers',
+    experiment:stageInputs.some(s=>s.roadRefinement)?'Road Network Refinement':stageInputs.some(s=>s.miniParkAlgorithms)?'Mini-park algorithms':stageInputs.some(s=>s.landscapeComposition)?'Landscape Composition':stageInputs.some(s=>s.landscapeRooms)?'Landscape Rooms':'Upstream Civic Centers',
     diagnosticAvailability:'Final geometry, installed vegetation statistics, recorded planner diagnostics and authoritative accessibility results. Candidate-level logs are unavailable where the original planner did not record them.'};
   const mini=(after.miniParkPlans??[]).map(plan=>({id:plan.id,shape:readGeometry(plan.geometry),kind:plan.kind??'mini',plan}));
   const large=(after.largeParkArchitecture??[]).map(plan=>({id:String(plan.id).startsWith('large-park-')?String(plan.id):'large-park-'+plan.id,shape:readGeometry(plan.boundary),kind:'large',plan}));
