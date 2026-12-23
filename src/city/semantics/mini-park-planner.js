@@ -69,7 +69,7 @@ function gatesFor(site,publicGround,random,contacts=null,crossings=[]) {
         transition:area(trace.buffer(width/2),domain),preferredCrossing:nearby?.at,priority:(nearby?(site.pairedCrossings?.has(nearby.id)?100:10):0)+random()});
     }
   }
-  const selected=[], target=Math.min(site.large?10:4,Math.max(2,Math.floor(ring.length/(site.large?45:24))));
+  const selected=[], target=Math.min(4,Math.max(2,Math.floor(ring.length/24)));
   candidates.sort((a,b)=>b.priority-a.priority);
   for(const separation of [Math.min(10,ring.length/4),Math.min(6,ring.length/5),3])for(const g of candidates){
     if(selected.length>=target)break;
@@ -163,9 +163,9 @@ function smooth(shape) {
   for(let i=0;i<2;i++)pts=pts.flatMap((p,j)=>[mix(p,pts[(j+1)%pts.length],.2),mix(p,pts[(j+1)%pts.length],.8)]);
   return polygon(pts);
 }
-function voronoi(shape,random,large=false) {
+function voronoi(shape,random) {
   const box=shape.getEnvelopeInternal(),m=20;
-  const sites=sample(shape,Math.max(10,Math.sqrt(shape.getArea()/(large?18:5))),random,large?28:10);
+  const sites=sample(shape,Math.max(10,Math.sqrt(shape.getArea()/5)),random,10);
   const cells=sites.flatMap((seed,i)=>{
     let vertices=[[box.getMinX()-m,box.getMinY()-m],[box.getMaxX()+m,box.getMinY()-m],[box.getMaxX()+m,box.getMaxY()+m],[box.getMinX()-m,box.getMaxY()+m]];
     for(const other of sites)if(other!==seed&&vertices.length>=3)vertices=halfplane(vertices,seed,other);
@@ -201,7 +201,7 @@ function buildLayout(site,sidewalk,random,crossings) {
     cellData=null; gates=gatesFor(site,sidewalk,random,null,crossings);
   }
   if(woodland){
-    const r=Math.min(radius-3,site.large?19:Infinity,Math.sqrt(shape.getArea()*.15/Math.PI));
+    const r=Math.min(radius-3,Math.sqrt(shape.getArea()*.15/Math.PI));
     if(r>=3.8){plaza=random()<.3?rect(at,[1,0],r*1.4,r*1.4):point(at).buffer(r);surfaces.push(plaza);}
   }
   if(cellData){
@@ -227,7 +227,6 @@ function buildLayout(site,sidewalk,random,crossings) {
   }
   gates=gates.filter(g=>!g.unrouted);
   layout.plaza=plaza;
-  layout.fenceKeepout=site.large&&!cellData?shape.getBoundary().buffer(.24):empty;
   layout.pathSurface=area(shape,union([...surfaces,...paths.map(p=>p.buffer(width/2)),...gates.map(g=>g.transition)]));
   const clearParts=polygons(layout.pathSurface.buffer(-.7));
   const main=clearParts.sort((a,b)=>gates.filter(g=>b.covers(point(g.pathProbe))).length-gates.filter(g=>a.covers(point(g.pathProbe))).length)[0];
@@ -237,7 +236,7 @@ function buildLayout(site,sidewalk,random,crossings) {
 }
 
 function addFixture(layout, item, allowed, access=null, occupied=item.occupiedShape??item.shape) {
-  if(!allowed.buffer(.002).covers(item.reservation??item.shape)||layout.clearApproaches.intersects(item.shape)||layout.fenceKeepout.intersects(occupied))return false;
+  if(!allowed.buffer(.002).covers(item.reservation??item.shape)||layout.clearApproaches.intersects(item.shape))return false;
   const reservation=item.reservation??item.shape.buffer(.2);
   if(layout.reservations.some(other=>other.intersects(reservation))||layout.facilities.some(f=>!f.restricted.isEmpty()&&f.restricted.intersects(reservation)))return false;
   const before=union([layout.pathSurface,...layout.recesses]);
@@ -430,7 +429,7 @@ function furnish(layout,random) {
   // Plant only unprogrammed landscape and keep trunks clear of routes and reservations.
   const woodland=site.style==='ProbableTrain Modified';
   const planting=layout.cellData?union(layout.cellData.cells.filter(c=>c.use==='trees').map(c=>c.island)):subtract(shape,layout.pathSurface);
-  const keepouts=union([layout.pathSurface,...layout.facilities.map(f=>f.restricted),occupied(),layout.clearApproaches,layout.fenceKeepout,...layout.reservations]);
+  const keepouts=union([layout.pathSurface,...layout.facilities.map(f=>f.restricted),occupied(),layout.clearApproaches,...layout.reservations]);
   const landscape=cleanArea(subtract(planting,keepouts));
   const installed=[], diagnostics=[];
   for(const region of polygons(planting)){
@@ -459,10 +458,10 @@ function furnish(layout,random) {
 export function openCellsFrontage(plans,publicGround){
   return cleanArea(union(plans.filter(plan=>plan.cellData).map(plan=>intersection(plan.pathSurface.buffer(.08),publicGround.buffer(.08)))));
 }
-export function planMiniParks(reserve,{seed,sidewalk,road,streetLines,crossings=[],robot=robotDefaults,large=false,parkProbabilities={ParkManager:1,"ProbableTrain Modified":1,Cells:1}}){
+export function planMiniParks(reserve,{seed,sidewalk,road,streetLines,crossings=[],robot=robotDefaults,parkProbabilities={ParkManager:1,"ProbableTrain Modified":1,Cells:1}}){
   const dimensions=validRobot(robot)?robot:robotDefaults;
   const clearanceRadii=[0.75,Math.hypot(dimensions.width,dimensions.length)/2+dimensions.margin];
-  const sites=polygons(reserve).filter(shape=>shape.getArea()>5).map((shape,i)=>({id:(large?'large-park-':'mini-park-')+(i+1),large,shape,anchor:broadCenter(shape),group:i,neighbors:[],pairedCrossings:new Set(),clearanceRadii,road:intersection(road,shape.buffer(15)),sidewalk:intersection(sidewalk,shape.buffer(15))}));
+  const sites=polygons(reserve).filter(shape=>shape.getArea()>5).map((shape,i)=>({id:'mini-park-'+(i+1),shape,anchor:broadCenter(shape),group:i,neighbors:[],pairedCrossings:new Set(),clearanceRadii,road:intersection(road,shape.buffer(15)),sidewalk:intersection(sidewalk,shape.buffer(15))}));
   const find=spatialIndex(sites,s=>s.shape), centerlines=Object.values(streetLines).flat(),findRoad=spatialIndex(centerlines);
   for(const site of sites)for(const other of find(site.shape,27)){
     if(site===other||site.neighbors.includes(other.id))continue;
@@ -490,7 +489,7 @@ export function planMiniParks(reserve,{seed,sidewalk,road,streetLines,crossings=
     const eligible=['ParkManager',...(members.every(s=>s.anchor.radius>=7&&s.shape.getArea()>=170)?['ProbableTrain Modified']:[])];
     if(members.every(s=>s.anchor.radius>=6&&s.shape.getArea()>=190)){
       for(const site of members){
-        site.cellData=voronoi(site.shape,seededRandom(seed+':'+site.id+':cells'),large);
+        site.cellData=voronoi(site.shape,seededRandom(seed+':'+site.id+':cells'));
       }
       if(members.every(site=>site.cellData.cells.length>=2&&gatesFor(site,sidewalk,seededRandom(seed+':'+site.id),site.cellData.contacts,crossings).length>=2))eligible.push('Cells');
     }
@@ -506,7 +505,7 @@ export function planMiniParks(reserve,{seed,sidewalk,road,streetLines,crossings=
 
 export function describeMiniPark(layout, furnished=false){
   const {site,cellData,facilities}=layout;
-  return {id:site.id,kind:site.large?"large":"mini",algorithm:site.style,group:site.group,neighbors:site.neighbors,pairedCrossingCandidates:[...site.pairedCrossings],area:site.shape.getArea(),geometry:write(site.shape),clearanceRadii:site.clearanceRadii,
+  return {id:site.id,kind:"mini",algorithm:site.style,group:site.group,neighbors:site.neighbors,pairedCrossingCandidates:[...site.pairedCrossings],area:site.shape.getArea(),geometry:write(site.shape),clearanceRadii:site.clearanceRadii,
     paths:write(layout.pathSurface),centerlines:layout.paths.map(write),entrances:layout.gates.map(({transition,...g})=>({...g,transition:write(transition)})),
     plaza:write(layout.plaza),seatingRecesses:layout.recesses.map(write),facilities:facilities.map(({shape,restricted,walkable,...f})=>({...f,geometry:write(shape),restricted:write(restricted),walkable:write(walkable)})),
     vegetation:layout.vegetation,destinations:layout.destinations,omissions:layout.omissions,...(cellData&&{voronoi:{cells:cellData.cells.map(({original,island,...c})=>({...c,original:write(original),island:write(island)})),edges:cellData.shared.map(write),vertices:cellData.vertices,boundaryIntersections:cellData.contacts}}),

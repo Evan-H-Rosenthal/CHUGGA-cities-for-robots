@@ -316,10 +316,10 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
             {parkPathFields.map(({key,label,min,max})=><label key={key}>{label}<input type="number" min={min} max={max} step="0.1" value={parkSettings[key]} onChange={event=>setParkSettings(current=>({...current,[key]:Number(event.target.value)}))} /></label>)}
           </fieldset>
         </details>}
-        {miniParkAlgorithms && <details className="agent-settings"><summary>Park style probabilities</summary>
+        {miniParkAlgorithms && <details className="agent-settings"><summary>Mini-park style probabilities</summary>
           <fieldset disabled={!!running} className="agent-fields mg-settings">
             {Object.entries(parkProbabilities).map(([style,value])=><label key={style}>{style}<input type="number" min="0" max="100" step="1" value={value} onChange={e=>setParkProbabilities(old=>({...old,[style]:Math.max(0,Math.min(100,Number(e.target.value)))}))}/></label>)}
-          </fieldset><small>Relative weights among suitable styles. ParkManager is the fallback if no weighted style fits.</small>
+          </fieldset><small>Relative weights among suitable mini-park styles. ParkManager is the fallback if no weighted style fits.</small>
         </details>}
         {activityPlazas && <details className="agent-settings">
           <summary>Plaza amenity goals (% of ordinary plazas)</summary>
@@ -474,8 +474,8 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
       </details>}
       {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
-      {miniParkAlgorithms && semantics?.largeParkVegetation?.length>0 && <details className="mg-geometry-checks"><summary>Large park vegetation</summary>{semantics.largeParkVegetation.map(p=><div key={p.id}>{p.id} · {p.count} trees · {Math.round(p.coverage*100)}% canopy · {Object.entries(p.archetypes).map(([k,v])=>k+" "+v).join(", ")} · trunks {p.trunkDiameterRange.map(v=>v.toFixed(2)).join("–")} m · {Object.values(p.rejections).reduce((a,b)=>a+b,0)} rejected</div>)}</details>}
-      {miniParkAlgorithms && semantics?.miniParkPlans && <details className="mg-geometry-checks"><summary>Designed parks · {semantics.miniParkPlans.length}</summary>
+      {miniParkAlgorithms && semantics?.largeParkVegetation?.length>0 && <details className="mg-geometry-checks"><summary>Large park vegetation and furniture</summary>{semantics.largeParkVegetation.map(p=><div key={p.id}>{p.id} · {p.count} trees · {Object.entries(p.furnitureCounts??{}).map(([k,v])=>k+" "+v).join(", ")} · {Math.round(p.coverage*100)}% canopy · {Object.entries(p.archetypes).map(([k,v])=>k+" "+v).join(", ")} · trunks {p.trunkDiameterRange.map(v=>v.toFixed(2)).join("–")} m · {Object.values(p.rejections).reduce((a,b)=>a+b,0)} rejected</div>)}</details>}
+      {miniParkAlgorithms && semantics?.miniParkPlans && <details className="mg-geometry-checks"><summary>Mini-parks · {semantics.miniParkPlans.length}</summary>
         {semantics.miniParkPlans.map(park=><div key={park.id}>{park.id} · {park.algorithm} · {Math.round(park.area)} m² · {park.entrances.length} entrances · {park.furnitureCount??0} fixtures{park.vegetation && <> · {park.vegetation.count} trees · {Math.round(park.vegetation.coverage*100)}% landscape canopy · {Object.entries(park.vegetation.archetypes).map(([k,v])=>k+" "+v).join(", ")} · trunks {park.vegetation.trunkDiameterRange.map(v=>v.toFixed(2)).join("–")} m · {Object.values(park.vegetation.rejections).reduce((a,b)=>a+b,0)} rejected</>}{hasClearance && ` · ${park.entrances.filter(g=>g.robotAccessible).length} accessible · ${park.destinations.filter(d=>d.robotAccessible).length}/${park.destinations.length} destinations`}</div>)}
         <div>Green lawn and canopy · pale paths and terraces · blue commercial building · ochre playground · teal water · violet pickup/dropoff · orange gates. Furniture uses the shared legend.</div>
       </details>}

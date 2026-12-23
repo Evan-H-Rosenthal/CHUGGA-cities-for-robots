@@ -46,8 +46,8 @@ The roadmap and constrained field are simplified adaptations, particularly for i
 
 The existing LGPL ProbableTrain engine and notices remain in place. The Park Laboratory's independent external research engines remain separate.
 
-## Shared park styles and open frontage
+## Native large parks and open frontage
 
-The latest checkpoint also uses the three existing park grammars for ordinary large park interiors. Their area-dependent gate limits, site sampling and capped woodland plaza dimensions scale to larger sites. The park-style weights apply to both sizes. Reserved radial civic parks continue to use their established path treatment. Designed parks are exported with stable mini-park or large-park identifiers and a size classification.
+Large parks use the original native ProbableTrain warped tensor path network and original park perimeter gates. Seeded broad-canopy and ornamental vegetation, benches, bins and lamps occupy the lawn side of existing paths. Furniture and tree trunks remain outside the path surface. The park-style weights apply to mini-parks only. Reserved radial civic parks retain their established treatment.
 
-Cells park paving can meet a sidewalk across its entire unobstructed frontage. A small geometric seam connector joins the actual paving and sidewalk polygons before the authoritative clearance calculation. Grass and excluded land remain restricted. Large Cells parks are open along the boundary, while non-Cells large parks retain perimeter fences with gate openings and a furniture keepout. Woodland planting now rejects full canopy footprints that intersect the central plaza.
+Cells park paving can meet a sidewalk across its entire unobstructed frontage. A small geometric seam connector joins the actual paving and sidewalk polygons before the authoritative clearance calculation. Grass and excluded land remain restricted. Large parks retain their original perimeter fences and gate openings. Woodland planting now rejects full canopy footprints that intersect the central plaza.
