@@ -19,6 +19,7 @@ export function createRoadSvg(data,diagnostic=false){
   const report=data.roadRefinement;
   const diagnosticPath=(geometry,color,width,dash='')=>'<path d="'+geoPath(geometry)+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" '+(dash?'stroke-dasharray="'+dash+'"':'')+'/>';
   const diagnosticGraphics=diagnostic&&report?[
+    ...(data.intersectionTraffic??[]).filter(j=>j.envelope).map(j=>diagnosticPath(j.envelope,'#087f78',1.2,'2 1')),
     ...report.after.issues.overlappingEnvelopes.map(issue=>diagnosticPath({type:'LineString',coordinates:[issue.from,issue.to]},'#c73942',1.3,'2 1')),
     ...report.after.issues.closeJunctions.map(issue=>diagnosticPath({type:'LineString',coordinates:[issue.from,issue.to]},'#c58a25',.8,'1 1')),
     ...report.after.issues.acuteApproaches.map(issue=>'<circle cx="'+issue.at[0]+'" cy="'+issue.at[1]+'" r="2.5" fill="#f4aa35" fill-opacity=".65"/>'),
@@ -28,7 +29,7 @@ export function createRoadSvg(data,diagnostic=false){
   const legend=Object.entries(roadColors).map(([kind,color],i)=>'<rect x="'+(8+i*82)+'" y="34" width="11" height="11" rx="1" fill="'+color+'"/><text x="'+(23+i*82)+'" y="43">'+kind+'</text>').join('');
   const unit=[5,10,20,50,100,200].filter(n=>n<=data.width*.18).at(-1)??1;
   return '<svg xmlns="http://www.w3.org/2000/svg" width="4096" height="'+Math.round(height+160)+'" viewBox="0 0 '+data.width+' '+(data.height+160*data.width/4096)+'"><rect width="100%" height="100%" fill="#f5f2e9"/>'+graphics+diagnosticGraphics+
-    '<g transform="translate(0 '+data.height+') scale('+data.width/4096*3+') " font-family="Arial" font-size="12"><text x="8" y="18">Road network · seed '+escape(data.seed)+(diagnostic?' · road diagnostics (blue repairs, red overlaps, amber acute/close)':' · provisional crossings and signals')+'</text>'+legend+'</g><rect x="5" y="'+(data.height-8)+'" width="'+unit+'" height="1" fill="#202830"/><text x="5" y="'+(data.height-10)+'" font-family="Arial" font-size="3">'+unit+' m</text></svg>';
+    '<g transform="translate(0 '+data.height+') scale('+data.width/4096*3+') " font-family="Arial" font-size="12"><text x="8" y="18">Road network · seed '+escape(data.seed)+(diagnostic?' · road diagnostics (blue repairs, teal compound, red overlaps, amber acute/close)':' · provisional crossings and signals')+'</text>'+legend+'</g><rect x="5" y="'+(data.height-8)+'" width="'+unit+'" height="1" fill="#202830"/><text x="5" y="'+(data.height-10)+'" font-family="Arial" font-size="3">'+unit+' m</text></svg>';
 }
 export async function createRoadPng(data){
   if(typeof OffscreenCanvas==='undefined'||typeof Path2D==='undefined')return null;

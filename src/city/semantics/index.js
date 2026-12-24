@@ -231,7 +231,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const preliminary = expanded && finalizeExpandedStreets(expanded, bounds, water, expanded.junctions, [], empty, pavement, widthAt);
     const civicDiagnostics = inspectCivicSurfaces(city.civicDiagnostics, radialRecords, expanded, pavement, bounds);
     return {
-      ...(refinement&&{roadRefinement:refinement.diagnostics,refinedCenterlines:Object.fromEntries(Object.entries(streetLines).map(([kind,routes])=>[kind,routes.map(write)]))}),
+      ...(refinement&&{roadRefinement:{...refinement.diagnostics,compoundJunctions:expanded?.junctions.filter(j=>j.members)??[]},refinedCenterlines:Object.fromEntries(Object.entries(streetLines).map(([kind,routes])=>[kind,routes.map(write)]))}),
       pavement: write(cleanArea(pavement)),
       byKind: Object.fromEntries(roadShapes.map(([kind, shapes]) => [kind, write(cleanArea(union(shapes)))])),
       bigParkPaths: write(largePaths),
@@ -255,7 +255,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const {crossings,roadJunctions}=roadCrossings(roads,baseRoad,baseSidewalk,empty,bounds,baseWidth,isAvenue,
       shape=>intersection(shape,water).getArea()>.001,plan.profiles.map(p=>p.widthForCrossing));
     const layout=finalizeExpandedStreets(plan,bounds,water,roadJunctions,crossings,empty,basePavement,baseWidth);
-    return inspectTrafficApproaches(planIntersectionTraffic(roadJunctions,roads,crossings,[],basePavement,layout.median,plan,layout.parkingGround));
+    return inspectTrafficApproaches(planIntersectionTraffic(roadJunctions,roads,crossings,[],basePavement,layout.median,plan,layout.parkingGround),layout.displayed.lanes);
   }
 
   function roadsExport(referenceTraffic=null){
@@ -265,7 +265,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const sidewalk=masked(intersection(pavement.buffer(3.2),bounds),union([pavement,water]),0);
     const crossingRoads=Object.fromEntries(Object.entries(streetLines).map(([kind,routes])=>[kind,routes.map(route=>route.getCoordinates())]));
     const {crossings,roadJunctions}=roadCrossings(crossingRoads,road,sidewalk,empty,bounds,widthAt,isAvenue,
-      shape=>intersection(shape,water).getArea()>.001,expanded?.profiles.map(profile=>profile.widthForCrossing),roadRefinement);
+      shape=>intersection(shape,water).getArea()>.001,expanded?.profiles.map(profile=>profile.widthForCrossing),roadRefinement,roadRefinement?expanded?.junctions:undefined);
     const curbs=edges(road.getBoundary());
     const {items,trafficSignals}=placeStreetFurniture({seed:city.seed,sidewalks:sidewalk,signalSidewalks:sidewalk,
       curbs,signalCurbs:curbs,junctions:roadRefinement?roadJunctions.filter(j=>j.legs.filter(l=>l.available>=widthAt(j.at)/2+3).length>=3):roadJunctions,widthAt,crossings,buildings:[],entrances:[],bridges:[],signalsOnly:true});
@@ -281,7 +281,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       ...(refinement&&{networkConnections:intersectionLegs(crossingRoads,road,.75,"connections").map((node,index)=>({...node,id:index+1,trafficJunction:node.legs.length>=3}))}),
       crossings:crossings.map(({shape,strip,...crossing})=>({...crossing,geometry:write(shape),transition:write(strip)})),
       signalPoles:writeFurniture(signals),trafficSignals:signalIds(trafficSignals,roadJunctions),
-      ...(refinement&&{roadRefinement:{...refinement.diagnostics,baselineTraffic:referenceTraffic??baselineTrafficMetrics(),exportedTraffic:inspectTrafficApproaches(traffic)}}),
+      ...(refinement&&{roadRefinement:{...refinement.diagnostics,compoundJunctions:roadJunctions.filter(j=>j.members),baselineTraffic:referenceTraffic??baselineTrafficMetrics(),exportedTraffic:inspectTrafficApproaches(traffic,layout?.displayed.lanes)}}),
       ...(layout&&{laneLayout:layout.displayed,median:write(layout.median),intersectionTraffic:traffic})};
   }
 
@@ -405,7 +405,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     })??[];
     const parkOptions={seed:city.seed,sidewalk:publicGround,road,streetLines,robot:parkRobot,parkProbabilities,
       crossings:miniParkAlgorithms?roadCrossings(Object.fromEntries(Object.entries(streetLines).map(([kind,routes])=>[kind,routes.map(route=>route.getCoordinates())])),
-        road,publicGround,empty,bounds,widthAt,isAvenue,undefined,expanded?.profiles.map(profile=>profile.widthForCrossing),roadRefinement).crossings:[]};
+        road,publicGround,empty,bounds,widthAt,isAvenue,undefined,expanded?.profiles.map(profile=>profile.widthForCrossing),roadRefinement,roadRefinement?expanded?.junctions:undefined).crossings:[]};
     const miniPlans=miniParkAlgorithms?planMiniParks(smallReserve,parkOptions):[];
     const cellsPlans=miniPlans.filter(plan=>plan.cellData);
     const openParkLinks=openCellsFrontage(cellsPlans,publicGround);
@@ -480,7 +480,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       report?.({ message: 'Connecting crossings and bridge approaches' });
       const { crossings: proposedCrossings, junctions, roadJunctions, candidateLegs } =
         roadCrossings(crossingRoads, road, pedestrian, paths, bounds, widthAt, metricStreets ? isAvenue : undefined,
-          metricStreets ? crossesBlockedGround : undefined, expanded?.profiles.map(profile => profile.widthForCrossing),roadRefinement);
+          metricStreets ? crossesBlockedGround : undefined, expanded?.profiles.map(profile => profile.widthForCrossing),roadRefinement,roadRefinement?expanded?.junctions:undefined);
       const streetCrossings = metricStreets ? proposedCrossings : proposedCrossings.filter(({ strip }) => !crossesBlockedGround(strip));
       const parkGrass = masked(reserve, union([paths, parkFence,parkRestricted]));
       // Carry walkable links through their existing curb and park landings before routing bridge approaches.

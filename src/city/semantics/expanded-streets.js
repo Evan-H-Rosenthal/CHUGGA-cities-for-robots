@@ -1,8 +1,8 @@
 import { seededRandom } from '../../streets/geometry.js';
 import { expandedDefaults, hasMedian, lanesPerDirection, sidewalkWidth } from '../mapgenerator-profiles.js';
-import { cleanArea, cleanPoints, intersection, line, lines, offsetLine, point, polygon, polygons,
+import { cleanArea, cleanPoints, intersection, line, lines, offsetLine, point, polygon, polygons, readGeometry,
   spatialIndex, streetBuffer, subtract, union, write } from './geometry.js';
-import { intersectionLegs } from './links.js';
+import { compoundRoadJunctions, intersectionLegs } from './links.js';
 
 export const laneDimensions = {
   travel: 3.05, wide: 3.4, parking: 2.44, turn: 3.05, parkingLength: 6, median: 2.5,
@@ -111,7 +111,7 @@ function planPockets(profiles, junctions, frequency, random) {
         const p = profiles[other.route];
         return Math.max(-p.left, p.right);
       }));
-      if (reach < throat + 8) continue;
+      if (reach < Math.max(throat,leg.internalClearance??0) + 8) continue;
       const range = [station, station + leg.sign * reach].sort((a, b) => a - b);
       const median = profile.lanes.find(lane => lane.type === 'median' && lane.width >= laneDimensions.turn);
       const parking = profile.lanes.find(lane => lane.key === (direction > 0 ? 'pr' : 'pl'));
@@ -176,7 +176,8 @@ export function planExpandedStreets(streets,bounds,water,seed,settings={},preser
     return {...original,kind,index,shape,...measure(shape),junctions:[],pockets:[]};
   })):prepared.profiles;
   const coordinates = Object.fromEntries(Object.entries(streets).map(([kind, routes]) => [kind, routes.map(route => route.getCoordinates())]));
-  const junctions = intersectionLegs(coordinates, subtract(bounds, water), 0.75,!!refinement).filter(j => j.approaches.length >= 3);
+  const rawJunctions = intersectionLegs(coordinates, subtract(bounds, water), 0.75,!!refinement).filter(j => j.approaches.length >= 3);
+  const junctions = refinement ? compoundRoadJunctions(coordinates,rawJunctions,profiles.map(p=>p.width)) : rawJunctions;
   planPockets(profiles, junctions, preferences.turningFrequency, random);
   for (const profile of profiles) {
     const stations=refinement?profile.junctions.map(j=>j.station).filter(s=>s>.05&&s<profile.length-.05):[];
@@ -214,7 +215,8 @@ function rectangle(at, direction, length, width) {
 
 export function finalizeExpandedStreets(plan, bounds, water, junctions, crossings, driveway, pavement, widthAt) {
   const openings = spatialIndex([
-    ...junctions.flatMap(({ at, legs }) => {
+    ...junctions.flatMap(({ at, legs, envelope }) => {
+      if (envelope) return [readGeometry(envelope)];
       const core = point(at).buffer(widthAt(at) / 2 + 2);
       const window = point(at).buffer(widthAt(at) * 1.6);
       const shapes = [...new Set(legs.map(leg => leg.route))].map(id => intersection(plan.profiles[id].pavement, window));

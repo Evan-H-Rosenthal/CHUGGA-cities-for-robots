@@ -2,6 +2,8 @@
 
 This checkpoint extends Mini-park algorithms and retains the existing tensor fields, radial civic centers, water, parks and downstream city semantics. It runs during **stage 2**, before street pavement, lane sections, parcels, and any subsequent city detail. The earlier checkpoints keep their original road processing.
 
+For the follow-up traffic routing changes and six-seed evaluation, see [Routing continuity](road-routing-refinement.md).
+
 ## Repair pass
 
 1. Normalize native street centerlines after radial and waterfront adjustments; assign seeded street profiles to establish each intended cross-section. Profile selection uses the existing generator and the original route identities.

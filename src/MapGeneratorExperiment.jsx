@@ -177,6 +177,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
         d={line([node, tip])} />)}
     </g>)}
     {overlays.roadRefinement && checkpoint?.streets?.roadRefinement && <g pointerEvents="none">
+      {checkpoint.streets.roadRefinement.compoundJunctions?.map(j=><path key={j.at.join()} d={geometryPath(j.envelope)} fill="none" stroke="#087f78" strokeWidth="1.2" strokeDasharray="2 1"><title>Compound junction</title></path>)}
       {checkpoint.streets.roadRefinement.after.issues.overlappingEnvelopes.map((issue,i)=><path key={'overlap-'+i} d={geometryPath({type:'LineString',coordinates:[issue.from,issue.to]})} className="mg-refinement-overlap"/>)}
       {checkpoint.streets.roadRefinement.after.issues.closeJunctions.map((issue,i)=><path key={'close-'+i} d={geometryPath({type:'LineString',coordinates:[issue.from,issue.to]})} className="mg-refinement-close"/>)}
       {checkpoint.streets.roadRefinement.after.issues.residualSegments.map((issue,i)=><path key={'stub-'+i} d={geometryPath(issue.geometry)} className="mg-refinement-before"/>)}

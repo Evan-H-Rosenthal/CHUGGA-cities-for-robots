@@ -231,7 +231,11 @@ export function refineRoadNetwork(streets,{bounds,water,protectedGround,radialCo
             }
           }
         }
-        if(acute>=8&&acute<(radialConfigurations.has(receiver.original)?40:27)){
+        // Keep the same repair envelope for ordinary intersections. At a
+        // very shallow terminal, consider only a physically overlapping throat.
+        const shallowThroat=acute>=5&&acute<8&&
+          Math.sin(acute*Math.PI/180)*Math.min(16,m.length-4)<width(receiver)/2;
+        if((acute>=8||shallowThroat)&&acute<(radialConfigurations.has(receiver.original)?40:27)){
           proposals.push({r,m,sign,at:rm.frame(receiverContact.station).at,receiver,direction,reason:'improve-acute-approach',maxMove:4.5});
         }
       }
@@ -253,11 +257,24 @@ export function refineRoadNetwork(streets,{bounds,water,protectedGround,radialCo
 
 // Lane IDs may legitimately be shared by opposite endpoints of one physical
 // lane. Repeated use in the same role at a single junction is the defect.
-export function inspectTrafficApproaches(traffic){
+export function inspectTrafficApproaches(traffic, lanes){
+  let emptyApproaches=0,laneLessJunctions=0,unroutableJunctions=0,validMovements=0,compoundJunctions=0;
+  const emptyApproachDetails=[],unroutableJunctionIds=[];
+
   let duplicateDirections=0,duplicateLaneRoles=0,bearingInconsistencies=0,shortApproaches=0;
   for(const junction of traffic){
     const roles=new Set();
+    if(junction.members)compoundJunctions++;
+    if(junction.approaches.every(a=>!a.incoming.length&&!a.outgoing.length))laneLessJunctions++;
+    const valid=junction.movements?.filter(m=>m.status==='candidate').length??0;
+    validMovements+=valid;
+    if(!valid){unroutableJunctions++;unroutableJunctionIds.push(junction.id);}
+
     for(const [i,approach] of junction.approaches.entries()){
+      if(!approach.incoming.length&&!approach.outgoing.length){
+        emptyApproaches++;
+        emptyApproachDetails.push({junction:junction.id,approach:approach.id,reason:approach.laneAssociation??'unavailable-in-export'});
+      }
       if(approach.short)shortApproaches++;
       if(angle([Math.cos(approach.bearing),Math.sin(approach.bearing)],approach.outward)>15)bearingInconsistencies++;
       for(const other of junction.approaches.slice(i+1))if(angle(approach.outward,other.outward)<8)duplicateDirections++;
@@ -266,5 +283,76 @@ export function inspectTrafficApproaches(traffic){
       }
     }
   }
-  return {junctions:traffic.length,duplicateDirections,duplicateLaneRoles,bearingInconsistencies,shortApproaches};
+  return {junctions:traffic.length,duplicateDirections,duplicateLaneRoles,bearingInconsistencies,shortApproaches,
+    emptyApproaches,emptyApproachDetails,laneLessJunctions,unroutableJunctions,unroutableJunctionIds,validMovements,compoundJunctions,
+    ...(lanes&&{directedLaneNetwork:directedLaneNetwork(traffic,lanes)})};
+}
+
+
+// Lane sections remain distinct at a junction. Direct continuation is only
+// allowed where the exposed centerlines actually meet at a section cut.
+function directedLaneNetwork(traffic, lanes){
+  const travel=lanes.filter(l=>l.direction&&(l.type==='travel'||l.type==='turn')).flatMap(lane=>
+    lane.centerline.coordinates.map((part,index)=>({...lane,laneId:lane.id,id:lane.id+'@'+index,part,shape:line(part)})));
+  const partsByLane=new Map();
+  for(const lane of travel){
+    if(!partsByLane.has(lane.laneId))partsByLane.set(lane.laneId,[]);
+    partsByLane.get(lane.laneId).push(lane);
+  }
+  function associate(lane){
+    const site=point(lane.at);
+    const ranked=(partsByLane.get(lane.laneId)??[]).map(part=>({part,gap:part.shape.distance(site)}))
+      .sort((a,b)=>a.gap-b.gap);
+    return ranked[0]?.gap<=Math.min(.75,lane.width/2)?ranked[0].part.id:undefined;
+  }
+  const graph=new Map(travel.map(l=>[l.id,new Set()]));
+  const reverse=new Map(travel.map(l=>[l.id,new Set()]));
+  function connect(a,b){
+    if(!graph.has(a)||!graph.has(b))return;
+    graph.get(a).add(b);reverse.get(b).add(a);
+  }
+  const sections=new Map();
+  for(const lane of travel){
+    const key=lane.roadId+':'+lane.direction+':'+lane.start.toFixed(4);
+    if(!sections.has(key))sections.set(key,[]);
+    sections.get(key).push(lane);
+  }
+  const endpoints=l=>[l.part[0],l.part.at(-1)];
+  for(const lane of travel)for(const next of sections.get(lane.roadId+':'+lane.direction+':'+lane.end.toFixed(4))??[]){
+    if(next.key!==lane.key)continue;
+    if(endpoints(lane).some(a=>endpoints(next).some(b=>distance(a,b)<.35))){
+      if(lane.direction>0)connect(lane.id,next.id); else connect(next.id,lane.id);
+    }
+  }
+  for(const j of traffic){
+    const associations=new Map(j.approaches.flatMap(a=>[...a.incoming,...a.outgoing]).map(l=>[l.id,associate(l)]));
+    for(const m of j.movements??[])if(m.status==='candidate')connect(associations.get(m.fromLaneId),associations.get(m.toLaneId));
+  }
+  const seen=new Set(),order=[];
+  for(const id of graph.keys()){
+    if(seen.has(id))continue;
+    const stack=[[id,false]];
+    while(stack.length){
+      const [node,done]=stack.pop();
+      if(done){order.push(node);continue;}
+      if(seen.has(node))continue;
+      seen.add(node);stack.push([node,true]);
+      for(const out of graph.get(node))if(!seen.has(out))stack.push([out,false]);
+    }
+  }
+  seen.clear();
+  let strongComponents=0,largestStrongComponent=0;
+  for(const id of order.reverse()){
+    if(seen.has(id))continue;
+    const stack=[id];let size=0;
+    while(stack.length){
+      const node=stack.pop();if(seen.has(node))continue;
+      seen.add(node);size++;
+      for(const previous of reverse.get(node))if(!seen.has(previous))stack.push(previous);
+    }
+    strongComponents++;largestStrongComponent=Math.max(size,largestStrongComponent);
+  }
+  return {lanes:partsByLane.size,laneComponents:travel.length,edges:[...graph.values()].reduce((sum,out)=>sum+out.size,0),
+    isolatedLanes:[...graph.keys()].filter(id=>!graph.get(id).size&&!reverse.get(id).size).length,
+    strongComponents,largestStrongComponent};
 }

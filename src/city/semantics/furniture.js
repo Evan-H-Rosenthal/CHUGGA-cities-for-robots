@@ -1,5 +1,5 @@
 import { seededRandom } from '../../streets/geometry.js';
-import { angularBuffer, containsPoint, line, nearPoint, point, polygon, polygons, spatialIndex, union, write, xy } from './geometry.js';
+import { angularBuffer, containsPoint, line, nearPoint, point, polygon, polygons, readGeometry, spatialIndex, union, write, xy } from './geometry.js';
 
 import { busLoopCandidates, routePosition, writeBusRoute } from './bus-shelters.js';
 
@@ -221,8 +221,9 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     if (!crossingsByJunction.has(key)) crossingsByJunction.set(key, []);
     crossingsByJunction.get(key).push(crossing);
   }
-  const trafficSignals = junctions.flatMap(({ at: junction, approaches }, index) => {
+  const trafficSignals = junctions.flatMap(({ at: junction, approaches, envelope }, index) => {
     const center = point(junction);
+    const compound = envelope && readGeometry(envelope);
     const search = widthAt ? Math.max(8, widthAt(junction) * Math.SQRT1_2 + 4) : 8;
     const group = crossingsByJunction.get(junction.join(',')) ?? [];
     const landings = group.flatMap(({ id, kind: crossingKind, ends }) => ends.flatMap(({ kind, curb, probe }, endIndex) =>
@@ -256,7 +257,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
           const tangent = direction(xy(edge.getStartPoint().getCoordinate()), xy(edge.getEndPoint().getCoordinate()));
           if (Math.abs(tangent[0] * outward[0] + tangent[1] * outward[1]) > (crossingKind === 'scramble' ? 0.9 : 0.5)) return false;
           const side = along(junction, curb, tangent) < 0 ? -1 : 1;
-          const acceptsCenter = at => inCorner(at) && (crossingKind === 'scramble' || along(at, curb, tangent) * side > 0) &&
+          const acceptsCenter = at => (!compound || !compound.covers(point(at))) && inCorner(at) && (crossingKind === 'scramble' || along(at, curb, tangent) * side > 0) &&
             distance(at, curb) <= 2.45 && distance(at, junction) <= search &&
             (!widthAt || crossingKind === 'scramble' || distance(at, junction) <= distance(curb, junction) + 0.25);
           const steps = widthAt ? [1, 1.25, 1.5, 1.85, 2.2, -1, -1.5, -2.2] : [0, 1.4, 1.65, 1.85, 2.1, 2.3];
@@ -268,7 +269,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
           });
         });
       });
-      if (installed || !tip || (!widthAt && cornerLandings.length)) return installed;
+      if (installed || compound || !tip || (!widthAt && cornerLandings.length)) return installed;
       const cornerRadius = widthAt ? 2.75 : 1.45;
       const steps = widthAt ? [0, -0.35, 0.35, -0.7, 0.7, -1.2, 1.2, -1.75, 1.75, -2.3, 2.3, -2.65, 2.65] : [0, -0.65, 0.65, -1.2, 1.2];
       const acceptsCenter = at => inCorner(at) && distance(at, tip.anchor) <= cornerRadius;

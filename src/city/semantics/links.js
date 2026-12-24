@@ -1,9 +1,9 @@
-import { canonicalizeJunctions, attachApproachLengths } from './road-topology.js';
+import { canonicalizeJunctions, attachApproachLengths, measureRoad } from './road-topology.js';
 import { metricRoadWidths } from '../mapgenerator-profiles.js';
 import {
   areaTolerance, cleanArea, cleanPoints, containsPoint, intersection, line, lines, localPolygons, nearPoint, point, polygon,
   polygonal, polygons, seam,
-  segmentIntersection, spatialIndex, subtract, union, xy,
+  segmentIntersection, spatialIndex, subtract, union, xy, write, readGeometry,
 } from './geometry.js';
 
 const advance = (p, direction, length) => [p[0] + direction[0] * length, p[1] + direction[1] * length];
@@ -211,12 +211,58 @@ function linkedCrossing(center, direction, findRoad, findPedestrian, findPaths, 
   }
 }
 
-export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthAt, isAvenue, crossesBlockedGround, routeWidths, refinement=false) {
+// Combine overlapping pairs with a single short, direct connector. Parallel
+// connectors and long detours can enclose traffic islands and stay independent.
+export function compoundRoadJunctions(roads, junctions, widths) {
+  const routes=Object.values(roads).flat().map(measureRoad);
+  const radius=j=>Math.max(...j.legs.map(l=>widths?.[l.route]??metricRoadWidths[l.kind]))/2+2;
+  const candidates=[];
+  for (const [i,a] of junctions.entries()) for (let k=i+1;k<junctions.length;k++) {
+    const b=junctions[k], gap=distance(a.at,b.at);
+    if(gap>=radius(a)+radius(b)-1) continue;
+    const connectors=a.legs.flatMap(from=>b.legs.filter(to=>to.route===from.route&&to.sign===-from.sign&&
+      (to.station-from.station)*from.sign>0.1).map(to=>({from,to,length:Math.abs(to.station-from.station)})))
+      .filter(c=>c.length<=gap*1.3+.5&&c.length<=Math.min(12,radius(a)+radius(b)-1));
+    if(connectors.length!==1)continue;
+    const {from,to,length}=connectors[0], route=routes[from.route];
+    if(junctions.some(j=>j!==a&&j!==b&&j.legs.some(l=>l.route===from.route&&
+      l.station>Math.min(from.station,to.station)+.1&&l.station<Math.max(from.station,to.station)-.1)))continue;
+    const legs=[...a.legs.filter(l=>l!==from),...b.legs.filter(l=>l!==to)];
+    if(legs.length<3||legs.some((l,n)=>legs.slice(n+1).some(other=>l.route===other.route&&l.sign===other.sign)))continue;
+    const path=line(route.section(Math.min(from.station,to.station),Math.max(from.station,to.station)));
+    const envelope=union([point(a.at).buffer(radius(a)),point(b.at).buffer(radius(b)),
+      path.buffer((widths?.[from.route]??metricRoadWidths[from.kind])/2)]);
+    // Close, nearly parallel external arms remain distinct if their lanes are
+    // on separate roads. Suppress only the two ends of the internal connector.
+    const axes=[...a.axes,...b.axes].filter(axis=>legs.some(l=>l.route===axis.route));
+    candidates.push({i,k,length,junction:{at:a.at,legs,axes,directions:legs.map(l=>l.direction),
+      approaches:legs.map(l=>l.direction),members:[{id:i+1,at:a.at},{id:k+1,at:b.at}],envelope:write(envelope),
+      internalConnectors:[{route:from.route,start:Math.min(from.station,to.station),end:Math.max(from.station,to.station),geometry:write(path)}]}});
+  }
+  const used=new Set(), merged=new Map();
+  for(const {i,k,junction} of candidates.sort((a,b)=>a.length-b.length||a.i-b.i||a.k-b.k)){
+    if(used.has(i)||used.has(k))continue;
+    used.add(i);used.add(k);merged.set(i,junction);
+  }
+  const result=attachApproachLengths(junctions.flatMap((j,i)=>merged.has(i)?[merged.get(i)]:used.has(i)?[]:[j]),roads);
+  for(const j of result)if(j.envelope){
+    const envelope=readGeometry(j.envelope);
+    j.legs=j.legs.map(leg=>{
+      const route=routes[leg.route];
+      let offset=0;
+      while(offset<=leg.available&&envelope.covers(point(route.frame(leg.station+leg.sign*offset).at)))offset+=.25;
+      return {...leg,internalClearance:offset};
+    });
+  }
+  return result;
+}
+
+export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthAt, isAvenue, crossesBlockedGround, routeWidths, refinement=false, preparedJunctions) {
   const maxSpan = routeWidths ? 38 : widthAt ? 28 : 8;
   const findRoad = localPolygons(pavement, widthAt ? maxSpan + 3 : undefined);
   const findPedestrian = spatialIndex(polygons(pedestrian));
   const findPaths = spatialIndex(polygons(paths));
-  const junctions = intersectionLegs(roads, pavement, widthAt ? 0.75 : 0, refinement);
+  const junctions = preparedJunctions ?? intersectionLegs(roads, pavement, widthAt ? 0.75 : 0, refinement);
   const crossings = [];
   const placed = new Map();
   const cellSize = 14;
@@ -244,6 +290,19 @@ export function roadCrossings(roads, pavement, pedestrian, paths, bounds, widthA
   const ordered = isAvenue ? [...junctions].sort((a, b) => Number(avenueIntersection(b)) - Number(avenueIntersection(a))) : junctions;
   for (const junction of ordered) {
     const { at, directions, approaches, axes } = junction;
+    if (junction.envelope) {
+      const envelope=readGeometry(junction.envelope);
+      for (const leg of junction.legs) {
+        candidateLegs++;
+        for (let offset=leg.internalClearance+1.75;offset+1.5<=leg.available;offset+=.75) {
+          const crossing=linkedCrossing(advance(leg.at,leg.direction,offset),leg.direction,findRoad,findPedestrian,findPaths,bounds,30);
+          if (!crossing||intersection(envelope,crossing.shape).getArea()>.01||crossesBlockedGround?.(crossing.strip)||conflicts(crossing))continue;
+          registerCrossing(crossing,at);
+          break;
+        }
+      }
+      continue;
+    }
     const allArms = avenueIntersection(junction);
     const mainAxes = axes.filter(axis => axis.kind === 'main');
     if (isAvenue && approaches.length === 4 && mainAxes.length === 2 && (!refinement||junction.legs.every(leg=>leg.available>widthAt(at)/2+3))) {
