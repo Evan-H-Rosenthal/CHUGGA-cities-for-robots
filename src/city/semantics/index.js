@@ -1,13 +1,15 @@
+import { detectCorridors } from './corridor-conflicts.js';
+import { repairCorridors } from './corridor-repairs.js';
 import { validateSurface } from './road-surface.js';
 import { isAvenue, laneWidth, medianWidth, lanesPerDirection, metricRoadWidths, oneWayWidth, originalRoadWidths, sidewalkWidth } from '../mapgenerator-profiles.js';
 import { avenueMedians, metricRoadDisplay, reserveStreetCorridors } from './metric-roads.js';
 
 import {
   areaTolerance, cleanArea, empty, cleanPoints, point, edges, intersection, line, lines, overlayGuard, polygon, polygonal, polygons,
-  seam, spatialIndex, streetBuffer, subtract, union, write, readGeometry,
+  seam, spatialIndex, streetBuffer, surfaceBand, subtract, union, write, readGeometry,
 } from './geometry.js';
 import { narrowMiniPark, parkingFeatures, planParking } from './parking.js';
-import { intersectionLegs, parkNetwork, parkPathWidth, roadCrossings } from './links.js';
+import { compoundRoadJunctions, intersectionLegs, parkNetwork, parkPathWidth, roadCrossings } from './links.js';
 import { evaluateClearance } from './clearance.js';
 import { pedestrianBridges } from './bridges.js';
 import {
@@ -24,7 +26,7 @@ import { normalizeRadialStreets } from './radial-streets.js';
 import { radialBuildingSites, fillVacantRadialBlocks, describeRadialSites } from './radial-blocks.js';
 import { inspectCivicSurfaces } from './civic-diagnostics.js';
 import { refineHabitableFootprints } from './habitable-buildings.js';
-import { refineRoadNetwork, inspectTrafficApproaches } from './road-refinement.js';
+import { refineRoadNetwork, inspectRoadNetwork, inspectTrafficApproaches } from './road-refinement.js';
 import { finalizeExpandedStreets, laneDimensions, planExpandedStreets, prepareStreetProfiles } from './expanded-streets.js';
 import { describeBuildingEntrances, planBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace, findPlazaCandidates } from './plazas.js';
@@ -121,7 +123,7 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, miniParkAlgorithms = false, miniParkRobot, surfaceIntegrity=false,roadRefinement=false, refineParcelNetwork } = {}) {
+export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, miniParkAlgorithms = false, miniParkRobot, corridorCheck=false,surfaceIntegrity=false,roadRefinement=false, refineParcelNetwork } = {}) {
   largeParkArchitecture ||= landscapeRooms || landscapeComposition;
   metricStreets ||= expandedSettings !== null;
   const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
@@ -169,10 +171,35 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     refinement.prepared=prepared;
     refinement.originalStreets=streetLines;
     streetLines=refinement.streets;
+    if(corridorCheck){
+      const inputs=new Map(prepared.profiles.map(p=>[p.shape,p]));
+      const profiles=Object.values(streetLines).flat().map(shape=>{
+        const p=inputs.get(refinement.sourceShapes.get(shape)??shape);
+        return {...p,source:p.shape,shape,pavement:intersection(surfaceBand(shape,p.left,p.right),bounds)};
+      });
+      const network=Object.fromEntries(Object.entries(streetLines).map(([kind,items])=>[kind,items.map(s=>s.getCoordinates())]));
+      const raw=intersectionLegs(network,subtract(bounds,water),.75,'connections');
+      const controllers=compoundRoadJunctions(network,raw.filter(j=>j.legs.length>=3),profiles.map(p=>p.width));
+      const before=detectCorridors(profiles,[...controllers,...raw.filter(j=>j.legs.length===2)]);
+      const {roads,repairs}=repairCorridors(profiles,before,{bounds,protectedArea:union([water,...parkInteriors,radialDisk])});
+      streetLines=Object.fromEntries(Object.keys(streetLines).map(kind=>[kind,roads.filter(p=>p.kind===kind).map(p=>p.shape)]));
+      refinement.sourceShapes=new Map(roads.map(p=>[p.shape,p.source]));
+      refinement.streets=streetLines;
+      refinement.diagnostics.corridors={before,repairs};
+    }
     if(refineParcelNetwork)refineParcelNetwork(Object.values(streetLines).flat().map(route=>cleanPoints(route.getCoordinates())));
   }
   const expanded = expandedSettings && planExpandedStreets(streetLines, bounds, water, city.seed,
     expandedSettings, designedPlazas, radialStreets?.configurations,refinement);
+  if(corridorCheck){
+    const network=Object.fromEntries(Object.entries(streetLines).map(([kind,items])=>[kind,items.map(s=>s.getCoordinates())]));
+    const bends=intersectionLegs(network,subtract(bounds,water),.75,'connections').filter(j=>j.legs.length===2);
+    refinement.diagnostics.corridors.after=detectCorridors(expanded.profiles,[...expanded.junctions,...bends]);
+    const widths=new Map(expanded.profiles.map(p=>[p.shape,p.widthForCrossing]));
+    const resolved=intersectionLegs(network,subtract(bounds,water),.75,true);
+    refinement.diagnostics.corridors.networkBefore=refinement.diagnostics.after;
+    refinement.diagnostics.after=inspectRoadNetwork(streetLines,resolved,widths);
+  }
   // Preserve the shoreline setback on the shore side of the actual coastal carriageway.
   const coastalWidth = expanded?.byKind.coastal[0]?.width ?? roadWidths.coastal;
   const shoreLimit = sea.isEmpty() ? bounds : intersection(sea.buffer(coastalWidth / 2), bounds);

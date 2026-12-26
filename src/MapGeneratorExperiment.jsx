@@ -177,6 +177,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
         d={line([node, tip])} />)}
     </g>)}
     {overlays.roadRefinement && checkpoint?.streets?.roadRefinement && <g pointerEvents="none">
+      {checkpoint.streets.roadRefinement.corridors?.after.conflicts.map((c,i)=><path key={'conflict-'+i} d={geometryPath(c.geometry)} fill={c.kind==='clearance'?'#ffb300':'#da1649'} fillOpacity=".8" stroke="#5a1027" strokeWidth=".18"><title>{c.kind} / {c.roads.join(' / ')} / {c.area.toFixed(2)} m2</title></path>)}
       {checkpoint.streets.roadRefinement.surface?.issues.map((issue,i)=><g key={'surface-'+i} fill="#f00083" fillOpacity=".5"><title>{issue.kind}</title>{issue.geometry?<path d={geometryPath(issue.geometry)} stroke="#f00083" strokeWidth=".5"/>:<circle cx={issue.at[0]} cy={issue.at[1]} r="1.5"/>}</g>)}
       {checkpoint.streets.roadRefinement.compoundJunctions?.map(j=><path key={j.at.join()} d={geometryPath(j.envelope)} fill="none" stroke="#087f78" strokeWidth="1.2" strokeDasharray="2 1"><title>Compound junction</title></path>)}
       {checkpoint.streets.roadRefinement.after.issues.overlappingEnvelopes.map((issue,i)=><path key={'overlap-'+i} d={geometryPath({type:'LineString',coordinates:[issue.from,issue.to]})} className="mg-refinement-overlap"/>)}

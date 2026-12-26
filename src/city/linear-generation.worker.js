@@ -1,3 +1,4 @@
+import {corridorAtlas} from './corridor-atlas.js';
 import { createPlazaDataset, PLAZA_SCHEMA, ARCHITECTURAL_PLAZA_SCHEMA, ACTIVITY_PLAZA_SCHEMA } from './plaza-dataset.js';
 import { architecturalTraceRecords } from './plaza-export-validation.js';
 import { ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION, architecturalOverlayStyles } from './plaza-architectural-overlay.js';
@@ -27,7 +28,7 @@ async function saveDiagnostics() {
   const architectural = stageInputs.some(stage => stage.architecturalPlazas);
   const activity = stageInputs.some(stage => stage.activityPlazas);
   diagnosticsText = JSON.stringify({ schemaVersion: activity ? ACTIVITY_PLAZA_SCHEMA : architectural ? ARCHITECTURAL_PLAZA_SCHEMA : PLAZA_SCHEMA, seed: buildingCity.seed, sourceRevision: revision, sourceModified,
-    stageInputs, experiment: stageInputs.some(stage=>stage.surfaceIntegrity)?'Road Surface Integrity':stageInputs.some(stage=>stage.roadRefinement)?'Road Network Refinement':stageInputs.some(stage=>stage.miniParkAlgorithms)?'Mini-park algorithms':stageInputs.some(stage=>stage.landscapeComposition)?'Landscape Composition':stageInputs.some(stage=>stage.landscapeRooms)?'Landscape Rooms':stageInputs.some(stage=>stage.largeParkArchitecture)?'Large Park Architecture':activity ? 'Activity Programming' : architectural ? 'Rooms, Rails & Bays' : 'Upstream Civic Centers',
+    stageInputs, experiment: stageInputs.some(stage=>stage.corridorCheck)?'Road Corridor Conflicts':stageInputs.some(stage=>stage.surfaceIntegrity)?'Road Surface Integrity':stageInputs.some(stage=>stage.roadRefinement)?'Road Network Refinement':stageInputs.some(stage=>stage.miniParkAlgorithms)?'Mini-park algorithms':stageInputs.some(stage=>stage.landscapeComposition)?'Landscape Composition':stageInputs.some(stage=>stage.landscapeRooms)?'Landscape Rooms':stageInputs.some(stage=>stage.largeParkArchitecture)?'Large Park Architecture':activity ? 'Activity Programming' : architectural ? 'Rooms, Rails & Bays' : 'Upstream Civic Centers',
     ...(activity && { amenityAllocation: model.geometry.plazaAmenityAllocation }),
     ...(architectural && { visualDiagnostics: { version: activity ? ACTIVITY_OVERLAY_VERSION : ARCHITECTURAL_OVERLAY_VERSION, styles: architecturalOverlayStyles } }),
     plazas: architectural ? architecturalTraceRecords(model) : model.plazaTrace });
@@ -110,6 +111,7 @@ self.onmessage = async ({ data }) => {
       postMessage({type:'road-export-progress',requestId:data.requestId,message:'Generating provisional crosswalks and traffic signals'});
       const network={schema:'chugga-road-export/1',sourceRevision:revision,sourceModified,stageInputs:stageInputs.slice(0,2),...streets.roadsExport()};
       const files=[{name:'roads.json',blob:new Blob([JSON.stringify(network)],{type:'application/json'})},
+        ...(network.roadRefinement?.corridors?[{name:'corridor-atlas.svg',blob:new Blob([corridorAtlas(network.roadRefinement.corridors)],{type:'image/svg+xml'})}]:[]),
         ...(network.roadRefinement?[{name:'road-refinement-diagnostics.json',blob:new Blob([JSON.stringify({schema:'chugga-road-refinement/1',seed:network.seed,world:{width:network.width,height:network.height},sourceRevision:revision,stageInputs:network.stageInputs,...network.roadRefinement})],{type:'application/json'})},{name:'road-diagnostics.svg',blob:new Blob([createRoadSvg(network,true)],{type:'image/svg+xml'})}]:[]),
         {name:'road-network.svg',blob:new Blob([createRoadSvg(network)],{type:'image/svg+xml'})}];
       const png=await createRoadPng(network).catch(()=>null);if(png)files.push({name:'road-network.png',blob:png});
@@ -163,7 +165,7 @@ self.onmessage = async ({ data }) => {
         streetSourceKey = key;
       } else report({ message: 'Reusing the generated street graph', roads: streetCity.roads });
       report({ message: 'Assigning lane configurations and road widths' });
-      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic, architecturalPlazas: !!data.architecturalPlazas, activityPlazas: !!data.activityPlazas, miniParkAlgorithms: !!data.miniParkAlgorithms, surfaceIntegrity:!!data.surfaceIntegrity,roadRefinement:!!data.roadRefinement,refineParcelNetwork:data.roadRefinement?session.refineParcelNetwork:undefined, miniParkRobot:data.robot, largeParkArchitecture:parkMode,landscapeRooms:!!data.landscapeRooms,landscapeComposition:!!data.landscapeComposition });
+      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic, architecturalPlazas: !!data.architecturalPlazas, activityPlazas: !!data.activityPlazas, miniParkAlgorithms: !!data.miniParkAlgorithms, corridorCheck:!!data.corridorCheck,surfaceIntegrity:!!data.surfaceIntegrity,roadRefinement:!!data.roadRefinement,refineParcelNetwork:data.roadRefinement?session.refineParcelNetwork:undefined, miniParkRobot:data.robot, largeParkArchitecture:parkMode,landscapeRooms:!!data.landscapeRooms,landscapeComposition:!!data.landscapeComposition });
       result = { city: streetCity, streets: streets.preview() };
     } else if (parkStage) {
       result={parkArchitecture:streets.parks(report,data.parkSettings,data.robot)};
@@ -185,7 +187,7 @@ self.onmessage = async ({ data }) => {
     }
     stageInputs.push({ stage, seed: data.seed, settings: data.settings, streetSettings: data.streetSettings,
       robot: data.robot, designedPlazas: data.designedPlazas, composedPlazas: data.composedPlazas, upstreamCivic: data.upstreamCivic, architecturalPlazas: data.architecturalPlazas,
-      ...(data.surfaceIntegrity&&{surfaceIntegrity:true}),...(data.roadRefinement&&{roadRefinement:true}),...(data.miniParkAlgorithms&&{miniParkAlgorithms:true,parkProbabilities:data.parkProbabilities}),...(data.activityPlazas && {activityPlazas: true, amenitySettings: data.amenitySettings}),...(parkMode&&{largeParkArchitecture:true,parkSettings:data.parkSettings}),...(data.landscapeRooms&&{landscapeRooms:true}),...(data.landscapeComposition&&{landscapeComposition:true}) });
+      ...(data.corridorCheck&&{corridorCheck:true}),...(data.surfaceIntegrity&&{surfaceIntegrity:true}),...(data.roadRefinement&&{roadRefinement:true}),...(data.miniParkAlgorithms&&{miniParkAlgorithms:true,parkProbabilities:data.parkProbabilities}),...(data.activityPlazas && {activityPlazas: true, amenitySettings: data.amenitySettings}),...(parkMode&&{largeParkArchitecture:true,parkSettings:data.parkSettings}),...(data.landscapeRooms&&{landscapeRooms:true}),...(data.landscapeComposition&&{landscapeComposition:true}) });
     if (data.upstreamCivic && (phase === 5 || phase === 6)) await saveDiagnostics();
     completed = stage;
     postMessage({ type: 'checkpoint', requestId, stage, elapsed: performance.now() - started, ...result });

@@ -20,6 +20,7 @@ export function createRoadSvg(data,diagnostic=false){
   const diagnosticPath=(geometry,color,width,dash='')=>'<path d="'+geoPath(geometry)+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" '+(dash?'stroke-dasharray="'+dash+'"':'')+'/>';
   const diagnosticGraphics=diagnostic&&report?[
     ...(data.intersectionTraffic??[]).filter(j=>j.envelope).map(j=>diagnosticPath(j.envelope,'#087f78',1.2,'2 1')),
+    ...(report.corridors?.after.conflicts??[]).map(c=>diagnosticPath(c.geometry,c.kind==='clearance'?'#ffb300':'#da1649',.9)),
     ...(report.surface?.issues??[]).map(issue=>issue.geometry?diagnosticPath(issue.geometry,'#f00083',1):'<circle cx="'+issue.at[0]+'" cy="'+issue.at[1]+'" r="1.5" fill="#f00083"/>'),
     ...report.after.issues.overlappingEnvelopes.map(issue=>diagnosticPath({type:'LineString',coordinates:[issue.from,issue.to]},'#c73942',1.3,'2 1')),
     ...report.after.issues.closeJunctions.map(issue=>diagnosticPath({type:'LineString',coordinates:[issue.from,issue.to]},'#c58a25',.8,'1 1')),
