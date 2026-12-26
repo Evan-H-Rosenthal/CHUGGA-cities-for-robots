@@ -1,3 +1,5 @@
+import { exposedTail, redundantBranch } from './road-surface.js';
+import { surfaceBand } from './geometry.js';
 import { angle, delta, distance, dot, measureRoad, unit } from './road-topology.js';
 import { intersection, line, nearPoint, point, spatialIndex, subtract, write } from './geometry.js';
 import { intersectionLegs } from './links.js';
@@ -81,7 +83,7 @@ function bezier(a,b,c,d){
   return Array.from({length:count+1},(_,i)=>{const t=i/count,s=1-t;return a.map((v,k)=>s*s*s*v+3*s*s*t*b[k]+3*s*t*t*c[k]+t*t*t*d[k]);});
 }
 
-export function refineRoadNetwork(streets,{bounds,water,protectedGround,radialConfigurations=new Map(),widths=new Map()}){
+export function refineRoadNetwork(streets,{surfaceIntegrity=false,bounds,water,protectedGround,radialConfigurations=new Map(),widths=new Map()}){
   const keys=Object.keys(streets),dry=subtract(bounds,water),original=routeList(streets);
   const beforeJunctions=intersectionLegs(format(streets),dry,.75).filter(j=>j.approaches.length>=3);
   const before=inspectRoadNetwork(streets,beforeJunctions,widths);
@@ -125,6 +127,19 @@ export function refineRoadNetwork(streets,{bounds,water,protectedGround,radialCo
     if(neighbors.length>1&&!neighbors.every(n=>neighbors.some(q=>q!==n&&near(q.shape,n.shape))))continue;
     routes=candidate;repairs.push({reason:'residual-short-route',route:r.key,at:initial.measurements[i].frame(r.shape.getLength()/2).at,before:write(r.shape),after:null});
   }
+  if(surfaceIntegrity){
+    for(const r of [...routes]){
+      if(!allowed(r)||r.shape.getLength()>width(r)*5)continue;
+      const others=routes.filter(q=>q!==r&&near(q.shape,r.shape));
+      if(others.length!==1||priorities[others[0].kind]<=priorities[r.kind])continue;
+      const receiver=others[0];
+      if(!redundantBranch(r.shape,receiver.shape,width(r),width(receiver)))continue;
+      const combined=surfaceBand(receiver.shape,-width(receiver)/2,width(receiver)/2);
+      if(subtract(r.shape,combined).getLength()>width(r)*1.5)continue;
+      routes=routes.filter(q=>q!==r);
+      repairs.push({reason:'redundant-sliver',route:r.key,at:write(r.shape).coordinates[0],before:write(r.shape),after:null});
+    }
+  }
   // Trim overshoots and small return loops. Larger redundant tails are
   // considered first, so a straight receiving road is normally retained.
   for(let pass=0;pass<3;pass++){
@@ -134,6 +149,18 @@ export function refineRoadNetwork(streets,{bounds,water,protectedGround,radialCo
       const m=measurements[i];
       for(const sign of [-1,1]){
         const end=sign>0?m.points.at(-1):m.points[0];if(!inside(end))continue;
+        if(surfaceIntegrity){
+          const nearest=contacts[i].map(c=>({...c,tail:sign>0?m.length-c.station:c.station})).sort((a,b)=>a.tail-b.tail)[0];
+          if(nearest&&nearest.tail>3.5&&nearest.tail<width(r)*2.5&&m.length-nearest.tail>width(r)){
+            const targets=nearest.others.map(id=>routes[id]);
+            const tail=line(m.section(sign>0?nearest.station:0,sign>0?m.length:nearest.station));
+            const exposed=exposedTail(tail,targets.map(t=>surfaceBand(t.shape,-width(t)/2,width(t)/2)));
+            if(exposed<width(r)*.85&&targets.every(t=>priorities[t.kind]>=priorities[r.kind])&&
+              !near(tail,protectedGround,.3)&&!near(tail,water,.3)&&inside(end)&&bounds.getBoundary().distance(point(end))>width(r)){
+              proposals.push({r,m,sign,first:nearest,repeats:false,score:nearest.tail,targets,exposed});
+            }
+          }
+        }
         const nearEnd=contacts[i].map(c=>({...c,tail:sign>0?m.length-c.station:c.station})).filter(c=>c.tail<=Math.min(9,width(r)/2+4)).sort((a,b)=>b.tail-a.tail);
         const first=nearEnd[0];if(!first||first.tail<.15)continue;
         const repeats=nearEnd.some(c=>Math.abs(c.station-first.station)>.35&&c.others.some(id=>first.others.includes(id)));
@@ -144,7 +171,7 @@ export function refineRoadNetwork(streets,{bounds,water,protectedGround,radialCo
       }
     }
     const changed=new Set();
-    for(const {r,m,sign,first,targets,repeats} of proposals.sort((a,b)=>b.score-a.score||a.r.key.localeCompare(b.r.key))){
+    for(const {r,m,sign,first,targets,repeats,exposed} of proposals.sort((a,b)=>b.score-a.score||a.r.key.localeCompare(b.r.key))){
       if(changed.has(r))continue;
       const cut=m.frame(first.station).at,target=targets.find(t=>near(t.shape,point(cut),.8));
       if(!target)continue;
@@ -152,7 +179,7 @@ export function refineRoadNetwork(streets,{bounds,water,protectedGround,radialCo
       const points=sign>0?m.section(0,first.station):m.section(first.station,m.length);
       if(points.length<2)continue;
       const snapped=nearPoint(point(cut),target.shape)[1];points[sign>0?points.length-1:0]=snapped;
-      if(apply(r,line(points),repeats?'trim-redundant-terminal-loop':'trim-residual-stub',cut,oldLocal,line([snapped,m.frame(first.station-sign*.05).at]),target))changed.add(r);
+      if(apply(r,line(points),exposed!=null?'trim-exposed-tail':repeats?'trim-redundant-terminal-loop':'trim-residual-stub',cut,oldLocal,line([snapped,m.frame(first.station-sign*.05).at]),target))changed.add(r);
     }
     if(!changed.size)break;
   }

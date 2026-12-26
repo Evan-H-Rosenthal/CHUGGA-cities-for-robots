@@ -16,18 +16,20 @@ const checkpoints = [
   { id: 'mapgenerator-architectural-plazas', label: 'Upstream Civic Centers · Rooms, Rails & Bays', description: 'Morphology-aware plaza rooms, shared circulation and repeating architectural furnishing bays.' },
   { id: 'mapgenerator-activity-plazas', label: 'Upstream Civic Centers · Activity Programming', description: 'Architectural plaza rooms with programmed gathering areas, public seating, vendor pads and coordinated amenities.' },
   { id: 'mapgenerator-mini-parks', label: 'Upstream Civic Centers · Mini-park algorithms', description: 'Three site-responsive neighborhood park styles, connected entrances, planting and activity gardens.' },
-  {id:'mapgenerator-road-refinement',label:'Road Network Refinement (latest)',description:'Conservative centerline repairs, canonical intersection approaches and before/after road diagnostics.'},
+  {id:'mapgenerator-road-refinement',label:'Road Network Refinement',description:'Conservative centerline repairs, canonical intersection approaches and before/after road diagnostics.'},
+  {id:'mapgenerator-surface',label:'Road Surface Integrity (latest)',description:'Cyclic road corridors, exposed branch cleanup and pavement validation.'},
 ];
 
 function App() {
-  const [selection, setSelection] = useState('mapgenerator-road-refinement');
+  const [selection, setSelection] = useState('mapgenerator-surface');
   const [parkLab,setParkLab]=useState(false);
   const [topCollapsed,setTopCollapsed]=useState(false);
   const [bottomCollapsed,setBottomCollapsed]=useState(false);
   const [seed, setSeed] = useState('42');
   const checkpoint = checkpoints.find(item => item.id === selection);
   const expandedStreets = selection === 'mapgenerator-expanded';
-  const roadRefinement=selection==='mapgenerator-road-refinement';
+  const surfaceIntegrity=selection==='mapgenerator-surface';
+  const roadRefinement=surfaceIntegrity||selection==='mapgenerator-road-refinement';
   const miniParkAlgorithms = roadRefinement||selection === 'mapgenerator-mini-parks';
   const activityPlazas = miniParkAlgorithms || selection === 'mapgenerator-activity-plazas';
   const architecturalPlazas = activityPlazas || selection === 'mapgenerator-architectural-plazas';
@@ -61,7 +63,7 @@ function App() {
         </div>
       </form>
       {linearGeneration ? (
-        <LinearGenerationExperiment key={selection} seed={seed} designedPlazas={designedPlazas} composedPlazas={composedPlazas} upstreamCivic={upstreamCivic} architecturalPlazas={architecturalPlazas} activityPlazas={activityPlazas} miniParkAlgorithms={miniParkAlgorithms} roadRefinement={roadRefinement} topCollapsed={topCollapsed} bottomCollapsed={bottomCollapsed} onToggleTop={()=>setTopCollapsed(v=>!v)} onToggleBottom={()=>setBottomCollapsed(v=>!v)} />
+        <LinearGenerationExperiment key={selection} seed={seed} designedPlazas={designedPlazas} composedPlazas={composedPlazas} upstreamCivic={upstreamCivic} architecturalPlazas={architecturalPlazas} activityPlazas={activityPlazas} miniParkAlgorithms={miniParkAlgorithms} roadRefinement={roadRefinement} surfaceIntegrity={surfaceIntegrity} topCollapsed={topCollapsed} bottomCollapsed={bottomCollapsed} onToggleTop={()=>setTopCollapsed(v=>!v)} onToggleBottom={()=>setBottomCollapsed(v=>!v)} />
       ) : (
         <MapGeneratorExperiment key={selection} seed={seed} metricStreets={metricStreets} expandedStreets={expandedStreets} topCollapsed={topCollapsed} bottomCollapsed={bottomCollapsed} onToggleTop={()=>setTopCollapsed(v=>!v)} onToggleBottom={()=>setBottomCollapsed(v=>!v)} />
       )}

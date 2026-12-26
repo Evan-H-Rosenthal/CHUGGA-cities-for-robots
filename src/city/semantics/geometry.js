@@ -47,6 +47,28 @@ export function polygon(points, holes = []) {
   return reader.read({ type: 'Polygon', coordinates: [closeRing(points), ...holes.map(closeRing)] });
 }
 
+// Buffer a ring as signed polygon offsets. Flat-capped LineString buffers
+// in the bundled JSTS leave a wedge at a coincident pair of terminal points.
+export function surfaceBand(shape,left,right) {
+  const points=cleanPoints(shape.getCoordinates());
+  if(shape.isClosed() && points.length>=4){
+    const ring=polygon(points);
+    if(ring.isValid()&&!ring.isEmpty()){
+      const ccw=points.slice(1).reduce((sum,b,i)=>sum+points[i][0]*b[1]-points[i][1]*b[0],0)>0;
+      const outward=ccw?-1:1;
+      const signed=d=>d===0?ring:ring.buffer(outward*d,12);
+      return subtract(signed(ccw?left:right),signed(ccw?right:left));
+    }
+    // A self-crossing loop has no consistent polygon interior. Extend the
+    // trace past both ends so its original seam is an ordinary interior join.
+    shape=line([points.at(-2),...points,points[1]]);
+  }
+  if(Math.abs(left+right)<1e-8)return streetBuffer(shape,right);
+  // A continuous round-join, butt-ended sweep avoids the single-sided
+  // BufferOp failures on almost coincident short bends in the bundled JSTS.
+  return streetBuffer(offsetLine(shape,(left+right)/2),(right-left)/2);
+}
+
 export const streetBuffer = (shape, radius) => shape.buffer(radius, 8, jsts.operation.buffer.BufferParameters.CAP_FLAT);
 
 const angularParams = new jsts.operation.buffer.BufferParameters();

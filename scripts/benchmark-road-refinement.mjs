@@ -4,18 +4,20 @@ import {createMapCheckpoints} from '../public/vendor/mapgenerator/engine.mjs';
 import {createPedestrianStages} from '../src/city/semantics/index.js';
 import {inspectTrafficApproaches} from '../src/city/semantics/road-refinement.js';
 import {createRoadSvg} from '../src/city/road-export.js';
-const [directory,...seeds]=process.argv.slice(2);
+const [directory,...args]=process.argv.slice(2);
+const surfaceIntegrity=args.includes('--surface');
+const seeds=args.filter(arg=>arg!=='--surface');
 await fs.mkdir(directory,{recursive:true});
 const names=await fs.readdir('Exports');
 for(const seed of seeds){
-  const reference=names.find(n=>n.startsWith('CHUGGA-roads-'+seed+'-'));
+  const reference=names.find(n=>n.startsWith('CHUGGA-roads-'+seed+'-')&&!n.endsWith('.zip'));
   if(!reference)throw new Error('Missing exported regression seed '+seed);
   const baseline=JSON.parse(await fs.readFile(path.join('Exports',reference,'roads.json'),'utf8')),settings=baseline.stageInputs[1].settings,streetSettings=baseline.stageInputs[1].streetSettings;
   const start=performance.now(),session=await createMapCheckpoints(seed,{...baseline.stageInputs[0].settings,designRadialCenters:true,repairCircularRings:true,rebuildRadialGraph:true,upstreamCivicCenters:true}),street=await session.streets({...settings,designRadialCenters:true,repairCircularRings:true,rebuildRadialGraph:true,upstreamCivicCenters:true});
   console.log(seed,'native roads ready',street.blocks.length);
-  const stages=createPedestrianStages(street,{metricStreets:true,expandedSettings:streetSettings,designedPlazas:true,composedPlazas:true,refinedUrban:true,roadRefinement:true,refineParcelNetwork:session.refineParcelNetwork});
-  const road=stages.roadsExport(inspectTrafficApproaches(baseline.intersectionTraffic)),report={schema:'chugga-road-refinement/1',seed,world:{width:street.width,height:street.height},stageInputs:baseline.stageInputs.slice(0,2).map(input=>({...input,roadRefinement:true})),...road.roadRefinement,baselineExportTraffic:inspectTrafficApproaches(baseline.intersectionTraffic),baselineSource:reference,seconds:(performance.now()-start)/1000,blocks:street.blocks.length};
-  const examples=(seed==='1788529936'?[135,136]:seed==='2765743710'?[65]:[1,219]).map(id=>{
+  const stages=createPedestrianStages(street,{metricStreets:true,expandedSettings:streetSettings,designedPlazas:true,composedPlazas:true,refinedUrban:true,roadRefinement:true,surfaceIntegrity,refineParcelNetwork:session.refineParcelNetwork});
+  const road=stages.roadsExport(inspectTrafficApproaches(baseline.intersectionTraffic)),report={schema:'chugga-road-refinement/1',seed,world:{width:street.width,height:street.height},stageInputs:baseline.stageInputs.slice(0,2).map(input=>({...input,roadRefinement:true,surfaceIntegrity})),...road.roadRefinement,baselineExportTraffic:inspectTrafficApproaches(baseline.intersectionTraffic),baselineSource:reference,seconds:(performance.now()-start)/1000,blocks:street.blocks.length};
+  const examples=report.surface?[]:(seed==='1788529936'?[135,136]:seed==='2765743710'?[65]:[1,219]).map(id=>{
     const original=baseline.intersectionTraffic.find(j=>j.id===id);
     const nearest=road.intersectionTraffic.map(j=>({id:j.id,at:j.at,approaches:j.approaches.length,distance:Math.hypot(j.at[0]-original.at[0],j.at[1]-original.at[1])})).sort((a,b)=>a.distance-b.distance).slice(0,3);
     const connections=(road.networkConnections??[]).filter(j=>Math.hypot(j.at[0]-original.at[0],j.at[1]-original.at[1])<6).map(j=>({id:j.id,at:j.at,approaches:j.legs.length,trafficJunction:j.trafficJunction}));

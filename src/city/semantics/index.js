@@ -1,3 +1,4 @@
+import { validateSurface } from './road-surface.js';
 import { isAvenue, laneWidth, medianWidth, lanesPerDirection, metricRoadWidths, oneWayWidth, originalRoadWidths, sidewalkWidth } from '../mapgenerator-profiles.js';
 import { avenueMedians, metricRoadDisplay, reserveStreetCorridors } from './metric-roads.js';
 
@@ -120,7 +121,7 @@ function replaceLandlockedBuildings(plans, exclusions, curbs, firstId) {
   }).map((record, index) => fencedGreenspace({ ...record, id: firstId + index, streetSidewalk: empty }));
 }
 
-export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, miniParkAlgorithms = false, miniParkRobot, roadRefinement=false, refineParcelNetwork } = {}) {
+export function createPedestrianStages(city, { metricStreets = false, expandedSettings = null, designedPlazas = false, composedPlazas = false, refinedUrban = !!city.civicReservations, tracePlazas = false, architecturalPlazas = false, activityPlazas = false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, miniParkAlgorithms = false, miniParkRobot, surfaceIntegrity=false,roadRefinement=false, refineParcelNetwork } = {}) {
   largeParkArchitecture ||= landscapeRooms || landscapeComposition;
   metricStreets ||= expandedSettings !== null;
   const roadWidths = metricStreets ? metricRoadWidths : originalRoadWidths;
@@ -162,8 +163,9 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
   let refinement=null;
   if(roadRefinement){
     const prepared=prepareStreetProfiles(streetLines,water,city.seed,expandedSettings??{},designedPlazas,radialStreets?.configurations);
-    refinement=refineRoadNetwork(streetLines,{bounds,water,protectedGround:union(parkInteriors),radialConfigurations:radialStreets?.configurations,
+    refinement=refineRoadNetwork(streetLines,{surfaceIntegrity,bounds,water,protectedGround:union(parkInteriors),radialConfigurations:radialStreets?.configurations,
       widths:new Map(prepared.profiles.map(p=>[p.shape,Math.max(-p.left,p.right)*2]))});
+    refinement.surfaceIntegrity=surfaceIntegrity;
     refinement.prepared=prepared;
     refinement.originalStreets=streetLines;
     streetLines=refinement.streets;
@@ -189,6 +191,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     return polygonal(intersection(streetBuffer(street, roadWidths[kind] / 2), bounds));
   })]);
   const pavement = union(roadShapes.flatMap(([, shapes]) => shapes));
+  if(surfaceIntegrity)refinement.diagnostics.surface=validateSurface(expanded.profiles,cleanArea(pavement),bounds);
   const findRoadWidth = metricStreets && spatialIndex(Object.entries(streetLines).flatMap(([kind, routes]) =>
     routes.map((shape, index) => ({ shape, width: expanded?.byKind[kind][index].widthForCrossing ?? roadWidths[kind] }))), item => item.shape);
   const widthAt = metricStreets ? at => {
@@ -281,7 +284,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
       ...(refinement&&{networkConnections:intersectionLegs(crossingRoads,road,.75,"connections").map((node,index)=>({...node,id:index+1,trafficJunction:node.legs.length>=3}))}),
       crossings:crossings.map(({shape,strip,...crossing})=>({...crossing,geometry:write(shape),transition:write(strip)})),
       signalPoles:writeFurniture(signals),trafficSignals:signalIds(trafficSignals,roadJunctions),
-      ...(refinement&&{roadRefinement:{...refinement.diagnostics,compoundJunctions:roadJunctions.filter(j=>j.members),baselineTraffic:referenceTraffic??baselineTrafficMetrics(),exportedTraffic:inspectTrafficApproaches(traffic,layout?.displayed.lanes)}}),
+      ...(refinement&&{roadRefinement:{...refinement.diagnostics,...(surfaceIntegrity&&{surface:validateSurface(expanded.profiles,cleanArea(pavement),bounds,layout.displayed.lanes)}),compoundJunctions:roadJunctions.filter(j=>j.members),baselineTraffic:referenceTraffic??baselineTrafficMetrics(),exportedTraffic:inspectTrafficApproaches(traffic,layout?.displayed.lanes)}}),
       ...(layout&&{laneLayout:layout.displayed,median:write(layout.median),intersectionTraffic:traffic})};
   }
 

@@ -1,7 +1,7 @@
 import { seededRandom } from '../../streets/geometry.js';
 import { expandedDefaults, hasMedian, lanesPerDirection, sidewalkWidth } from '../mapgenerator-profiles.js';
 import { cleanArea, cleanPoints, intersection, line, lines, offsetLine, point, polygon, polygons, readGeometry,
-  spatialIndex, streetBuffer, subtract, union, write } from './geometry.js';
+  spatialIndex, surfaceBand, streetBuffer, subtract, union, write } from './geometry.js';
 import { compoundRoadJunctions, intersectionLegs } from './links.js';
 
 export const laneDimensions = {
@@ -176,6 +176,7 @@ export function planExpandedStreets(streets,bounds,water,seed,settings={},preser
     return {...original,kind,index,shape,...measure(shape),junctions:[],pockets:[]};
   })):prepared.profiles;
   const coordinates = Object.fromEntries(Object.entries(streets).map(([kind, routes]) => [kind, routes.map(route => route.getCoordinates())]));
+  const corridor=refinement?.surfaceIntegrity?surfaceBand:band;
   const rawJunctions = intersectionLegs(coordinates, subtract(bounds, water), 0.75,!!refinement).filter(j => j.approaches.length >= 3);
   const junctions = refinement ? compoundRoadJunctions(coordinates,rawJunctions,profiles.map(p=>p.width)) : rawJunctions;
   planPockets(profiles, junctions, preferences.turningFrequency, random);
@@ -189,13 +190,13 @@ export function planExpandedStreets(streets,bounds,water,seed,settings={},preser
       const pocket = profile.pockets.find(p => middle >= p.range[0] && middle <= p.range[1]);
       return [{ start, end, pocket, lanes: sectionLanes(profile, pocket).map(lane => ({ ...lane, id: profile.id + ':' + i + ':' + lane.key })) }];
     });
-    profile.pavement = cleanArea(intersection(band(profile.shape, profile.left, profile.right), bounds));
-    profile.corridor = band(profile.shape, profile.left - sidewalkWidth - 0.005, profile.right + sidewalkWidth + 0.005);
+    profile.pavement = cleanArea(intersection(corridor(profile.shape, profile.left, profile.right), bounds));
+    profile.corridor = corridor(profile.shape, profile.left - sidewalkWidth - 0.005, profile.right + sidewalkWidth + 0.005);
     profile.widthForCrossing = Math.max(-profile.left, profile.right) * 2;
   }
   const byKind = Object.fromEntries(Object.entries(streets).map(([kind]) =>
     [kind, profiles.filter(profile => profile.kind === kind)]));
-  return { profiles, byKind, preferences, junctions };
+  return { profiles, byKind, preferences, junctions, ...(refinement?.surfaceIntegrity&&{surfaceIntegrity:true}) };
 }
 
 export function approachLaneSection(profile, station, sign) {
@@ -214,6 +215,7 @@ function rectangle(at, direction, length, width) {
 }
 
 export function finalizeExpandedStreets(plan, bounds, water, junctions, crossings, driveway, pavement, widthAt) {
+  const corridor=plan.surfaceIntegrity?surfaceBand:band;
   const openings = spatialIndex([
     ...junctions.flatMap(({ at, legs, envelope }) => {
       if (envelope) return [readGeometry(envelope)];
@@ -230,7 +232,7 @@ export function finalizeExpandedStreets(plan, bounds, water, junctions, crossing
   const findWater = spatialIndex(polygons(water));
   const turnExclusions = spatialIndex(plan.profiles.flatMap(profile => profile.sections.flatMap(section =>
     section.lanes.filter(lane => lane.type === 'turn').map(lane =>
-      band(profile.slice(section.start, section.end), lane.offset - lane.width / 2, lane.offset + lane.width / 2)))));
+      corridor(profile.slice(section.start, section.end), lane.offset - lane.width / 2, lane.offset + lane.width / 2)))));
   const lanes = [], medians = [], parkingAreas = [], planting = [], stalls = [], center = [], separators = [], turns = [], oneWayArrows = [];
   const references = [];
   for (const profile of plan.profiles) {
@@ -238,13 +240,13 @@ export function finalizeExpandedStreets(plan, bounds, water, junctions, crossing
     const junctionMask = union(intersections);
     const relevantParking = union([junctionMask, ...findWater(profile.pavement), ...parkingExclusions(profile.pavement),
       ...turnExclusions(profile.pavement)]);
-    const clearLine = (shape, mask) => lines(subtract(intersection(shape, bounds), mask))
+    const clearLine = (shape, mask) => lines(subtract(intersection(shape, plan.surfaceIntegrity?profile.pavement:bounds), mask))
       .filter(part => part.getLength() > 0.45).map(part => write(part).coordinates);
     for (const { start, end, lanes: crossSection } of profile.sections) {
-      const route = profile.slice(start, end);
+      const route = plan.surfaceIntegrity&&start===0&&end===profile.length?profile.shape:profile.slice(start, end);
       for (const [i, lane] of crossSection.entries()) {
         const centerline = offsetLine(route, lane.offset);
-        const unmasked = intersection(band(route, lane.offset - lane.width / 2, lane.offset + lane.width / 2), profile.pavement);
+        const unmasked = intersection(corridor(route, lane.offset - lane.width / 2, lane.offset + lane.width / 2), profile.pavement);
         const mask = lane.type === 'parking' ? relevantParking : junctionMask;
         const shape = cleanArea(subtract(unmasked, mask));
         lane.ground = shape;
