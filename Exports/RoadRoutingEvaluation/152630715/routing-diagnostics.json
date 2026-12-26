@@ -1,0 +1,2515 @@
+{
+  "seed": "152630715",
+  "source": "CHUGGA-roads-152630715-2026-12-23T23-23-51-197Z",
+  "centerlinesChanged": false,
+  "before": {
+    "junctions": 372,
+    "duplicateDirections": 0,
+    "duplicateLaneRoles": 0,
+    "bearingInconsistencies": 0,
+    "shortApproaches": 429,
+    "emptyApproaches": 436,
+    "emptyApproachDetails": [
+      {
+        "junction": 2,
+        "approach": "2.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 2,
+        "approach": "2.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 4,
+        "approach": "4.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 4,
+        "approach": "4.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 4,
+        "approach": "4.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 5,
+        "approach": "5.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 5,
+        "approach": "5.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 10,
+        "approach": "10.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 11,
+        "approach": "11.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 11,
+        "approach": "11.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 12,
+        "approach": "12.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 12,
+        "approach": "12.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 13,
+        "approach": "13.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 16,
+        "approach": "16.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 16,
+        "approach": "16.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 16,
+        "approach": "16.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 17,
+        "approach": "17.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 17,
+        "approach": "17.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 17,
+        "approach": "17.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 22,
+        "approach": "22.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 23,
+        "approach": "23.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 23,
+        "approach": "23.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 27,
+        "approach": "27.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 27,
+        "approach": "27.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 29,
+        "approach": "29.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 30,
+        "approach": "30.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 30,
+        "approach": "30.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 31,
+        "approach": "31.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 32,
+        "approach": "32.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 32,
+        "approach": "32.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 33,
+        "approach": "33.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 33,
+        "approach": "33.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 36,
+        "approach": "36.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 36,
+        "approach": "36.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 37,
+        "approach": "37.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 37,
+        "approach": "37.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 39,
+        "approach": "39.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 39,
+        "approach": "39.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 44,
+        "approach": "44.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 44,
+        "approach": "44.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 46,
+        "approach": "46.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 46,
+        "approach": "46.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 47,
+        "approach": "47.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 47,
+        "approach": "47.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 48,
+        "approach": "48.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 49,
+        "approach": "49.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 49,
+        "approach": "49.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 50,
+        "approach": "50.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 50,
+        "approach": "50.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 53,
+        "approach": "53.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 54,
+        "approach": "54.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 54,
+        "approach": "54.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 55,
+        "approach": "55.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 55,
+        "approach": "55.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 56,
+        "approach": "56.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 58,
+        "approach": "58.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 59,
+        "approach": "59.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 59,
+        "approach": "59.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 59,
+        "approach": "59.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 63,
+        "approach": "63.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 64,
+        "approach": "64.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 65,
+        "approach": "65.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 65,
+        "approach": "65.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 68,
+        "approach": "68.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 69,
+        "approach": "69.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 69,
+        "approach": "69.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 72,
+        "approach": "72.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 73,
+        "approach": "73.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 73,
+        "approach": "73.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 74,
+        "approach": "74.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 74,
+        "approach": "74.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 75,
+        "approach": "75.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 75,
+        "approach": "75.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 76,
+        "approach": "76.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 77,
+        "approach": "77.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 78,
+        "approach": "78.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 78,
+        "approach": "78.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 79,
+        "approach": "79.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 79,
+        "approach": "79.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 80,
+        "approach": "80.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 80,
+        "approach": "80.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 80,
+        "approach": "80.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 81,
+        "approach": "81.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 81,
+        "approach": "81.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 83,
+        "approach": "83.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 83,
+        "approach": "83.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 83,
+        "approach": "83.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 84,
+        "approach": "84.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 84,
+        "approach": "84.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 84,
+        "approach": "84.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 85,
+        "approach": "85.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 86,
+        "approach": "86.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 86,
+        "approach": "86.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 86,
+        "approach": "86.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 87,
+        "approach": "87.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 87,
+        "approach": "87.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 87,
+        "approach": "87.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 87,
+        "approach": "87.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 88,
+        "approach": "88.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 88,
+        "approach": "88.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 88,
+        "approach": "88.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 89,
+        "approach": "89.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 89,
+        "approach": "89.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 89,
+        "approach": "89.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 90,
+        "approach": "90.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 90,
+        "approach": "90.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 90,
+        "approach": "90.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 91,
+        "approach": "91.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 91,
+        "approach": "91.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 91,
+        "approach": "91.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 91,
+        "approach": "91.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 93,
+        "approach": "93.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 96,
+        "approach": "96.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 96,
+        "approach": "96.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 96,
+        "approach": "96.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 97,
+        "approach": "97.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 98,
+        "approach": "98.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 98,
+        "approach": "98.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 99,
+        "approach": "99.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 99,
+        "approach": "99.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 99,
+        "approach": "99.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 100,
+        "approach": "100.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 100,
+        "approach": "100.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 102,
+        "approach": "102.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 103,
+        "approach": "103.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 104,
+        "approach": "104.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 104,
+        "approach": "104.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 105,
+        "approach": "105.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 105,
+        "approach": "105.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 107,
+        "approach": "107.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 107,
+        "approach": "107.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 108,
+        "approach": "108.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 109,
+        "approach": "109.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 111,
+        "approach": "111.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 111,
+        "approach": "111.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 112,
+        "approach": "112.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 112,
+        "approach": "112.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 114,
+        "approach": "114.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 115,
+        "approach": "115.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 116,
+        "approach": "116.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 116,
+        "approach": "116.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 116,
+        "approach": "116.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 117,
+        "approach": "117.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 117,
+        "approach": "117.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 118,
+        "approach": "118.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 118,
+        "approach": "118.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 118,
+        "approach": "118.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 119,
+        "approach": "119.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 119,
+        "approach": "119.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 120,
+        "approach": "120.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 120,
+        "approach": "120.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 121,
+        "approach": "121.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 121,
+        "approach": "121.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 122,
+        "approach": "122.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 122,
+        "approach": "122.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 123,
+        "approach": "123.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 124,
+        "approach": "124.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 125,
+        "approach": "125.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 125,
+        "approach": "125.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 126,
+        "approach": "126.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 126,
+        "approach": "126.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 128,
+        "approach": "128.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 128,
+        "approach": "128.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 130,
+        "approach": "130.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 130,
+        "approach": "130.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 131,
+        "approach": "131.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 132,
+        "approach": "132.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 132,
+        "approach": "132.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 134,
+        "approach": "134.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 134,
+        "approach": "134.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 135,
+        "approach": "135.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 135,
+        "approach": "135.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 136,
+        "approach": "136.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 136,
+        "approach": "136.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 137,
+        "approach": "137.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 137,
+        "approach": "137.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 140,
+        "approach": "140.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 141,
+        "approach": "141.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 141,
+        "approach": "141.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 141,
+        "approach": "141.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 145,
+        "approach": "145.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 148,
+        "approach": "148.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 150,
+        "approach": "150.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 150,
+        "approach": "150.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 152,
+        "approach": "152.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 154,
+        "approach": "154.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 154,
+        "approach": "154.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 154,
+        "approach": "154.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 154,
+        "approach": "154.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 155,
+        "approach": "155.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 157,
+        "approach": "157.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 157,
+        "approach": "157.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 159,
+        "approach": "159.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 159,
+        "approach": "159.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 161,
+        "approach": "161.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 161,
+        "approach": "161.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 163,
+        "approach": "163.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 163,
+        "approach": "163.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 165,
+        "approach": "165.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 165,
+        "approach": "165.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 168,
+        "approach": "168.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 168,
+        "approach": "168.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 169,
+        "approach": "169.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 169,
+        "approach": "169.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 170,
+        "approach": "170.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 171,
+        "approach": "171.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 171,
+        "approach": "171.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 172,
+        "approach": "172.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 172,
+        "approach": "172.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 173,
+        "approach": "173.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 173,
+        "approach": "173.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 174,
+        "approach": "174.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 174,
+        "approach": "174.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 175,
+        "approach": "175.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 175,
+        "approach": "175.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 177,
+        "approach": "177.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 178,
+        "approach": "178.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 179,
+        "approach": "179.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 179,
+        "approach": "179.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 179,
+        "approach": "179.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 180,
+        "approach": "180.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 183,
+        "approach": "183.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 184,
+        "approach": "184.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 184,
+        "approach": "184.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 188,
+        "approach": "188.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 189,
+        "approach": "189.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 189,
+        "approach": "189.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 190,
+        "approach": "190.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 191,
+        "approach": "191.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 191,
+        "approach": "191.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 191,
+        "approach": "191.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 191,
+        "approach": "191.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 192,
+        "approach": "192.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 192,
+        "approach": "192.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 193,
+        "approach": "193.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 193,
+        "approach": "193.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 194,
+        "approach": "194.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 194,
+        "approach": "194.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 198,
+        "approach": "198.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 199,
+        "approach": "199.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 200,
+        "approach": "200.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 201,
+        "approach": "201.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 201,
+        "approach": "201.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 202,
+        "approach": "202.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 202,
+        "approach": "202.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 202,
+        "approach": "202.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 203,
+        "approach": "203.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 204,
+        "approach": "204.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 204,
+        "approach": "204.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 205,
+        "approach": "205.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 205,
+        "approach": "205.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 205,
+        "approach": "205.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 206,
+        "approach": "206.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 210,
+        "approach": "210.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 210,
+        "approach": "210.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 213,
+        "approach": "213.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 215,
+        "approach": "215.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 215,
+        "approach": "215.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 219,
+        "approach": "219.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 220,
+        "approach": "220.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 220,
+        "approach": "220.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 220,
+        "approach": "220.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 224,
+        "approach": "224.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 224,
+        "approach": "224.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 229,
+        "approach": "229.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 229,
+        "approach": "229.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 232,
+        "approach": "232.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 233,
+        "approach": "233.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 233,
+        "approach": "233.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 234,
+        "approach": "234.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 236,
+        "approach": "236.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 236,
+        "approach": "236.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 237,
+        "approach": "237.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 237,
+        "approach": "237.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 238,
+        "approach": "238.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 238,
+        "approach": "238.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 241,
+        "approach": "241.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 242,
+        "approach": "242.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 242,
+        "approach": "242.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 243,
+        "approach": "243.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 243,
+        "approach": "243.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 244,
+        "approach": "244.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 244,
+        "approach": "244.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 245,
+        "approach": "245.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 245,
+        "approach": "245.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 247,
+        "approach": "247.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 247,
+        "approach": "247.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 248,
+        "approach": "248.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 248,
+        "approach": "248.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 250,
+        "approach": "250.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 251,
+        "approach": "251.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 252,
+        "approach": "252.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 252,
+        "approach": "252.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 252,
+        "approach": "252.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 252,
+        "approach": "252.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 253,
+        "approach": "253.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 254,
+        "approach": "254.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 254,
+        "approach": "254.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 254,
+        "approach": "254.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 258,
+        "approach": "258.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 258,
+        "approach": "258.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 260,
+        "approach": "260.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 264,
+        "approach": "264.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 265,
+        "approach": "265.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 265,
+        "approach": "265.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 265,
+        "approach": "265.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 266,
+        "approach": "266.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 266,
+        "approach": "266.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 269,
+        "approach": "269.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 269,
+        "approach": "269.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 271,
+        "approach": "271.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 271,
+        "approach": "271.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 271,
+        "approach": "271.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 272,
+        "approach": "272.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 272,
+        "approach": "272.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 272,
+        "approach": "272.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 274,
+        "approach": "274.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 275,
+        "approach": "275.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 275,
+        "approach": "275.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 276,
+        "approach": "276.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 277,
+        "approach": "277.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 278,
+        "approach": "278.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 279,
+        "approach": "279.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 279,
+        "approach": "279.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 282,
+        "approach": "282.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 282,
+        "approach": "282.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 283,
+        "approach": "283.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 283,
+        "approach": "283.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 285,
+        "approach": "285.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 285,
+        "approach": "285.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 286,
+        "approach": "286.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 286,
+        "approach": "286.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 286,
+        "approach": "286.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 287,
+        "approach": "287.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 287,
+        "approach": "287.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 291,
+        "approach": "291.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 292,
+        "approach": "292.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 292,
+        "approach": "292.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 292,
+        "approach": "292.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 293,
+        "approach": "293.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 293,
+        "approach": "293.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 294,
+        "approach": "294.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 294,
+        "approach": "294.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 294,
+        "approach": "294.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 295,
+        "approach": "295.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 296,
+        "approach": "296.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 298,
+        "approach": "298.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 299,
+        "approach": "299.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 300,
+        "approach": "300.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 301,
+        "approach": "301.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 301,
+        "approach": "301.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 302,
+        "approach": "302.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 304,
+        "approach": "304.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 304,
+        "approach": "304.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 305,
+        "approach": "305.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 305,
+        "approach": "305.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 306,
+        "approach": "306.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 307,
+        "approach": "307.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 307,
+        "approach": "307.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 308,
+        "approach": "308.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 309,
+        "approach": "309.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 310,
+        "approach": "310.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 312,
+        "approach": "312.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 312,
+        "approach": "312.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 313,
+        "approach": "313.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 313,
+        "approach": "313.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 316,
+        "approach": "316.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 317,
+        "approach": "317.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 318,
+        "approach": "318.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 318,
+        "approach": "318.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 319,
+        "approach": "319.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 320,
+        "approach": "320.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 322,
+        "approach": "322.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 322,
+        "approach": "322.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 323,
+        "approach": "323.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 324,
+        "approach": "324.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 324,
+        "approach": "324.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 326,
+        "approach": "326.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 327,
+        "approach": "327.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 327,
+        "approach": "327.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 328,
+        "approach": "328.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 328,
+        "approach": "328.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 328,
+        "approach": "328.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 328,
+        "approach": "328.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 329,
+        "approach": "329.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 332,
+        "approach": "332.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 332,
+        "approach": "332.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 332,
+        "approach": "332.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 334,
+        "approach": "334.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 338,
+        "approach": "338.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 338,
+        "approach": "338.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 339,
+        "approach": "339.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 339,
+        "approach": "339.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 339,
+        "approach": "339.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 342,
+        "approach": "342.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 343,
+        "approach": "343.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 343,
+        "approach": "343.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 347,
+        "approach": "347.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 347,
+        "approach": "347.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 347,
+        "approach": "347.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 347,
+        "approach": "347.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 348,
+        "approach": "348.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 348,
+        "approach": "348.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 349,
+        "approach": "349.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 349,
+        "approach": "349.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 350,
+        "approach": "350.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 352,
+        "approach": "352.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 352,
+        "approach": "352.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 354,
+        "approach": "354.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 354,
+        "approach": "354.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 355,
+        "approach": "355.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 355,
+        "approach": "355.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 357,
+        "approach": "357.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 357,
+        "approach": "357.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 357,
+        "approach": "357.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 357,
+        "approach": "357.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 358,
+        "approach": "358.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 358,
+        "approach": "358.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 361,
+        "approach": "361.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 361,
+        "approach": "361.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 362,
+        "approach": "362.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 363,
+        "approach": "363.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 364,
+        "approach": "364.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 365,
+        "approach": "365.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 365,
+        "approach": "365.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 365,
+        "approach": "365.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 367,
+        "approach": "367.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 367,
+        "approach": "367.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 367,
+        "approach": "367.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 368,
+        "approach": "368.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 369,
+        "approach": "369.1",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 369,
+        "approach": "369.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 369,
+        "approach": "369.3",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 370,
+        "approach": "370.4",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 371,
+        "approach": "371.2",
+        "reason": "unavailable-in-export"
+      },
+      {
+        "junction": 371,
+        "approach": "371.3",
+        "reason": "unavailable-in-export"
+      }
+    ],
+    "laneLessJunctions": 28,
+    "unroutableJunctions": 60,
+    "unroutableJunctionIds": [
+      4,
+      16,
+      17,
+      30,
+      47,
+      49,
+      54,
+      55,
+      59,
+      65,
+      78,
+      80,
+      83,
+      84,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      96,
+      99,
+      116,
+      117,
+      118,
+      130,
+      141,
+      154,
+      169,
+      179,
+      189,
+      191,
+      192,
+      202,
+      204,
+      205,
+      220,
+      242,
+      244,
+      252,
+      254,
+      265,
+      269,
+      271,
+      272,
+      286,
+      292,
+      294,
+      304,
+      322,
+      324,
+      328,
+      332,
+      339,
+      347,
+      357,
+      365,
+      367,
+      369,
+      371
+    ],
+    "validMovements": 1955,
+    "compoundJunctions": 0,
+    "directedLaneNetwork": {
+      "lanes": 2439,
+      "laneComponents": 2451,
+      "edges": 2548,
+      "isolatedLanes": 274,
+      "strongComponents": 2065,
+      "largestStrongComponent": 305
+    }
+  },
+  "after": {
+    "junctions": 369,
+    "duplicateDirections": 1,
+    "duplicateLaneRoles": 0,
+    "bearingInconsistencies": 0,
+    "shortApproaches": 110,
+    "emptyApproaches": 34,
+    "emptyApproachDetails": [
+      {
+        "junction": 16,
+        "approach": "16.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 30,
+        "approach": "30.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 32,
+        "approach": "32.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 36,
+        "approach": "36.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 46,
+        "approach": "46.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 47,
+        "approach": "47.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 53,
+        "approach": "53.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 54,
+        "approach": "54.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 55,
+        "approach": "55.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 58,
+        "approach": "58.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 75,
+        "approach": "75.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 77,
+        "approach": "77.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 87,
+        "approach": "87.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 94,
+        "approach": "94.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 94,
+        "approach": "94.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 97,
+        "approach": "97.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 114,
+        "approach": "114.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 115,
+        "approach": "115.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 157,
+        "approach": "157.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 157,
+        "approach": "157.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 188,
+        "approach": "188.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 189,
+        "approach": "189.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 202,
+        "approach": "202.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 203,
+        "approach": "203.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 240,
+        "approach": "240.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 241,
+        "approach": "241.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 256,
+        "approach": "256.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 273,
+        "approach": "273.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 315,
+        "approach": "315.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 326,
+        "approach": "326.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 350,
+        "approach": "350.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 353,
+        "approach": "353.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 356,
+        "approach": "356.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 356,
+        "approach": "356.4",
+        "reason": "no-exposed-travel-lane"
+      }
+    ],
+    "laneLessJunctions": 0,
+    "unroutableJunctions": 0,
+    "unroutableJunctionIds": [],
+    "validMovements": 3583,
+    "compoundJunctions": 3,
+    "directedLaneNetwork": {
+      "lanes": 2381,
+      "laneComponents": 2397,
+      "edges": 4128,
+      "isolatedLanes": 21,
+      "strongComponents": 464,
+      "largestStrongComponent": 1916
+    }
+  },
+  "examples": [
+    {
+      "id": 362,
+      "at": [
+        122.1368905813842,
+        398.4377696738809
+      ],
+      "controller": 360,
+      "members": [
+        {
+          "id": 362,
+          "at": [
+            122.1368905813842,
+            398.4377696738809
+          ]
+        },
+        {
+          "id": 371,
+          "at": [
+            120.6708767670145,
+            398.068649208731
+          ]
+        }
+      ],
+      "validMovements": 11
+    },
+    {
+      "id": 371,
+      "at": [
+        120.6708767670145,
+        398.068649208731
+      ],
+      "controller": 360,
+      "members": [
+        {
+          "id": 362,
+          "at": [
+            122.1368905813842,
+            398.4377696738809
+          ]
+        },
+        {
+          "id": 371,
+          "at": [
+            120.6708767670145,
+            398.068649208731
+          ]
+        }
+      ],
+      "validMovements": 11
+    }
+  ],
+  "schema": "chugga-road-routing-replay/1"
+}

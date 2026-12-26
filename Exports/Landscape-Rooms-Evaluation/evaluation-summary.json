@@ -1,0 +1,3467 @@
+{
+  "schema": "chugga-landscape-rooms-evaluation/1",
+  "units": "meters",
+  "seeds": [
+    {
+      "seed": "203109",
+      "world": {
+        "width": 500,
+        "height": 500
+      },
+      "reference": false,
+      "stage": 7,
+      "parks": 0,
+      "rooms": 0,
+      "loops": 0,
+      "entrances": 0,
+      "accessibleEntrances": 0,
+      "destinations": 0,
+      "accessibleDestinations": 0,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": true,
+      "invalidPolygons": 0,
+      "overlappingSurfaces": 0,
+      "sourceAreaOverlap": [],
+      "legacyMetrics": [],
+      "newMetrics": []
+    },
+    {
+      "seed": "234875",
+      "world": {
+        "width": 500,
+        "height": 500
+      },
+      "reference": false,
+      "stage": 7,
+      "parks": 2,
+      "rooms": 9,
+      "loops": 5,
+      "entrances": 13,
+      "accessibleEntrances": 13,
+      "destinations": 8,
+      "accessibleDestinations": 8,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": true,
+      "invalidPolygons": 0,
+      "overlappingSurfaces": 0,
+      "sourceAreaOverlap": [
+        {
+          "id": "large-park-1-1",
+          "sourceAreaOverlap": null
+        },
+        {
+          "id": "large-park-2-1",
+          "sourceAreaOverlap": null
+        }
+      ],
+      "legacyMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "recreational",
+          "area": 23691.213831278747,
+          "pathLengths": {
+            "promenade": 64.49999999999999,
+            "primary": 438.25877077313544,
+            "secondary": 230.46547464071455,
+            "connector": 615.1379418755645,
+            "scenic": 119.468218194391
+          },
+          "pathCoverage": {
+            "promenade": 342.009005253688,
+            "primary": 1635.2777076322982,
+            "secondary": 624.6575029822559,
+            "connector": 1324.8091653242802,
+            "scenic": 143.21036150390648
+          },
+          "pathCoverageShares": {
+            "promenade": 0.014436111534401184,
+            "primary": 0.06902464851645945,
+            "secondary": 0.02636663142002208,
+            "connector": 0.05591985175428949,
+            "scenic": 0.00604487226884215
+          },
+          "pathCoverageShare": 0.16154220667759972,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 64.49999999999999,
+            "primary": 275.72166757032386,
+            "secondary": 68.63285616981702,
+            "connector": 94.42062142126967,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.3428700913138041,
+          "majorNearBoundaryShare": 0.6767095620174576,
+          "straightPathLengthShare": 0.5373425233523321,
+          "independentGraphCycles": 10,
+          "interiorCycleRank": 2,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 9,
+          "facilityTypes": {
+            "basketball": 1,
+            "tennis": 1,
+            "playground": 1,
+            "restroom": 2,
+            "multipurpose": 1,
+            "kioskCourt": 1,
+            "pond": 1,
+            "maintenance": 1
+          },
+          "facilityHullShare": 0.1931124277199331,
+          "nearestFacilitySpacing": 26.933479845387648,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 16510.941405716352,
+          "largestLawn": 6573.914358233899,
+          "largestLawnShare": 0.3981550292436932,
+          "robotCenterArea": 2328.9611141021055,
+          "robotCenterShare": 0.09830484544558259,
+          "robotEligibleLength": 1348.3621872894144,
+          "robotClearCenterlineLength": 1348.3621872894144,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 9,
+          "accessibleDestinations": 9,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "cultural",
+          "area": 10799.14926011707,
+          "pathLengths": {
+            "promenade": 58.500000000000036,
+            "primary": 265.7447091579519,
+            "secondary": 202.03635359534923,
+            "connector": 106.74068611263752,
+            "scenic": 0
+          },
+          "pathCoverage": {
+            "promenade": 312.0090052536881,
+            "primary": 990.0080501144431,
+            "secondary": 498.1569880230009,
+            "connector": 249.8835833435512,
+            "scenic": 0
+          },
+          "pathCoverageShares": {
+            "promenade": 0.02889199859529543,
+            "primary": 0.09167463346123904,
+            "secondary": 0.046129280744620485,
+            "connector": 0.023139191553394854,
+            "scenic": 0
+          },
+          "pathCoverageShare": 0.17142481072986668,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 58.500000000000036,
+            "primary": 187.11171936868917,
+            "secondary": 94.11933738408223,
+            "connector": 35.49547380908356,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.592754563700339,
+          "majorNearBoundaryShare": 0.7574887497980495,
+          "straightPathLengthShare": 0.8215564024697523,
+          "independentGraphCycles": 5,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 5,
+          "facilityTypes": {
+            "cultural": 1,
+            "restaurantCourt": 1,
+            "pond": 1,
+            "restroom": 1,
+            "kioskCourt": 1
+          },
+          "facilityHullShare": 0.1640611046423415,
+          "nearestFacilitySpacing": 29.951846597012075,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 6141.654821921901,
+          "largestLawn": 1921.8116809002076,
+          "largestLawnShare": 0.3129143100065688,
+          "robotCenterArea": 2236.7086745914316,
+          "robotCenterShare": 0.20711897027406992,
+          "robotEligibleLength": 633.0217488659384,
+          "robotClearCenterlineLength": 633.0217488659384,
+          "robotClearCenterlineShare": 1,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 5,
+          "accessibleDestinations": 5,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ],
+      "newMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "gathering",
+          "area": 23691.213831278747,
+          "pathLengths": {
+            "promenade": 117,
+            "primary": 446.7627126755285,
+            "secondary": 304.28872153977517,
+            "connector": 220.05382268137194,
+            "scenic": 180.0345697982915
+          },
+          "pathCoverage": {
+            "promenade": 603.9600660833922,
+            "primary": 1681.709834402577,
+            "secondary": 804.7867455973535,
+            "connector": 448.301223474014,
+            "scenic": 215.71516301449878
+          },
+          "pathCoverageShares": {
+            "promenade": 0.02549299796897714,
+            "primary": 0.07098453656191603,
+            "secondary": 0.033969840098898585,
+            "connector": 0.018922678536721336,
+            "scenic": 0.00910528116249143
+          },
+          "pathCoverageShare": 0.1443792956240289,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 81.74685171748929,
+            "primary": 143.3365915862558,
+            "secondary": 167.31645727328134,
+            "connector": 0,
+            "scenic": 96.82663683559964
+          },
+          "nearBoundaryShare": 0.38578280337401816,
+          "majorNearBoundaryShare": 0.39925209355463526,
+          "straightPathLengthShare": 0.16277167613428936,
+          "independentGraphCycles": 11,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 5,
+          "facilityTypes": {
+            "pond": 1,
+            "playground": 1,
+            "tennis": 1,
+            "restaurantCourt": 1,
+            "restroom": 1
+          },
+          "facilityHullShare": 0.1636995204933482,
+          "nearestFacilitySpacing": 39.43935297374129,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "waterfront": {
+              "count": 1,
+              "area": 4543.913798713866,
+              "facilities": 1,
+              "landscapeArea": 3709.246412515431
+            },
+            "meadow": {
+              "count": 1,
+              "area": 5878.059668903888,
+              "facilities": 0,
+              "landscapeArea": 4655.177809541354
+            },
+            "recreational": {
+              "count": 1,
+              "area": 2727.236618084919,
+              "facilities": 2,
+              "landscapeArea": 1750.545014611244
+            },
+            "woodland": {
+              "count": 1,
+              "area": 3956.542260904917,
+              "facilities": 0,
+              "landscapeArea": 3300.9739865978368
+            },
+            "commercial": {
+              "count": 1,
+              "area": 6585.461484671158,
+              "facilities": 2,
+              "landscapeArea": 5238.89861465281
+            }
+          },
+          "roomCount": 5,
+          "lawnArea": 18654.841837918666,
+          "largestLawn": 5257.535920289687,
+          "largestLawnShare": 0.2818322431232295,
+          "robotCenterArea": 2683.529270550154,
+          "robotCenterShare": 0.11327107549918682,
+          "robotEligibleLength": 1088.1052568966757,
+          "robotClearCenterlineLength": 1088.1052568966757,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 5,
+          "accessibleDestinations": 5,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "gathering",
+          "area": 10799.14926011707,
+          "pathLengths": {
+            "promenade": 97.50000000000003,
+            "primary": 315.4532974593684,
+            "secondary": 180.3434977779707,
+            "connector": 30.67205260256054,
+            "scenic": 150.02094150699122
+          },
+          "pathCoverage": {
+            "promenade": 500.33180989061555,
+            "primary": 1187.7228951973411,
+            "secondary": 485.29733405896377,
+            "connector": 78.80936162832995,
+            "scenic": 179.6908464659059
+          },
+          "pathCoverageShares": {
+            "promenade": 0.04633066900356849,
+            "primary": 0.10998300575247956,
+            "secondary": 0.04493847824210023,
+            "connector": 0.007297737972692453,
+            "scenic": 0.01663935205799331
+          },
+          "pathCoverageShare": 0.19675249081981847,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 0,
+            "primary": 160.61121242627584,
+            "secondary": 64.0483607601024,
+            "connector": 2.551812306113755,
+            "scenic": 115.32371986414554
+          },
+          "nearBoundaryShare": 0.44255765395261354,
+          "majorNearBoundaryShare": 0.3889331152321863,
+          "straightPathLengthShare": 0.22663865388947435,
+          "independentGraphCycles": 4,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 2,
+          "scenicCircuits": 1,
+          "facilityCount": 3,
+          "facilityTypes": {
+            "pond": 1,
+            "kioskCourt": 1,
+            "restroom": 1
+          },
+          "facilityHullShare": 0.03373917031964591,
+          "nearestFacilitySpacing": 35.616425941603524,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "waterfront": {
+              "count": 1,
+              "area": 2555.0448177295334,
+              "facilities": 1,
+              "landscapeArea": 1951.2525613730818
+            },
+            "commercial": {
+              "count": 1,
+              "area": 2290.8690075654363,
+              "facilities": 2,
+              "landscapeArea": 1372.850669014384
+            },
+            "meadow": {
+              "count": 1,
+              "area": 3514.460654693917,
+              "facilities": 0,
+              "landscapeArea": 2651.205365399365
+            },
+            "woodland": {
+              "count": 1,
+              "area": 2438.774780128183,
+              "facilities": 0,
+              "landscapeArea": 1748.5311692288224
+            }
+          },
+          "roomCount": 4,
+          "lawnArea": 7723.839765015655,
+          "largestLawn": 1504.593769759651,
+          "largestLawnShare": 0.19479867728154526,
+          "robotCenterArea": 1784.6854279173385,
+          "robotCenterShare": 0.16526166876019188,
+          "robotEligibleLength": 623.9688478398997,
+          "robotClearCenterlineLength": 623.9688478398997,
+          "robotClearCenterlineShare": 1,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 3,
+          "accessibleDestinations": 3,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ]
+    },
+    {
+      "seed": "2491458252",
+      "world": {
+        "width": 1000,
+        "height": 750
+      },
+      "reference": true,
+      "stage": 3,
+      "parks": 2,
+      "rooms": 10,
+      "loops": 6,
+      "entrances": 14,
+      "accessibleEntrances": 14,
+      "destinations": 11,
+      "accessibleDestinations": 11,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": null,
+      "invalidPolygons": null,
+      "overlappingSurfaces": null,
+      "sourceAreaOverlap": [
+        {
+          "id": "large-park-1-1",
+          "sourceAreaOverlap": 0.9999999999999996
+        },
+        {
+          "id": "large-park-2-1",
+          "sourceAreaOverlap": 0.9999999999999997
+        }
+      ],
+      "legacyMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "gathering",
+          "area": 18678.520855730792,
+          "pathLengths": {
+            "promenade": 75,
+            "primary": 368.7457152724871,
+            "secondary": 190.33821508096696,
+            "connector": 221.84013647621038,
+            "scenic": 117.0969435952351
+          },
+          "pathCoverage": {
+            "promenade": 394.5090052536881,
+            "primary": 1378.863730468709,
+            "secondary": 504.3938545419849,
+            "connector": 497.3809942983281,
+            "scenic": 140.39941150048503
+          },
+          "pathCoverageShares": {
+            "promenade": 0.021120998193636303,
+            "primary": 0.07382082024153734,
+            "secondary": 0.02700395060389543,
+            "connector": 0.0266285000905586,
+            "scenic": 0.0075166236440723745
+          },
+          "pathCoverageShare": 0.15082700413130654,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 29.348092873361523,
+            "primary": 285.16837526712334,
+            "secondary": 121.62607884523592,
+            "connector": 17.330183690726805,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.466046185866454,
+          "majorNearBoundaryShare": 0.7087763494174867,
+          "straightPathLengthShare": 0.6386740790456436,
+          "independentGraphCycles": 4,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 7,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 2,
+            "pond": 1,
+            "maintenance": 1
+          },
+          "facilityHullShare": 0.15348554740380588,
+          "nearestFacilitySpacing": 25.460755383536707,
+          "facilitiesNearBoundary": 2,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 12776.281593965321,
+          "largestLawn": 7708.133485920128,
+          "largestLawnShare": 0.6033158731849606,
+          "robotCenterArea": 2714.0934149221343,
+          "robotCenterShare": 0.14530558580549585,
+          "robotEligibleLength": 855.9240668296644,
+          "robotClearCenterlineLength": 855.9240668296644,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 7,
+          "accessibleDestinations": 7,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "cultural",
+          "area": 22996.946990532324,
+          "pathLengths": {
+            "promenade": 67.49999999999993,
+            "primary": 426.7902550650288,
+            "secondary": 167.04396146090613,
+            "connector": 151.7253253166462,
+            "scenic": 0
+          },
+          "pathCoverage": {
+            "promenade": 357.00900525368746,
+            "primary": 1597.1837579907158,
+            "secondary": 462.39631166660587,
+            "connector": 348.2457652113723,
+            "scenic": 0
+          },
+          "pathCoverageShares": {
+            "promenade": 0.015524191337252961,
+            "primary": 0.06945199111204912,
+            "secondary": 0.020106856438681667,
+            "connector": 0.015143130318765468,
+            "scenic": 0
+          },
+          "pathCoverageShare": 0.11588371063487393,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 67.49999999999993,
+            "primary": 198.15341395369998,
+            "secondary": 121.61885349090304,
+            "connector": 25.653295379950563,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.5078663266023158,
+          "majorNearBoundaryShare": 0.5374441661180445,
+          "straightPathLengthShare": 0.8758105017221761,
+          "independentGraphCycles": 2,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 7,
+          "facilityTypes": {
+            "cultural": 1,
+            "restaurantCourt": 1,
+            "pond": 1,
+            "restroom": 2,
+            "kioskCourt": 1,
+            "maintenance": 1
+          },
+          "facilityHullShare": 0.13213311079102838,
+          "nearestFacilitySpacing": 27.616239414701713,
+          "facilitiesNearBoundary": 3,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 16850.788216287092,
+          "largestLawn": 7192.41657553539,
+          "largestLawnShare": 0.42682968198387156,
+          "robotCenterArea": 2699.456955765506,
+          "robotCenterShare": 0.11738327513112295,
+          "robotEligibleLength": 813.0595418425813,
+          "robotClearCenterlineLength": 813.0595418425813,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 7,
+          "accessibleDestinations": 7,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ],
+      "newMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "landscape",
+          "area": 18678.520855730792,
+          "pathLengths": {
+            "promenade": 97.49999999999997,
+            "primary": 487.940167096509,
+            "secondary": 274.77454735774046,
+            "connector": 58.93248398494422,
+            "scenic": 197.6615774235154
+          },
+          "pathCoverage": {
+            "promenade": 506.0680253276819,
+            "primary": 1826.3461364105456,
+            "secondary": 734.007417112154,
+            "connector": 140.95002641802284,
+            "scenic": 236.82437741238527
+          },
+          "pathCoverageShares": {
+            "promenade": 0.027093581404890217,
+            "primary": 0.09777787815838752,
+            "secondary": 0.039296870602414526,
+            "connector": 0.007546102151593963,
+            "scenic": 0.012678968492289621
+          },
+          "pathCoverageShare": 0.16536232473621773,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 66.306298344812,
+            "primary": 93.11626064248932,
+            "secondary": 118.96895424566019,
+            "connector": 0,
+            "scenic": 106.56887004012283
+          },
+          "nearBoundaryShare": 0.3446967749476282,
+          "majorNearBoundaryShare": 0.272312300978523,
+          "straightPathLengthShare": 0.17122603229682748,
+          "independentGraphCycles": 8,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 4,
+          "facilityTypes": {
+            "pond": 1,
+            "kioskCourt": 1,
+            "restroom": 2
+          },
+          "facilityHullShare": 0.05499281179009944,
+          "nearestFacilitySpacing": 24.631876161585836,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "waterfront": {
+              "count": 1,
+              "area": 2809.1808719436963,
+              "facilities": 1,
+              "landscapeArea": 2191.6105048685686
+            },
+            "commercial": {
+              "count": 1,
+              "area": 2617.1872463684385,
+              "facilities": 2,
+              "landscapeArea": 1948.2167057972395
+            },
+            "civic": {
+              "count": 1,
+              "area": 4341.659623324014,
+              "facilities": 1,
+              "landscapeArea": 3817.7315270916934
+            },
+            "woodland": {
+              "count": 1,
+              "area": 3948.7402762847987,
+              "facilities": 0,
+              "landscapeArea": 3248.1455269635208
+            },
+            "meadow": {
+              "count": 1,
+              "area": 4961.752837809842,
+              "facilities": 0,
+              "landscapeArea": 3896.05225277635
+            }
+          },
+          "roomCount": 5,
+          "lawnArea": 15101.756517497377,
+          "largestLawn": 3058.352113146467,
+          "largestLawnShare": 0.20251631719813273,
+          "robotCenterArea": 1959.323310764917,
+          "robotCenterShare": 0.10489713430192592,
+          "robotEligibleLength": 919.1471984391936,
+          "robotClearCenterlineLength": 919.1471984391936,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 4,
+          "accessibleDestinations": 4,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "recreational",
+          "area": 22996.946990532324,
+          "pathLengths": {
+            "promenade": 88.50000000000001,
+            "primary": 525.2429702869506,
+            "secondary": 319.5636865864409,
+            "connector": 342.7410880248199,
+            "scenic": 212.56860475364144
+          },
+          "pathCoverage": {
+            "promenade": 461.24578060118955,
+            "primary": 1962.826628359531,
+            "secondary": 858.4365449607948,
+            "connector": 767.438875166305,
+            "scenic": 254.77251537941265
+          },
+          "pathCoverageShares": {
+            "promenade": 0.02005682670795741,
+            "primary": 0.08535161772419672,
+            "secondary": 0.03732828298096295,
+            "connector": 0.03337133731195945,
+            "scenic": 0.011078536445916089
+          },
+          "pathCoverageShare": 0.1739412238625255,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 66.25307330978151,
+            "primary": 118.74669928565646,
+            "secondary": 114.11232119470743,
+            "connector": 34.43693503388856,
+            "scenic": 110.46022742856289
+          },
+          "nearBoundaryShare": 0.2982697700159202,
+          "majorNearBoundaryShare": 0.3014287438745617,
+          "straightPathLengthShare": 0.2597699859756301,
+          "independentGraphCycles": 9,
+          "interiorCycleRank": 2,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 7,
+          "facilityTypes": {
+            "basketball": 1,
+            "tennis": 1,
+            "playground": 1,
+            "restroom": 2,
+            "pond": 1,
+            "kioskCourt": 1
+          },
+          "facilityHullShare": 0.20613835963907326,
+          "nearestFacilitySpacing": 30.42320355503757,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {
+            "woodland": {
+              "count": 1,
+              "area": 4975.042978825633,
+              "facilities": 0,
+              "landscapeArea": 4070.370412459165
+            },
+            "recreational": {
+              "count": 1,
+              "area": 6109.97797431696,
+              "facilities": 4,
+              "landscapeArea": 3968.818910533246
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 3550.7548990162345,
+              "facilities": 1,
+              "landscapeArea": 2568.7287709233315
+            },
+            "commercial": {
+              "count": 1,
+              "area": 2911.6415394264454,
+              "facilities": 2,
+              "landscapeArea": 2073.548547251695
+            },
+            "meadow": {
+              "count": 1,
+              "area": 5449.529598947046,
+              "facilities": 0,
+              "landscapeArea": 4465.112994247396
+            }
+          },
+          "roomCount": 5,
+          "lawnArea": 17146.57963541484,
+          "largestLawn": 2621.14567454033,
+          "largestLawnShare": 0.15286696998896332,
+          "robotCenterArea": 2499.1845402835334,
+          "robotCenterShare": 0.1086746228233004,
+          "robotEligibleLength": 1276.0477448982115,
+          "robotClearCenterlineLength": 1276.0477448982115,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 7,
+          "accessibleDestinations": 7,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ]
+    },
+    {
+      "seed": "2984294238",
+      "world": {
+        "width": 1000,
+        "height": 750
+      },
+      "reference": true,
+      "stage": 3,
+      "parks": 2,
+      "rooms": 8,
+      "loops": 4,
+      "entrances": 11,
+      "accessibleEntrances": 11,
+      "destinations": 3,
+      "accessibleDestinations": 3,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": null,
+      "invalidPolygons": null,
+      "overlappingSurfaces": null,
+      "sourceAreaOverlap": [
+        {
+          "id": "large-park-1-1",
+          "sourceAreaOverlap": 0.9914143052575246
+        },
+        {
+          "id": "large-park-2-1",
+          "sourceAreaOverlap": 0.9870800182814666
+        }
+      ],
+      "legacyMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "gathering",
+          "area": 10604.50544989679,
+          "pathLengths": {
+            "promenade": 66.00000000000001,
+            "primary": 233.93677379143963,
+            "secondary": 188.96620607148674,
+            "connector": 157.32987953366091,
+            "scenic": 60.651718610749626
+          },
+          "pathCoverage": {
+            "promenade": 349.5090052536877,
+            "primary": 877.108580264193,
+            "secondary": 515.2120513521418,
+            "connector": 356.7582332658674,
+            "scenic": 72.62951783268613
+          },
+          "pathCoverageShares": {
+            "promenade": 0.03295853888755268,
+            "primary": 0.08271093681909793,
+            "secondary": 0.048584260132296525,
+            "connector": 0.03364213776412738,
+            "scenic": 0.006848930218937557
+          },
+          "pathCoverageShare": 0.1938513219088968,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 66.00000000000001,
+            "primary": 117.13816688827076,
+            "secondary": 171.46984259053505,
+            "connector": 11.176792672401328,
+            "scenic": 0.360524391737839
+          },
+          "nearBoundaryShare": 0.5179704550565887,
+          "majorNearBoundaryShare": 0.6105892404364377,
+          "straightPathLengthShare": 0.7357101801074802,
+          "independentGraphCycles": 4,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 5,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 1,
+            "pond": 1
+          },
+          "facilityHullShare": 0.12158203211724392,
+          "nearestFacilitySpacing": 23.761284579312708,
+          "facilitiesNearBoundary": 2,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 6274.8957356145265,
+          "largestLawn": 1831.303734570561,
+          "largestLawnShare": 0.29184608186819755,
+          "robotCenterArea": 2272.4707159819427,
+          "robotCenterShare": 0.21429294621222153,
+          "robotEligibleLength": 646.2328593965872,
+          "robotClearCenterlineLength": 646.2328593965872,
+          "robotClearCenterlineShare": 1,
+          "entrances": 5,
+          "accessibleEntrances": 5,
+          "destinations": 5,
+          "accessibleDestinations": 5,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "gathering",
+          "area": 13844.43634855873,
+          "pathLengths": {
+            "promenade": 51,
+            "primary": 266.8129639249316,
+            "secondary": 237.3839743754835,
+            "connector": 214.25356709136608,
+            "scenic": 84.8740116908202
+          },
+          "pathCoverage": {
+            "promenade": 274.50900528264805,
+            "primary": 995.1835627385353,
+            "secondary": 563.6088102618537,
+            "connector": 489.4794294650688,
+            "scenic": 101.69148227566376
+          },
+          "pathCoverageShares": {
+            "promenade": 0.019828109889878306,
+            "primary": 0.0718832849299884,
+            "secondary": 0.04071013048649886,
+            "connector": 0.035355677699079886,
+            "scenic": 0.007345295952496493
+          },
+          "pathCoverageShare": 0.16432047652720153,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 51,
+            "primary": 225.76763308452598,
+            "secondary": 68.43674170147841,
+            "connector": 32.43834757698708,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.4420366205251706,
+          "majorNearBoundaryShare": 0.8708506716230096,
+          "straightPathLengthShare": 0.7681536581302673,
+          "independentGraphCycles": 7,
+          "interiorCycleRank": 2,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 6,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 1,
+            "pond": 1,
+            "maintenance": 1
+          },
+          "facilityHullShare": 0.2233340724564669,
+          "nearestFacilitySpacing": 31.825530636499412,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 8971.218210993875,
+          "largestLawn": 4729.072024441965,
+          "largestLawnShare": 0.5271382228387527,
+          "robotCenterArea": 2425.2525568663013,
+          "robotCenterShare": 0.17517885855416437,
+          "robotEligibleLength": 769.4505053917808,
+          "robotClearCenterlineLength": 769.4505053917808,
+          "robotClearCenterlineShare": 1,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 6,
+          "accessibleDestinations": 6,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ],
+      "newMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "landscape",
+          "area": 10604.50544989679,
+          "pathLengths": {
+            "promenade": 70.5,
+            "primary": 252.30318705153198,
+            "secondary": 172.62866465124236,
+            "connector": 0,
+            "scenic": 142.48153831821008
+          },
+          "pathCoverage": {
+            "promenade": 371.97936626316925,
+            "primary": 938.3256286726308,
+            "secondary": 464.2164320669001,
+            "connector": 0,
+            "scenic": 170.68053494955575
+          },
+          "pathCoverageShares": {
+            "promenade": 0.03507748362435795,
+            "primary": 0.08848367640583968,
+            "secondary": 0.04377539662365096,
+            "connector": 0,
+            "scenic": 0.016095096160398215
+          },
+          "pathCoverageShare": 0.17038508022031268,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 55.36585840143728,
+            "primary": 68.93060474416035,
+            "secondary": 90.5546051815029,
+            "connector": 0,
+            "scenic": 83.81347152770465
+          },
+          "nearBoundaryShare": 0.4681897958670854,
+          "majorNearBoundaryShare": 0.3850533951690975,
+          "straightPathLengthShare": 0.22498532743407745,
+          "independentGraphCycles": 4,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 2,
+          "scenicCircuits": 1,
+          "facilityCount": 0,
+          "facilityTypes": {},
+          "facilityHullShare": 0,
+          "nearestFacilitySpacing": null,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "woodland": {
+              "count": 1,
+              "area": 2431.3479665204477,
+              "facilities": 0,
+              "landscapeArea": 2086.865422281122
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 1995.9918748017467,
+              "facilities": 0,
+              "landscapeArea": 1710.1943154326284
+            },
+            "civic": {
+              "count": 1,
+              "area": 2511.0440475148393,
+              "facilities": 0,
+              "landscapeArea": 2271.3778851551215
+            },
+            "meadow": {
+              "count": 1,
+              "area": 3666.1215610597596,
+              "facilities": 0,
+              "landscapeArea": 2719.2781813576876
+            }
+          },
+          "roomCount": 4,
+          "lawnArea": 8787.71580422656,
+          "largestLawn": 2595.894917649235,
+          "largestLawnShare": 0.2954004175238243,
+          "robotCenterArea": 1066.2712754257827,
+          "robotCenterShare": 0.1005488922103539,
+          "robotEligibleLength": 495.43185170277445,
+          "robotClearCenterlineLength": 495.43185170277445,
+          "robotClearCenterlineShare": 1,
+          "entrances": 5,
+          "accessibleEntrances": 5,
+          "destinations": 0,
+          "accessibleDestinations": 0,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "recreational",
+          "area": 13844.43634855873,
+          "pathLengths": {
+            "promenade": 58.500000000000085,
+            "primary": 322.2192583370477,
+            "secondary": 183.11802443898432,
+            "connector": 86.67740646828594,
+            "scenic": 166.86735661558998
+          },
+          "pathCoverage": {
+            "promenade": 311.75913610589623,
+            "primary": 1216.1132784482793,
+            "secondary": 491.532376994536,
+            "connector": 197.3866579026903,
+            "scenic": 199.893785445126
+          },
+          "pathCoverageShares": {
+            "promenade": 0.02251873086464454,
+            "primary": 0.08784129940941095,
+            "secondary": 0.03550396452548296,
+            "connector": 0.014257471588811861,
+            "scenic": 0.014438564374340592
+          },
+          "pathCoverageShare": 0.1674199131013065,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 0,
+            "primary": 86.68256186894624,
+            "secondary": 95.68309063428244,
+            "connector": 29.159667419853864,
+            "scenic": 96.74750108577044
+          },
+          "nearBoundaryShare": 0.3771465529127711,
+          "majorNearBoundaryShare": 0.22768105361301907,
+          "straightPathLengthShare": 0.29709217561532225,
+          "independentGraphCycles": 5,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 2,
+          "scenicCircuits": 1,
+          "facilityCount": 3,
+          "facilityTypes": {
+            "playground": 1,
+            "restroom": 1,
+            "pond": 1
+          },
+          "facilityHullShare": 0.09170737357499308,
+          "nearestFacilitySpacing": 51.47770623902022,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {
+            "woodland": {
+              "count": 1,
+              "area": 2900.603812768795,
+              "facilities": 0,
+              "landscapeArea": 2557.5469151915827
+            },
+            "recreational": {
+              "count": 1,
+              "area": 3678.6119549176665,
+              "facilities": 2,
+              "landscapeArea": 2691.292111469194
+            },
+            "meadow": {
+              "count": 1,
+              "area": 3686.561792205898,
+              "facilities": 0,
+              "landscapeArea": 3030.3103783049323
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 3578.658788666369,
+              "facilities": 1,
+              "landscapeArea": 2817.711873657974
+            }
+          },
+          "roomCount": 4,
+          "lawnArea": 11096.861278623688,
+          "largestLawn": 2394.3458910212444,
+          "largestLawnShare": 0.21576784920557357,
+          "robotCenterArea": 1235.7152570789817,
+          "robotCenterShare": 0.08925717349320801,
+          "robotEligibleLength": 650.514689244318,
+          "robotClearCenterlineLength": 650.514689244318,
+          "robotClearCenterlineShare": 1,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 3,
+          "accessibleDestinations": 3,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ]
+    },
+    {
+      "seed": "3885250531",
+      "world": {
+        "width": 1000,
+        "height": 750
+      },
+      "reference": true,
+      "stage": 3,
+      "parks": 3,
+      "rooms": 14,
+      "loops": 9,
+      "entrances": 21,
+      "accessibleEntrances": 21,
+      "destinations": 15,
+      "accessibleDestinations": 15,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": null,
+      "invalidPolygons": null,
+      "overlappingSurfaces": null,
+      "sourceAreaOverlap": [
+        {
+          "id": "large-park-1-1",
+          "sourceAreaOverlap": 0.9999999999999997
+        },
+        {
+          "id": "large-park-2-1",
+          "sourceAreaOverlap": 1.0000000000000007
+        },
+        {
+          "id": "large-park-3-1",
+          "sourceAreaOverlap": 0.9999999999999991
+        }
+      ],
+      "legacyMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "landscape",
+          "area": 21266.617761732516,
+          "pathLengths": {
+            "promenade": 80.99999999999999,
+            "primary": 347.3815047236887,
+            "secondary": 227.94760650910717,
+            "connector": 349.10165746159765,
+            "scenic": 118.2799336295619
+          },
+          "pathCoverage": {
+            "promenade": 424.50900525368536,
+            "primary": 1297.5377132474023,
+            "secondary": 596.4456851503694,
+            "connector": 775.4450784953409,
+            "scenic": 141.77895243692
+          },
+          "pathCoverageShares": {
+            "promenade": 0.019961284394623083,
+            "primary": 0.06101288544256492,
+            "secondary": 0.028046099846851205,
+            "connector": 0.03646301857602806,
+            "scenic": 0.006666737232285205
+          },
+          "pathCoverageShare": 0.1453683567782688,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 80.99999999999999,
+            "primary": 251.8217359078224,
+            "secondary": 114.25304036002268,
+            "connector": 29.418687941526198,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.4240357088563197,
+          "majorNearBoundaryShare": 0.7769283506357176,
+          "straightPathLengthShare": 0.4502727607423168,
+          "independentGraphCycles": 6,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 8,
+          "facilityTypes": {
+            "pond": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 2,
+            "cultural": 1,
+            "maintenance": 1,
+            "tennis": 1
+          },
+          "facilityHullShare": 0.15676343581741875,
+          "nearestFacilitySpacing": 24.608340240944006,
+          "facilitiesNearBoundary": 3,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 15095.403702180287,
+          "largestLawn": 10528.679954556803,
+          "largestLawnShare": 0.697475878239421,
+          "robotCenterArea": 1977.320522283867,
+          "robotCenterShare": 0.09297766783780204,
+          "robotEligibleLength": 1005.4307686943934,
+          "robotClearCenterlineLength": 1005.4307686943934,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 8,
+          "accessibleDestinations": 8,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "balanced",
+          "area": 14738.883393217175,
+          "pathLengths": {
+            "promenade": 66.00000000000003,
+            "primary": 308.59488052037904,
+            "secondary": 251.87429315577626,
+            "connector": 366.331871409126,
+            "scenic": 0
+          },
+          "pathCoverage": {
+            "promenade": 349.509005253687,
+            "primary": 1152.7783310965049,
+            "secondary": 683.0947536827683,
+            "connector": 765.1484532742788,
+            "scenic": 0
+          },
+          "pathCoverageShares": {
+            "promenade": 0.023713397815097095,
+            "primary": 0.078213410089601,
+            "secondary": 0.046346438563801114,
+            "connector": 0.05191359703859247,
+            "scenic": 0
+          },
+          "pathCoverageShare": 0.1865154871231796,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 31.207825956180386,
+            "primary": 284.23206838970043,
+            "secondary": 140.7474092526174,
+            "connector": 111.53986199496062,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.5718438436420977,
+          "majorNearBoundaryShare": 0.8420827692777823,
+          "straightPathLengthShare": 0.5616955925186968,
+          "independentGraphCycles": 7,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 7,
+          "facilityTypes": {
+            "kioskCourt": 1,
+            "playground": 1,
+            "basketball": 1,
+            "pond": 1,
+            "restroom": 1,
+            "cultural": 1,
+            "maintenance": 1
+          },
+          "facilityHullShare": 0.2521887249301048,
+          "nearestFacilitySpacing": 28.226374275321255,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 8811.106760941704,
+          "largestLawn": 4789.995957987117,
+          "largestLawnShare": 0.5436315877161358,
+          "robotCenterArea": 1867.351074297752,
+          "robotCenterShare": 0.12669555925499118,
+          "robotEligibleLength": 992.8010450852811,
+          "robotClearCenterlineLength": 992.8010450852811,
+          "robotClearCenterlineShare": 1,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 7,
+          "accessibleDestinations": 7,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-3-1",
+          "program": "gathering",
+          "area": 21105.53105593333,
+          "pathLengths": {
+            "promenade": 58.49999999999996,
+            "primary": 465.1594893592146,
+            "secondary": 211.4379543243428,
+            "connector": 202.9755230326018,
+            "scenic": 118.22700258050102
+          },
+          "pathCoverage": {
+            "promenade": 312.0090052536893,
+            "primary": 1734.5167239528992,
+            "secondary": 574.9153462523901,
+            "connector": 468.22762480402315,
+            "scenic": 141.71534369601318
+          },
+          "pathCoverageShares": {
+            "promenade": 0.014783281426409558,
+            "primary": 0.08218304099319405,
+            "secondary": 0.027240032232724417,
+            "connector": 0.022185067201727283,
+            "scenic": 0.00671460686397527
+          },
+          "pathCoverageShare": 0.14644144641499507,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 58.49999999999996,
+            "primary": 308.9836183798128,
+            "secondary": 107.29360142719935,
+            "connector": 29.60187885882074,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.477496083808158,
+          "majorNearBoundaryShare": 0.7017606399713882,
+          "straightPathLengthShare": 0.5653065056717282,
+          "independentGraphCycles": 7,
+          "interiorCycleRank": 2,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 8,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 2,
+            "pond": 1,
+            "maintenance": 2
+          },
+          "facilityHullShare": 0.1998474899554038,
+          "nearestFacilitySpacing": 28.322749273151175,
+          "facilitiesNearBoundary": 3,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 14834.407908144465,
+          "largestLawn": 5363.6337184404965,
+          "largestLawnShare": 0.36156709129561726,
+          "robotCenterArea": 2850.362714778872,
+          "robotCenterShare": 0.13505287818747203,
+          "robotEligibleLength": 938.0729667161592,
+          "robotClearCenterlineLength": 938.0729667161592,
+          "robotClearCenterlineShare": 1,
+          "entrances": 8,
+          "accessibleEntrances": 8,
+          "destinations": 8,
+          "accessibleDestinations": 8,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ],
+      "newMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "recreational",
+          "area": 21266.617761732516,
+          "pathLengths": {
+            "promenade": 106.50000000000006,
+            "primary": 427.76635450463857,
+            "secondary": 298.0487728984996,
+            "connector": 147.9050058204105,
+            "scenic": 211.03907192135594
+          },
+          "pathCoverage": {
+            "promenade": 549.1785364099808,
+            "primary": 1607.604565770039,
+            "secondary": 801.9634601931394,
+            "connector": 339.92338036857853,
+            "scenic": 252.91962294011682
+          },
+          "pathCoverageShares": {
+            "promenade": 0.02582350153479418,
+            "primary": 0.0755928650141438,
+            "secondary": 0.03770996729137649,
+            "connector": 0.01598389476770688,
+            "scenic": 0.011892799587305526
+          },
+          "pathCoverageShare": 0.14816367905622854,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 87.55651200308903,
+            "primary": 132.11916967773857,
+            "secondary": 112.12452001262135,
+            "connector": 0,
+            "scenic": 105.78319581800686
+          },
+          "nearBoundaryShare": 0.3673284501152947,
+          "majorNearBoundaryShare": 0.41117259177682375,
+          "straightPathLengthShare": 0.27337699661129744,
+          "independentGraphCycles": 9,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 5,
+          "facilityTypes": {
+            "playground": 1,
+            "restroom": 2,
+            "kioskCourt": 1,
+            "pond": 1
+          },
+          "facilityHullShare": 0.13407158404445296,
+          "nearestFacilitySpacing": 38.39383685743541,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "recreational": {
+              "count": 1,
+              "area": 5303.00369923131,
+              "facilities": 2,
+              "landscapeArea": 4420.788299064544
+            },
+            "woodland": {
+              "count": 1,
+              "area": 5090.44769631714,
+              "facilities": 0,
+              "landscapeArea": 4446.632855146693
+            },
+            "meadow": {
+              "count": 1,
+              "area": 4733.7760914885275,
+              "facilities": 0,
+              "landscapeArea": 3756.1873731107753
+            },
+            "commercial": {
+              "count": 1,
+              "area": 2880.7541231424993,
+              "facilities": 2,
+              "landscapeArea": 2052.611055155373
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 3258.6361515530375,
+              "facilities": 1,
+              "landscapeArea": 2320.1248006661635
+            }
+          },
+          "roomCount": 5,
+          "lawnArea": 16996.34438314355,
+          "largestLawn": 4917.426488763149,
+          "largestLawnShare": 0.28932259654847314,
+          "robotCenterArea": 2165.5318515237254,
+          "robotCenterShare": 0.10182775069293892,
+          "robotEligibleLength": 980.2201332235486,
+          "robotClearCenterlineLength": 980.2201332235486,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 5,
+          "accessibleDestinations": 5,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "recreational",
+          "area": 14738.883393217175,
+          "pathLengths": {
+            "promenade": 76.50000000000001,
+            "primary": 336.51017174559456,
+            "secondary": 256.4084658344434,
+            "connector": 217.9353895194959,
+            "scenic": 178.45464979950725
+          },
+          "pathCoverage": {
+            "promenade": 401.9126446236906,
+            "primary": 1276.6675921515862,
+            "secondary": 689.3008560419918,
+            "connector": 437.60731768906527,
+            "scenic": 213.817843539548
+          },
+          "pathCoverageShares": {
+            "promenade": 0.027268866568864406,
+            "primary": 0.08661901706469215,
+            "secondary": 0.046767508613251366,
+            "connector": 0.02969066963990311,
+            "scenic": 0.014507058495214558
+          },
+          "pathCoverageShare": 0.18894037539850816,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 53.65243429912314,
+            "primary": 122.43402788956443,
+            "secondary": 117.9929904702033,
+            "connector": 72.76436675513663,
+            "scenic": 102.08981057682264
+          },
+          "nearBoundaryShare": 0.4399791821504095,
+          "majorNearBoundaryShare": 0.42634897209542105,
+          "straightPathLengthShare": 0.09057438978210886,
+          "independentGraphCycles": 12,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 4,
+          "facilityTypes": {
+            "pond": 1,
+            "tennis": 1,
+            "playground": 1,
+            "restroom": 1
+          },
+          "facilityHullShare": 0.0916984412177169,
+          "nearestFacilitySpacing": 36.371035067763216,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "waterfront": {
+              "count": 1,
+              "area": 2608.2996712755003,
+              "facilities": 1,
+              "landscapeArea": 1905.371164788305
+            },
+            "recreational": {
+              "count": 1,
+              "area": 4240.394067957009,
+              "facilities": 3,
+              "landscapeArea": 2912.9231315524307
+            },
+            "woodland": {
+              "count": 1,
+              "area": 3726.2099069764276,
+              "facilities": 0,
+              "landscapeArea": 3055.2907503298634
+            },
+            "meadow": {
+              "count": 1,
+              "area": 4163.979747008241,
+              "facilities": 0,
+              "landscapeArea": 3386.6777099640317
+            }
+          },
+          "roomCount": 4,
+          "lawnArea": 11260.262756634631,
+          "largestLawn": 2167.343949593981,
+          "largestLawnShare": 0.19247720914123126,
+          "robotCenterArea": 1528.5939445152662,
+          "robotCenterShare": 0.1037116519436421,
+          "robotEligibleLength": 887.3540270995337,
+          "robotClearCenterlineLength": 887.3540270995337,
+          "robotClearCenterlineShare": 1,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 4,
+          "accessibleDestinations": 4,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-3-1",
+          "program": "balanced",
+          "area": 21105.53105593333,
+          "pathLengths": {
+            "promenade": 109.49999999999993,
+            "primary": 451.1169066094794,
+            "secondary": 293.5206256228173,
+            "connector": 341.01142026013133,
+            "scenic": 198.6024927662192
+          },
+          "pathCoverage": {
+            "promenade": 566.8776925997078,
+            "primary": 1705.1657245219158,
+            "secondary": 789.6053536162403,
+            "connector": 712.5811556184846,
+            "scenic": 238.02023137665333
+          },
+          "pathCoverageShares": {
+            "promenade": 0.026859200609422394,
+            "primary": 0.08079236291202196,
+            "secondary": 0.03741224760105059,
+            "connector": 0.033762768334519536,
+            "scenic": 0.011277623422308508
+          },
+          "pathCoverageShare": 0.17482365789063248,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 46.06113615919486,
+            "primary": 195.25892482129285,
+            "secondary": 109.38572666495409,
+            "connector": 70.42961593894594,
+            "scenic": 75.1162696983151
+          },
+          "nearBoundaryShare": 0.3560546430074627,
+          "majorNearBoundaryShare": 0.43045448350809207,
+          "straightPathLengthShare": 0.10008845916332049,
+          "independentGraphCycles": 13,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 6,
+          "facilityTypes": {
+            "pond": 1,
+            "kioskCourt": 1,
+            "restroom": 1,
+            "playground": 2,
+            "tennis": 1
+          },
+          "facilityHullShare": 0.3393654728948469,
+          "nearestFacilitySpacing": 31.763498506438484,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {
+            "meadow": {
+              "count": 1,
+              "area": 5769.57829550154,
+              "facilities": 0,
+              "landscapeArea": 4781.3394800257465
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 3447.9887973521604,
+              "facilities": 1,
+              "landscapeArea": 2689.891688806868
+            },
+            "commercial": {
+              "count": 1,
+              "area": 2758.4912966443258,
+              "facilities": 2,
+              "landscapeArea": 2128.0018976998217
+            },
+            "recreational": {
+              "count": 1,
+              "area": 5103.366841105965,
+              "facilities": 3,
+              "landscapeArea": 3215.61984887393
+            },
+            "woodland": {
+              "count": 1,
+              "area": 4026.1058253293236,
+              "facilities": 0,
+              "landscapeArea": 3283.641544810285
+            }
+          },
+          "roomCount": 5,
+          "lawnArea": 16098.494460216656,
+          "largestLawn": 3149.2031454459025,
+          "largestLawnShare": 0.19562097270824666,
+          "robotCenterArea": 2175.9709149698706,
+          "robotCenterShare": 0.10309955760900633,
+          "robotEligibleLength": 1195.1489524924286,
+          "robotClearCenterlineLength": 1195.1489524924286,
+          "robotClearCenterlineShare": 1,
+          "entrances": 8,
+          "accessibleEntrances": 8,
+          "destinations": 6,
+          "accessibleDestinations": 6,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ]
+    },
+    {
+      "seed": "3927137062",
+      "world": {
+        "width": 1000,
+        "height": 750
+      },
+      "reference": true,
+      "stage": 3,
+      "parks": 2,
+      "rooms": 12,
+      "loops": 7,
+      "entrances": 17,
+      "accessibleEntrances": 17,
+      "destinations": 14,
+      "accessibleDestinations": 14,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": null,
+      "invalidPolygons": null,
+      "overlappingSurfaces": null,
+      "sourceAreaOverlap": [
+        {
+          "id": "large-park-1-1",
+          "sourceAreaOverlap": 0.9910498974339591
+        },
+        {
+          "id": "large-park-2-1",
+          "sourceAreaOverlap": 0.9999999999999999
+        }
+      ],
+      "legacyMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "gathering",
+          "area": 58133.934706021304,
+          "pathLengths": {
+            "promenade": 108,
+            "primary": 745.2455291708997,
+            "secondary": 331.52602768842814,
+            "connector": 431.2238447006332,
+            "scenic": 118.96569465497967
+          },
+          "pathCoverage": {
+            "promenade": 559.5090052536887,
+            "primary": 2791.6684987007256,
+            "secondary": 890.0127876305235,
+            "connector": 876.5585298357332,
+            "scenic": 142.59968980924782
+          },
+          "pathCoverageShares": {
+            "promenade": 0.009624481949881447,
+            "primary": 0.048021323738328944,
+            "secondary": 0.015309694623824236,
+            "connector": 0.015078259097176548,
+            "scenic": 0.0024529509404509283
+          },
+          "pathCoverageShare": 0.08859191476619932,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 108,
+            "primary": 524.084685454671,
+            "secondary": 92.17962330211782,
+            "connector": 35.167172865699506,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.43772248454405915,
+          "majorNearBoundaryShare": 0.7408004658036343,
+          "straightPathLengthShare": 0.7683598452479011,
+          "independentGraphCycles": 5,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 9,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 2,
+            "pond": 1,
+            "maintenance": 2,
+            "tennis": 1
+          },
+          "facilityHullShare": 0.1034607338832881,
+          "nearestFacilitySpacing": 31.409474413288567,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 49513.16220522143,
+          "largestLawn": 41587.8077501548,
+          "largestLawnShare": 0.8399343911379012,
+          "robotCenterArea": 4022.250072398253,
+          "robotCenterShare": 0.06918936577643424,
+          "robotEligibleLength": 1615.9954015599608,
+          "robotClearCenterlineLength": 1615.9954015599608,
+          "robotClearCenterlineShare": 1,
+          "entrances": 9,
+          "accessibleEntrances": 9,
+          "destinations": 9,
+          "accessibleDestinations": 9,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "balanced",
+          "area": 27581.939568519694,
+          "pathLengths": {
+            "promenade": 83.99999999999999,
+            "primary": 454.95247431179473,
+            "secondary": 255.37448627420562,
+            "connector": 432.76381777374144,
+            "scenic": 0
+          },
+          "pathCoverage": {
+            "promenade": 439.50900525368746,
+            "primary": 1695.1961169161339,
+            "secondary": 660.3070991499653,
+            "connector": 946.8298557347205,
+            "scenic": 0
+          },
+          "pathCoverageShares": {
+            "promenade": 0.01593466638420583,
+            "primary": 0.061460366581722374,
+            "secondary": 0.023939835612706465,
+            "connector": 0.03432789247408014,
+            "scenic": 0
+          },
+          "pathCoverageShare": 0.1289111540039392,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 63.48597637928375,
+            "primary": 382.8872661385948,
+            "secondary": 72.29520186293871,
+            "connector": 124.14140368878364,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.5238486503246711,
+          "majorNearBoundaryShare": 0.8282237558847215,
+          "straightPathLengthShare": 0.6443074933892882,
+          "independentGraphCycles": 5,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 9,
+          "facilityTypes": {
+            "kioskCourt": 1,
+            "playground": 1,
+            "basketball": 1,
+            "pond": 1,
+            "restroom": 2,
+            "cultural": 1,
+            "maintenance": 2
+          },
+          "facilityHullShare": 0.19353507199822192,
+          "nearestFacilitySpacing": 27.925036657920504,
+          "facilitiesNearBoundary": 3,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 20620.706310955495,
+          "largestLawn": 14916.615982393894,
+          "largestLawnShare": 0.723380458334199,
+          "robotCenterArea": 2340.458890784365,
+          "robotCenterShare": 0.08485476102832228,
+          "robotEligibleLength": 1227.0907783597418,
+          "robotClearCenterlineLength": 1227.0907783597418,
+          "robotClearCenterlineShare": 1,
+          "entrances": 8,
+          "accessibleEntrances": 8,
+          "destinations": 9,
+          "accessibleDestinations": 9,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ],
+      "newMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "cultural",
+          "area": 58133.934706021304,
+          "pathLengths": {
+            "promenade": 150.00000000000006,
+            "primary": 930.522986861403,
+            "secondary": 714.8610034010259,
+            "connector": 404.6159919422629,
+            "scenic": 273.3975913949126
+          },
+          "pathCoverage": {
+            "promenade": 768.9544088401863,
+            "primary": 3483.365950160407,
+            "secondary": 1916.9182393621043,
+            "connector": 862.3412608324434,
+            "scenic": 327.7664672960341
+          },
+          "pathCoverageShares": {
+            "promenade": 0.013227289925045117,
+            "primary": 0.05991966598812746,
+            "secondary": 0.03297416988985535,
+            "connector": 0.01483369851349706,
+            "scenic": 0.005638126319051396
+          },
+          "pathCoverageShare": 0.12200113497526657,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 0,
+            "primary": 271.22332354855627,
+            "secondary": 248.95233899605364,
+            "connector": 54.95618626147517,
+            "scenic": 39.869928933501335
+          },
+          "nearBoundaryShare": 0.24864655173270714,
+          "majorNearBoundaryShare": 0.2510111555667863,
+          "straightPathLengthShare": 0.20027976545288698,
+          "independentGraphCycles": 18,
+          "interiorCycleRank": 5,
+          "namedInteriorLoops": 4,
+          "scenicCircuits": 1,
+          "facilityCount": 9,
+          "facilityTypes": {
+            "playground": 2,
+            "tennis": 1,
+            "restroom": 3,
+            "pond": 1,
+            "restaurantCourt": 1,
+            "cultural": 1
+          },
+          "facilityHullShare": 0.2906724191874305,
+          "nearestFacilitySpacing": 39.67032314540071,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "meadow": {
+              "count": 2,
+              "area": 19556.29879206649,
+              "facilities": 0,
+              "landscapeArea": 16588.70421524046
+            },
+            "recreational": {
+              "count": 1,
+              "area": 7157.295655252767,
+              "facilities": 4,
+              "landscapeArea": 4954.144399776922
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 8619.74780948501,
+              "facilities": 1,
+              "landscapeArea": 7263.060584894934
+            },
+            "woodland": {
+              "count": 1,
+              "area": 7653.934415127579,
+              "facilities": 0,
+              "landscapeArea": 6889.395026756854
+            },
+            "commercial": {
+              "count": 1,
+              "area": 6698.085479718336,
+              "facilities": 2,
+              "landscapeArea": 5240.37090721618
+            },
+            "civic": {
+              "count": 1,
+              "area": 8448.572554371129,
+              "facilities": 2,
+              "landscapeArea": 6880.0187120611245
+            }
+          },
+          "roomCount": 7,
+          "lawnArea": 47815.6938459465,
+          "largestLawn": 14208.549504615981,
+          "largestLawnShare": 0.2971524276191276,
+          "robotCenterArea": 4428.224440409093,
+          "robotCenterShare": 0.0761727975717156,
+          "robotEligibleLength": 2199.999982204692,
+          "robotClearCenterlineLength": 2199.999982204692,
+          "robotClearCenterlineShare": 1,
+          "entrances": 9,
+          "accessibleEntrances": 9,
+          "destinations": 9,
+          "accessibleDestinations": 9,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "cultural",
+          "area": 27581.939568519694,
+          "pathLengths": {
+            "promenade": 100.49999999999997,
+            "primary": 613.0649494374769,
+            "secondary": 312.0696423937637,
+            "connector": 55.242473942638455,
+            "scenic": 260.43183868088755
+          },
+          "pathCoverage": {
+            "promenade": 521.5030034619871,
+            "primary": 2284.427680343888,
+            "secondary": 828.5278257462583,
+            "connector": 140.38454658876356,
+            "scenic": 312.20704467399946
+          },
+          "pathCoverageShares": {
+            "promenade": 0.01890740867466761,
+            "primary": 0.08282331540422891,
+            "secondary": 0.030038780401501868,
+            "connector": 0.005089727146998383,
+            "scenic": 0.011319256352455108
+          },
+          "pathCoverageShare": 0.14021413769771404,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 22.330154089816613,
+            "primary": 146.34337845509657,
+            "secondary": 105.98780595179257,
+            "connector": 0,
+            "scenic": 138.20198933917763
+          },
+          "nearBoundaryShare": 0.30780629761323297,
+          "majorNearBoundaryShare": 0.23638147120018047,
+          "straightPathLengthShare": 0.27654329355866475,
+          "independentGraphCycles": 7,
+          "interiorCycleRank": 2,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 5,
+          "facilityTypes": {
+            "cultural": 1,
+            "restroom": 2,
+            "restaurantCourt": 1,
+            "pond": 1
+          },
+          "facilityHullShare": 0.12574458299342944,
+          "nearestFacilitySpacing": 38.39354623741532,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "civic": {
+              "count": 1,
+              "area": 3861.49452923555,
+              "facilities": 2,
+              "landscapeArea": 2953.1964678394775
+            },
+            "meadow": {
+              "count": 1,
+              "area": 5525.039546331356,
+              "facilities": 0,
+              "landscapeArea": 4541.963086180356
+            },
+            "woodland": {
+              "count": 1,
+              "area": 5980.685477444089,
+              "facilities": 0,
+              "landscapeArea": 4858.7753915602025
+            },
+            "commercial": {
+              "count": 1,
+              "area": 5636.54734245681,
+              "facilities": 2,
+              "landscapeArea": 4120.235739101254
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 6578.172673051889,
+              "facilities": 1,
+              "landscapeArea": 5464.0331657947045
+            }
+          },
+          "roomCount": 5,
+          "lawnArea": 21938.203850476,
+          "largestLawn": 4919.705398953142,
+          "largestLawnShare": 0.22425288015757033,
+          "robotCenterArea": 2685.085247506347,
+          "robotCenterShare": 0.09734939926309373,
+          "robotEligibleLength": 1080.8770657738792,
+          "robotClearCenterlineLength": 1080.8770657738792,
+          "robotClearCenterlineShare": 1,
+          "entrances": 8,
+          "accessibleEntrances": 8,
+          "destinations": 5,
+          "accessibleDestinations": 5,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ]
+    },
+    {
+      "seed": "4182789191",
+      "world": {
+        "width": 1000,
+        "height": 750
+      },
+      "reference": true,
+      "stage": 3,
+      "parks": 2,
+      "rooms": 8,
+      "loops": 5,
+      "entrances": 11,
+      "accessibleEntrances": 11,
+      "destinations": 8,
+      "accessibleDestinations": 8,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": null,
+      "invalidPolygons": null,
+      "overlappingSurfaces": null,
+      "sourceAreaOverlap": [
+        {
+          "id": "large-park-1-1",
+          "sourceAreaOverlap": 0.9999952324944402
+        },
+        {
+          "id": "large-park-2-1",
+          "sourceAreaOverlap": 0.9999939676922239
+        }
+      ],
+      "legacyMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "gathering",
+          "area": 21669.718750060994,
+          "pathLengths": {
+            "promenade": 70.49999999999996,
+            "primary": 398.0632915415084,
+            "secondary": 185.0763413555845,
+            "connector": 259.11867527040164,
+            "scenic": 0
+          },
+          "pathCoverage": {
+            "promenade": 372.00900525368576,
+            "primary": 1487.3013833247114,
+            "secondary": 511.0837294914021,
+            "connector": 579.583992975359,
+            "scenic": 0
+          },
+          "pathCoverageShares": {
+            "promenade": 0.01716722812808259,
+            "primary": 0.06863501093296492,
+            "secondary": 0.02358515749033261,
+            "connector": 0.02674626282234178,
+            "scenic": 0
+          },
+          "pathCoverageShare": 0.13060642040429887,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 52.32167438954862,
+            "primary": 265.5703467031247,
+            "secondary": 61.52505038591279,
+            "connector": 31.05186210481641,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.4497016679119396,
+          "majorNearBoundaryShare": 0.6784398753194101,
+          "straightPathLengthShare": 0.8445976864287937,
+          "independentGraphCycles": 5,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 8,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 2,
+            "pond": 1,
+            "maintenance": 2
+          },
+          "facilityHullShare": 0.15538365524211228,
+          "nearestFacilitySpacing": 27.52297445367479,
+          "facilitiesNearBoundary": 3,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 15875.225826529853,
+          "largestLawn": 6589.226925697185,
+          "largestLawnShare": 0.41506350824223304,
+          "robotCenterArea": 2615.236461110022,
+          "robotCenterShare": 0.12068622077075462,
+          "robotEligibleLength": 912.7583081674944,
+          "robotClearCenterlineLength": 912.7583081674944,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 8,
+          "accessibleDestinations": 8,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "landscape",
+          "area": 5742.055175794534,
+          "pathLengths": {
+            "promenade": 63.00000000000007,
+            "primary": 129.62083850785498,
+            "secondary": 98.59066485884152,
+            "connector": 89.37666943162314,
+            "scenic": 0
+          },
+          "pathCoverage": {
+            "promenade": 334.50900525368644,
+            "primary": 487.4863052744756,
+            "secondary": 271.88360483310936,
+            "connector": 202.60957095805438,
+            "scenic": 0
+          },
+          "pathCoverageShares": {
+            "promenade": 0.05825597194952068,
+            "primary": 0.08489753064886243,
+            "secondary": 0.04734952843700053,
+            "connector": 0.03528520098729617,
+            "scenic": 0
+          },
+          "pathCoverageShare": 0.20545412436684618,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 23.353949847682426,
+            "primary": 126.45748129149572,
+            "secondary": 98.59066485884152,
+            "connector": 27.278710421656676,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.724354633494521,
+          "majorNearBoundaryShare": 0.7777529798940671,
+          "straightPathLengthShare": 0.7163962214458722,
+          "independentGraphCycles": 2,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 3,
+          "facilityTypes": {
+            "pond": 1,
+            "kioskCourt": 1,
+            "playground": 1
+          },
+          "facilityHullShare": 0.01357071208412599,
+          "nearestFacilitySpacing": 33.61332372412706,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 3284.0337246998774,
+          "largestLawn": 1486.9109803585202,
+          "largestLawnShare": 0.45276970488310275,
+          "robotCenterArea": 985.5844105583991,
+          "robotCenterShare": 0.171643145247559,
+          "robotEligibleLength": 380.5881727983197,
+          "robotClearCenterlineLength": 380.5881727983197,
+          "robotClearCenterlineShare": 1,
+          "entrances": 4,
+          "accessibleEntrances": 4,
+          "destinations": 3,
+          "accessibleDestinations": 3,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ],
+      "newMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "gathering",
+          "area": 21669.718750060994,
+          "pathLengths": {
+            "promenade": 102.00000000000006,
+            "primary": 455.0437270456241,
+            "secondary": 302.3681650668019,
+            "connector": 347.6949776871248,
+            "scenic": 226.95608307459926
+          },
+          "pathCoverage": {
+            "promenade": 529.2874572489312,
+            "primary": 1726.9845775279346,
+            "secondary": 806.6005870023137,
+            "connector": 682.7284740236464,
+            "scenic": 272.0383723200009
+          },
+          "pathCoverageShares": {
+            "promenade": 0.024425211206187965,
+            "primary": 0.07969575412800747,
+            "secondary": 0.03722247604159806,
+            "connector": 0.03150610683499179,
+            "scenic": 0.012553848781227731
+          },
+          "pathCoverageShare": 0.16887313394925627,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 42.005752139209676,
+            "primary": 167.07878206551015,
+            "secondary": 146.8632591830622,
+            "connector": 52.383171777972905,
+            "scenic": 70.34620852685343
+          },
+          "nearBoundaryShare": 0.3337909069704668,
+          "majorNearBoundaryShare": 0.37534671705870404,
+          "straightPathLengthShare": 0.14489873053954183,
+          "independentGraphCycles": 15,
+          "interiorCycleRank": 3,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 7,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "restroom": 2,
+            "pond": 1,
+            "playground": 2,
+            "tennis": 1
+          },
+          "facilityHullShare": 0.1840534920614594,
+          "nearestFacilitySpacing": 28.529620358806817,
+          "facilitiesNearBoundary": 2,
+          "roomAllocation": {
+            "woodland": {
+              "count": 1,
+              "area": 4810.665698987212,
+              "facilities": 0,
+              "landscapeArea": 4047.564665190232
+            },
+            "meadow": {
+              "count": 1,
+              "area": 5687.633800137735,
+              "facilities": 0,
+              "landscapeArea": 4575.634559997861
+            },
+            "commercial": {
+              "count": 1,
+              "area": 3615.107891479882,
+              "facilities": 2,
+              "landscapeArea": 2388.9126227494667
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 2695.432419230326,
+              "facilities": 1,
+              "landscapeArea": 2014.6116300558328
+            },
+            "recreational": {
+              "count": 1,
+              "area": 4860.87894022584,
+              "facilities": 4,
+              "landscapeArea": 2960.5962911294096
+            }
+          },
+          "roomCount": 5,
+          "lawnArea": 15987.319769122803,
+          "largestLawn": 3094.3433948493443,
+          "largestLawnShare": 0.193549853229659,
+          "robotCenterArea": 2478.894311361916,
+          "robotCenterShare": 0.11439439246782743,
+          "robotEligibleLength": 1207.1068697995513,
+          "robotClearCenterlineLength": 1207.1068697995513,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 7,
+          "accessibleDestinations": 7,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "balanced",
+          "area": 5742.055175794534,
+          "pathLengths": {
+            "promenade": 64.50000000000001,
+            "primary": 143.11909128924478,
+            "secondary": 127.62107730430193,
+            "connector": 68.68438148187117,
+            "scenic": 119.08406337728745
+          },
+          "pathCoverage": {
+            "promenade": 341.80374587143893,
+            "primary": 564.5269509057165,
+            "secondary": 342.826392062526,
+            "connector": 150.53891556893805,
+            "scenic": 142.58793504031894
+          },
+          "pathCoverageShares": {
+            "promenade": 0.05952637782240454,
+            "primary": 0.09831444206343808,
+            "secondary": 0.05970447541286274,
+            "connector": 0.02621690509062512,
+            "scenic": 0.024832212626829886
+          },
+          "pathCoverageShare": 0.23196507990410517,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 37.725169074152106,
+            "primary": 86.17399594303036,
+            "secondary": 63.860679487147685,
+            "connector": 33.1918714443624,
+            "scenic": 89.34083060615153
+          },
+          "nearBoundaryShare": 0.5932838170798179,
+          "majorNearBoundaryShare": 0.5967619078178711,
+          "straightPathLengthShare": 0.08071905356611973,
+          "independentGraphCycles": 5,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 2,
+          "scenicCircuits": 1,
+          "facilityCount": 1,
+          "facilityTypes": {
+            "playground": 1
+          },
+          "facilityHullShare": 0,
+          "nearestFacilitySpacing": null,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "recreational": {
+              "count": 1,
+              "area": 2243.4961467376543,
+              "facilities": 1,
+              "landscapeArea": 1734.0978330475104
+            },
+            "woodland": {
+              "count": 1,
+              "area": 1566.6727253690444,
+              "facilities": 0,
+              "landscapeArea": 1110.1945559440987
+            },
+            "meadow": {
+              "count": 1,
+              "area": 1931.8863036878336,
+              "facilities": 0,
+              "landscapeArea": 1385.0437957092233
+            }
+          },
+          "roomCount": 3,
+          "lawnArea": 4229.336184700834,
+          "largestLawn": 1155.9649332851873,
+          "largestLawnShare": 0.27332065430664165,
+          "robotCenterArea": 720.1339786983348,
+          "robotCenterShare": 0.1254139775134935,
+          "robotEligibleLength": 403.9245500754179,
+          "robotClearCenterlineLength": 403.9245500754179,
+          "robotClearCenterlineShare": 1,
+          "entrances": 4,
+          "accessibleEntrances": 4,
+          "destinations": 1,
+          "accessibleDestinations": 1,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ]
+    },
+    {
+      "seed": "612905",
+      "world": {
+        "width": 500,
+        "height": 500
+      },
+      "reference": false,
+      "stage": 7,
+      "parks": 0,
+      "rooms": 0,
+      "loops": 0,
+      "entrances": 0,
+      "accessibleEntrances": 0,
+      "destinations": 0,
+      "accessibleDestinations": 0,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": true,
+      "invalidPolygons": 0,
+      "overlappingSurfaces": 0,
+      "sourceAreaOverlap": [],
+      "legacyMetrics": [],
+      "newMetrics": []
+    },
+    {
+      "seed": "65107",
+      "world": {
+        "width": 500,
+        "height": 500
+      },
+      "reference": false,
+      "stage": 7,
+      "parks": 3,
+      "rooms": 11,
+      "loops": 8,
+      "entrances": 16,
+      "accessibleEntrances": 16,
+      "destinations": 6,
+      "accessibleDestinations": 6,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": true,
+      "invalidPolygons": 0,
+      "overlappingSurfaces": 0,
+      "sourceAreaOverlap": [
+        {
+          "id": "large-park-1-1",
+          "sourceAreaOverlap": null
+        },
+        {
+          "id": "large-park-2-1",
+          "sourceAreaOverlap": null
+        },
+        {
+          "id": "large-park-3-1",
+          "sourceAreaOverlap": null
+        }
+      ],
+      "legacyMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "recreational",
+          "area": 7811.650234589148,
+          "pathLengths": {
+            "promenade": 56.99999999999999,
+            "primary": 205.26789703151542,
+            "secondary": 0,
+            "connector": 341.3243215362076,
+            "scenic": 0
+          },
+          "pathCoverage": {
+            "promenade": 304.50900525368723,
+            "primary": 770.7459791720099,
+            "secondary": 0,
+            "connector": 702.6671749052462,
+            "scenic": 0
+          },
+          "pathCoverageShares": {
+            "promenade": 0.03898139267748498,
+            "primary": 0.09866621725576365,
+            "secondary": 0,
+            "connector": 0.08995118237551285,
+            "scenic": 0
+          },
+          "pathCoverageShare": 0.21123414682192068,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 26.212445254527946,
+            "primary": 138.74266561706239,
+            "secondary": 0,
+            "connector": 144.31809714013554,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.5123876658741674,
+          "majorNearBoundaryShare": 0.6289565468692057,
+          "straightPathLengthShare": 0.23629083752702001,
+          "independentGraphCycles": 3,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 4,
+          "facilityTypes": {
+            "basketball": 1,
+            "tennis": 1,
+            "playground": 1,
+            "restroom": 1
+          },
+          "facilityHullShare": 0.09646506850770015,
+          "nearestFacilitySpacing": 28.526924236049286,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 4875.968035912449,
+          "largestLawn": 1401.955821177778,
+          "largestLawnShare": 0.28752358728607363,
+          "robotCenterArea": 950.7406673856105,
+          "robotCenterShare": 0.12170804360592503,
+          "robotEligibleLength": 603.5922185677231,
+          "robotClearCenterlineLength": 603.5922185677231,
+          "robotClearCenterlineShare": 1,
+          "entrances": 5,
+          "accessibleEntrances": 5,
+          "destinations": 4,
+          "accessibleDestinations": 4,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "gathering",
+          "area": 12039.892234592353,
+          "pathLengths": {
+            "promenade": 59.999999999999986,
+            "primary": 261.31727770649945,
+            "secondary": 200.17017188444652,
+            "connector": 211.86994997829578,
+            "scenic": 116.94588760901951
+          },
+          "pathCoverage": {
+            "promenade": 319.50900525368854,
+            "primary": 941.2850485399161,
+            "secondary": 544.0476651848115,
+            "connector": 471.7063500117089,
+            "scenic": 140.1820204232571
+          },
+          "pathCoverageShares": {
+            "promenade": 0.02653753032238054,
+            "primary": 0.07818052107106639,
+            "secondary": 0.04518708760712026,
+            "connector": 0.03917861894614208,
+            "scenic": 0.011643129165267265
+          },
+          "pathCoverageShare": 0.1852093023672961,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 59.999999999999986,
+            "primary": 173.47931627637502,
+            "secondary": 128.3956203303639,
+            "connector": 101.18040095344423,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.5445766758080357,
+          "majorNearBoundaryShare": 0.7266316892228927,
+          "straightPathLengthShare": 0.521048428961709,
+          "independentGraphCycles": 4,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 6,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 1,
+            "pond": 1,
+            "maintenance": 1
+          },
+          "facilityHullShare": 0.2535201928741825,
+          "nearestFacilitySpacing": 33.28041041992364,
+          "facilitiesNearBoundary": 2,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 6767.5392558142885,
+          "largestLawn": 1572.256548805458,
+          "largestLawnShare": 0.23232322552908188,
+          "robotCenterArea": 2394.01188203307,
+          "robotCenterShare": 0.19883997592227007,
+          "robotEligibleLength": 733.3573995692417,
+          "robotClearCenterlineLength": 733.3573995692417,
+          "robotClearCenterlineShare": 1,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 6,
+          "accessibleDestinations": 6,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-3-1",
+          "program": "gathering",
+          "area": 10378.502321450893,
+          "pathLengths": {
+            "promenade": 52.49999999999999,
+            "primary": 217.37439820293412,
+            "secondary": 136.54088921823694,
+            "connector": 178.13252120962125,
+            "scenic": 84.89688943768546
+          },
+          "pathCoverage": {
+            "promenade": 282.00900525368746,
+            "primary": 818.1950291640984,
+            "secondary": 370.9845848410692,
+            "connector": 406.21349240363116,
+            "scenic": 101.71797060955492
+          },
+          "pathCoverageShares": {
+            "promenade": 0.027172418188972685,
+            "primary": 0.07883555871765864,
+            "secondary": 0.035745483630552036,
+            "connector": 0.0391398951237931,
+            "scenic": 0.009800833247328788
+          },
+          "pathCoverageShare": 0.1784674196781507,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 23.81387067743792,
+            "primary": 165.45196823068363,
+            "secondary": 81.20316454396314,
+            "connector": 3.914753917879751,
+            "scenic": 23.0922449845518
+          },
+          "nearBoundaryShare": 0.4443623247936865,
+          "majorNearBoundaryShare": 0.7013108326259302,
+          "straightPathLengthShare": 0.5925569707105676,
+          "independentGraphCycles": 6,
+          "interiorCycleRank": 2,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 5,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 1,
+            "pond": 1
+          },
+          "facilityHullShare": 0.15125261015127264,
+          "nearestFacilitySpacing": 30.058115284289975,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 6049.716131646717,
+          "largestLawn": 2089.7835880455013,
+          "largestLawnShare": 0.34543498282731283,
+          "robotCenterArea": 2150.164558993858,
+          "robotCenterShare": 0.20717484010672452,
+          "robotEligibleLength": 584.5478086307922,
+          "robotClearCenterlineLength": 584.5478086307922,
+          "robotClearCenterlineShare": 1,
+          "entrances": 5,
+          "accessibleEntrances": 5,
+          "destinations": 5,
+          "accessibleDestinations": 5,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ],
+      "newMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "gathering",
+          "area": 7811.650234589148,
+          "pathLengths": {
+            "promenade": 70.5,
+            "primary": 216.27964280343198,
+            "secondary": 129.8880167593294,
+            "connector": 23.181300474882683,
+            "scenic": 128.21266991168602
+          },
+          "pathCoverage": {
+            "promenade": 371.8613645658436,
+            "primary": 822.862172519471,
+            "secondary": 349.05916105332494,
+            "connector": 58.552758313205956,
+            "scenic": 153.53855231902742
+          },
+          "pathCoverageShares": {
+            "promenade": 0.0476034324884749,
+            "primary": 0.10533781567381571,
+            "secondary": 0.04468443293937157,
+            "connector": 0.007495568356855077,
+            "scenic": 0.019655072578541113
+          },
+          "pathCoverageShare": 0.19479315430461164,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 50.399041183662376,
+            "primary": 112.88625689959268,
+            "secondary": 87.50766256922296,
+            "connector": 17.4027434891418,
+            "scenic": 107.03855044834975
+          },
+          "nearBoundaryShare": 0.6605520154977543,
+          "majorNearBoundaryShare": 0.5693754845603739,
+          "straightPathLengthShare": 0.11069462934985877,
+          "independentGraphCycles": 4,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 2,
+          "scenicCircuits": 1,
+          "facilityCount": 2,
+          "facilityTypes": {
+            "restroom": 1,
+            "kioskCourt": 1
+          },
+          "facilityHullShare": 0,
+          "nearestFacilitySpacing": 29.098623337103263,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {
+            "commercial": {
+              "count": 1,
+              "area": 3735.2841135979106,
+              "facilities": 2,
+              "landscapeArea": 2722.5418758595897
+            },
+            "woodland": {
+              "count": 1,
+              "area": 1974.32028966463,
+              "facilities": 0,
+              "landscapeArea": 1498.160995651927
+            },
+            "meadow": {
+              "count": 1,
+              "area": 2102.0458313266076,
+              "facilities": 0,
+              "landscapeArea": 1480.6429137252776
+            }
+          },
+          "roomCount": 3,
+          "lawnArea": 5701.345785236797,
+          "largestLawn": 1259.3969250863913,
+          "largestLawnShare": 0.22089467513924593,
+          "robotCenterArea": 1368.1457857779908,
+          "robotCenterShare": 0.17514171073865908,
+          "robotEligibleLength": 439.848960037644,
+          "robotClearCenterlineLength": 439.848960037644,
+          "robotClearCenterlineShare": 1,
+          "entrances": 5,
+          "accessibleEntrances": 5,
+          "destinations": 2,
+          "accessibleDestinations": 2,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "gathering",
+          "area": 12039.892234592353,
+          "pathLengths": {
+            "promenade": 142.5,
+            "primary": 235.2559066604916,
+            "secondary": 242.83811429120146,
+            "connector": 39.63281903277006,
+            "scenic": 158.04721973338192
+          },
+          "pathCoverage": {
+            "promenade": 724.5341857902359,
+            "primary": 900.5741607625785,
+            "secondary": 652.1310525352801,
+            "connector": 98.51179856698312,
+            "scenic": 189.32742851240187
+          },
+          "pathCoverageShares": {
+            "promenade": 0.06017779658430367,
+            "primary": 0.07479918783451388,
+            "secondary": 0.05416419348518861,
+            "connector": 0.00818211630532244,
+            "scenic": 0.015725010226290626
+          },
+          "pathCoverageShare": 0.1869447425613115,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 77.28050062056371,
+            "primary": 94.98920452649186,
+            "secondary": 77.30883797144867,
+            "connector": 5.497667382520421,
+            "scenic": 64.5573440967583
+          },
+          "nearBoundaryShare": 0.3906191951239394,
+          "majorNearBoundaryShare": 0.45603444475557353,
+          "straightPathLengthShare": 0.2314482602095873,
+          "independentGraphCycles": 6,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 3,
+          "facilityTypes": {
+            "pond": 1,
+            "restaurantCourt": 1,
+            "restroom": 1
+          },
+          "facilityHullShare": 0.1416884952278022,
+          "nearestFacilitySpacing": 57.28546742337371,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {
+            "woodland": {
+              "count": 1,
+              "area": 2413.0051531655163,
+              "facilities": 0,
+              "landscapeArea": 1810.6056760516653
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 2388.741183457554,
+              "facilities": 1,
+              "landscapeArea": 1704.3210591116176
+            },
+            "commercial": {
+              "count": 1,
+              "area": 4101.8939048567545,
+              "facilities": 2,
+              "landscapeArea": 2899.842360860571
+            },
+            "meadow": {
+              "count": 1,
+              "area": 3136.251993112521,
+              "facilities": 0,
+              "landscapeArea": 2243.3915378508705
+            }
+          },
+          "roomCount": 4,
+          "lawnArea": 8658.160633874724,
+          "largestLawn": 1946.287186617324,
+          "largestLawnShare": 0.2247922242286138,
+          "robotCenterArea": 1978.4346825336331,
+          "robotCenterShare": 0.1643232882807127,
+          "robotEligibleLength": 660.2268399844633,
+          "robotClearCenterlineLength": 660.2268399844631,
+          "robotClearCenterlineShare": 0.9999999999999998,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 3,
+          "accessibleDestinations": 3,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-3-1",
+          "program": "landscape",
+          "area": 10378.502321450893,
+          "pathLengths": {
+            "promenade": 66.00000000000006,
+            "primary": 232.2130288332088,
+            "secondary": 248.37875750414452,
+            "connector": 5.410205111059421,
+            "scenic": 139.85659568029106
+          },
+          "pathCoverage": {
+            "promenade": 349.2327076159628,
+            "primary": 849.5045592100289,
+            "secondary": 658.8881837752812,
+            "connector": 15.679399878563435,
+            "scenic": 167.50086503772195
+          },
+          "pathCoverageShares": {
+            "promenade": 0.03364962465674342,
+            "primary": 0.08185232636641834,
+            "secondary": 0.06348586369860444,
+            "connector": 0.0015107574670149024,
+            "scenic": 0.016139213525204057
+          },
+          "pathCoverageShare": 0.18095235358774914,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 49.429504778151745,
+            "primary": 53.13391400706432,
+            "secondary": 122.51433925018284,
+            "connector": 0,
+            "scenic": 87.02873875969748
+          },
+          "nearBoundaryShare": 0.4511131358365816,
+          "majorNearBoundaryShare": 0.3439266861897573,
+          "straightPathLengthShare": 0.25582999887107966,
+          "independentGraphCycles": 7,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 1,
+          "facilityTypes": {
+            "pond": 1
+          },
+          "facilityHullShare": 0,
+          "nearestFacilitySpacing": null,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "woodland": {
+              "count": 1,
+              "area": 2352.4852629368634,
+              "facilities": 0,
+              "landscapeArea": 1854.4893031479196
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 1836.4462682495018,
+              "facilities": 1,
+              "landscapeArea": 1236.9978105370876
+            },
+            "civic": {
+              "count": 1,
+              "area": 2712.875286777155,
+              "facilities": 0,
+              "landscapeArea": 2404.0671145429023
+            },
+            "meadow": {
+              "count": 1,
+              "area": 3476.6955034873768,
+              "facilities": 0,
+              "landscapeArea": 2727.3097223090317
+            }
+          },
+          "roomCount": 4,
+          "lawnArea": 8222.863950536941,
+          "largestLawn": 2053.0464335800184,
+          "largestLawnShare": 0.24967534984522727,
+          "robotCenterArea": 1207.98753062,
+          "robotCenterShare": 0.11639324183830078,
+          "robotEligibleLength": 552.0019914484129,
+          "robotClearCenterlineLength": 552.0019914484129,
+          "robotClearCenterlineShare": 1,
+          "entrances": 5,
+          "accessibleEntrances": 5,
+          "destinations": 1,
+          "accessibleDestinations": 1,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ]
+    },
+    {
+      "seed": "98731",
+      "world": {
+        "width": 500,
+        "height": 500
+      },
+      "reference": false,
+      "stage": 7,
+      "parks": 3,
+      "rooms": 11,
+      "loops": 5,
+      "entrances": 16,
+      "accessibleEntrances": 16,
+      "destinations": 7,
+      "accessibleDestinations": 7,
+      "deterministic": true,
+      "pavementIdentical": true,
+      "sameRegeneratedParkBoundaries": true,
+      "miniParkPathsIdentical": true,
+      "invalidPolygons": 0,
+      "overlappingSurfaces": 0,
+      "sourceAreaOverlap": [
+        {
+          "id": "large-park-1-1",
+          "sourceAreaOverlap": null
+        },
+        {
+          "id": "large-park-2-1",
+          "sourceAreaOverlap": null
+        },
+        {
+          "id": "large-park-3-1",
+          "sourceAreaOverlap": null
+        }
+      ],
+      "legacyMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "gathering",
+          "area": 14867.641825189276,
+          "pathLengths": {
+            "promenade": 57,
+            "primary": 296.3535844666691,
+            "secondary": 253.91281568607417,
+            "connector": 205.61839533819702,
+            "scenic": 119.59370569810216
+          },
+          "pathCoverage": {
+            "promenade": 304.5090052536877,
+            "primary": 1091.4106326863807,
+            "secondary": 685.1998288997445,
+            "connector": 458.4003047163132,
+            "scenic": 143.35288654817202
+          },
+          "pathCoverageShares": {
+            "promenade": 0.02048132507051508,
+            "primary": 0.07340845613036459,
+            "secondary": 0.04608665159923715,
+            "connector": 0.03083207882635937,
+            "scenic": 0.009641938394379301
+          },
+          "pathCoverageShare": 0.17013835851971462,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 57,
+            "primary": 205.49699096248887,
+            "secondary": 144.36178728778413,
+            "connector": 43.529731931092876,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.48300149505544276,
+          "majorNearBoundaryShare": 0.7428734347174836,
+          "straightPathLengthShare": 0.5269431159251093,
+          "independentGraphCycles": 8,
+          "interiorCycleRank": 2,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 6,
+          "facilityTypes": {
+            "restaurantCourt": 1,
+            "kioskCourt": 1,
+            "playground": 1,
+            "restroom": 1,
+            "pond": 1,
+            "maintenance": 1
+          },
+          "facilityHullShare": 0.13169487116004766,
+          "nearestFacilitySpacing": 26.026243382554792,
+          "facilitiesNearBoundary": 2,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 9526.375793241295,
+          "largestLawn": 4468.053300143581,
+          "largestLawnShare": 0.46901921539915975,
+          "robotCenterArea": 2394.3367613191176,
+          "robotCenterShare": 0.16104347881602507,
+          "robotEligibleLength": 812.88479549094,
+          "robotClearCenterlineLength": 812.88479549094,
+          "robotClearCenterlineShare": 1,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 6,
+          "accessibleDestinations": 6,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "balanced",
+          "area": 19870.19106909428,
+          "pathLengths": {
+            "promenade": 66.00000000000001,
+            "primary": 402.2785235939183,
+            "secondary": 327.3852745971393,
+            "connector": 321.5370915922106,
+            "scenic": 117.08531009847444
+          },
+          "pathCoverage": {
+            "promenade": 349.5090052536877,
+            "primary": 1498.1125811007948,
+            "secondary": 886.4877601182387,
+            "connector": 719.9353747786681,
+            "scenic": 140.34632822396895
+          },
+          "pathCoverageShares": {
+            "promenade": 0.017589614716755665,
+            "primary": 0.07539497611731227,
+            "secondary": 0.04461395247965507,
+            "connector": 0.03623193014477058,
+            "scenic": 0.007063159470180485
+          },
+          "pathCoverageShare": 0.16636658049948033,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 66.00000000000001,
+            "primary": 209.92845914807285,
+            "secondary": 140.9568250948351,
+            "connector": 51.554724860570545,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.37952300621068275,
+          "majorNearBoundaryShare": 0.5892400467789817,
+          "straightPathLengthShare": 0.32119468670362644,
+          "independentGraphCycles": 12,
+          "interiorCycleRank": 3,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 9,
+          "facilityTypes": {
+            "kioskCourt": 1,
+            "playground": 1,
+            "basketball": 1,
+            "pond": 1,
+            "restroom": 2,
+            "cultural": 1,
+            "maintenance": 2
+          },
+          "facilityHullShare": 0.19755934784558768,
+          "nearestFacilitySpacing": 23.345777598828896,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 13273.200747796594,
+          "largestLawn": 3302.6857519589594,
+          "largestLawnShare": 0.2488236119315244,
+          "robotCenterArea": 2079.868013677622,
+          "robotCenterShare": 0.10467277372649977,
+          "robotEligibleLength": 1117.2008897832682,
+          "robotClearCenterlineLength": 1117.2008897832682,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 9,
+          "accessibleDestinations": 9,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-3-1",
+          "program": "landscape",
+          "area": 2806.5347998518687,
+          "pathLengths": {
+            "promenade": 0,
+            "primary": 103.16099180642189,
+            "secondary": 0,
+            "connector": 1.3343730124675797,
+            "scenic": 84.78587458630636
+          },
+          "pathCoverage": {
+            "promenade": 0,
+            "primary": 384.1174235370655,
+            "secondary": 0,
+            "connector": 6.7125692616608905,
+            "scenic": 101.59148927638671
+          },
+          "pathCoverageShares": {
+            "promenade": 0,
+            "primary": 0.13686536990645531,
+            "secondary": 0,
+            "connector": 0.002391764129208441,
+            "scenic": 0.03619819333141666
+          },
+          "pathCoverageShare": 0.16227084115063634,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 0,
+            "primary": 89.6427932634234,
+            "secondary": 0,
+            "connector": 1.3343730124675797,
+            "scenic": 78.472854160096
+          },
+          "nearBoundaryShare": 0.8952288191289998,
+          "majorNearBoundaryShare": 0.8689601727718465,
+          "straightPathLengthShare": 0.2836511590586408,
+          "independentGraphCycles": 2,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 1,
+          "facilityTypes": {
+            "pond": 1
+          },
+          "facilityHullShare": 0,
+          "nearestFacilitySpacing": null,
+          "facilitiesNearBoundary": 1,
+          "roomAllocation": {},
+          "roomCount": 0,
+          "lawnArea": 1974.0258303915305,
+          "largestLawn": 882.9291711906457,
+          "largestLawnShare": 0.44727336268721696,
+          "robotCenterArea": 248.61394392536693,
+          "robotCenterShare": 0.08858395197468742,
+          "robotEligibleLength": 104.49536481888947,
+          "robotClearCenterlineLength": 104.49536481888947,
+          "robotClearCenterlineShare": 1,
+          "entrances": 3,
+          "accessibleEntrances": 3,
+          "destinations": 1,
+          "accessibleDestinations": 1,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ],
+      "newMetrics": [
+        {
+          "id": "large-park-1-1",
+          "program": "gathering",
+          "area": 14867.641825189276,
+          "pathLengths": {
+            "promenade": 76.5,
+            "primary": 384.5848986595666,
+            "secondary": 278.77503734169886,
+            "connector": 33.27715888518988,
+            "scenic": 167.04125062500225
+          },
+          "pathCoverage": {
+            "promenade": 401.7655935464838,
+            "primary": 1423.9632794697575,
+            "secondary": 747.6386293695325,
+            "connector": 84.54059545011448,
+            "scenic": 200.12050607034416
+          },
+          "pathCoverageShares": {
+            "promenade": 0.027022818969569106,
+            "primary": 0.09577600107753668,
+            "secondary": 0.05028629544349509,
+            "connector": 0.005686214158514558,
+            "scenic": 0.013460137688499667
+          },
+          "pathCoverageShare": 0.17556639771466565,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 55.561181441034776,
+            "primary": 113.5889846166703,
+            "secondary": 127.26157202218336,
+            "connector": 0,
+            "scenic": 93.1620177589993
+          },
+          "nearBoundaryShare": 0.41436154927282376,
+          "majorNearBoundaryShare": 0.3668525396287028,
+          "straightPathLengthShare": 0.276318497742518,
+          "independentGraphCycles": 6,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 3,
+          "scenicCircuits": 1,
+          "facilityCount": 3,
+          "facilityTypes": {
+            "restroom": 1,
+            "kioskCourt": 1,
+            "pond": 1
+          },
+          "facilityHullShare": 0.0681468231006441,
+          "nearestFacilitySpacing": 43.28342125098283,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "commercial": {
+              "count": 1,
+              "area": 3905.8689734060667,
+              "facilities": 2,
+              "landscapeArea": 2843.0024698986695
+            },
+            "meadow": {
+              "count": 1,
+              "area": 3868.9189265646355,
+              "facilities": 0,
+              "landscapeArea": 2964.7482995863775
+            },
+            "woodland": {
+              "count": 1,
+              "area": 3351.554493009473,
+              "facilities": 0,
+              "landscapeArea": 2770.8469165740617
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 3741.2994322091095,
+              "facilities": 1,
+              "landscapeArea": 2680.996086265174
+            }
+          },
+          "roomCount": 4,
+          "lawnArea": 11259.593772324284,
+          "largestLawn": 2951.283907754574,
+          "largestLawnShare": 0.26211282284523746,
+          "robotCenterArea": 2098.465700090129,
+          "robotCenterShare": 0.14114314326128272,
+          "robotEligibleLength": 773.1370948864554,
+          "robotClearCenterlineLength": 773.1370948864554,
+          "robotClearCenterlineShare": 1,
+          "entrances": 6,
+          "accessibleEntrances": 6,
+          "destinations": 3,
+          "accessibleDestinations": 3,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-2-1",
+          "program": "gathering",
+          "area": 19870.19106909428,
+          "pathLengths": {
+            "promenade": 79.5,
+            "primary": 449.65270269403555,
+            "secondary": 200.06272197919648,
+            "connector": 118.4969792819496,
+            "scenic": 203.91788022024437
+          },
+          "pathCoverage": {
+            "promenade": 416.8475479029523,
+            "primary": 1683.275041786339,
+            "secondary": 538.5216204103499,
+            "connector": 268.5594167856874,
+            "scenic": 244.3799308831367
+          },
+          "pathCoverageShares": {
+            "promenade": 0.020978537471202735,
+            "primary": 0.0847135810588391,
+            "secondary": 0.02710198500546662,
+            "connector": 0.013515693726941542,
+            "scenic": 0.012298821386938781
+          },
+          "pathCoverageShare": 0.14566044836582323,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 56.58784509096348,
+            "primary": 107.17590703751831,
+            "secondary": 105.55914869675698,
+            "connector": 18.60815349191508,
+            "scenic": 93.24214656956131
+          },
+          "nearBoundaryShare": 0.36245932303631756,
+          "majorNearBoundaryShare": 0.3094829739973427,
+          "straightPathLengthShare": 0.11793233823063383,
+          "independentGraphCycles": 5,
+          "interiorCycleRank": 1,
+          "namedInteriorLoops": 2,
+          "scenicCircuits": 1,
+          "facilityCount": 4,
+          "facilityTypes": {
+            "pond": 1,
+            "kioskCourt": 1,
+            "restroom": 1,
+            "playground": 1
+          },
+          "facilityHullShare": 0.11840491627138612,
+          "nearestFacilitySpacing": 46.29073116404829,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "meadow": {
+              "count": 1,
+              "area": 4858.501876947045,
+              "facilities": 0,
+              "landscapeArea": 3831.6523743918738
+            },
+            "waterfront": {
+              "count": 1,
+              "area": 4549.768022474842,
+              "facilities": 1,
+              "landscapeArea": 3703.121085639724
+            },
+            "woodland": {
+              "count": 1,
+              "area": 4639.238390541348,
+              "facilities": 0,
+              "landscapeArea": 4116.163007535325
+            },
+            "commercial": {
+              "count": 1,
+              "area": 3209.877298460202,
+              "facilities": 2,
+              "landscapeArea": 2178.3799147976947
+            },
+            "recreational": {
+              "count": 1,
+              "area": 2612.8054806708606,
+              "facilities": 1,
+              "landscapeArea": 1949.4031186707457
+            }
+          },
+          "roomCount": 5,
+          "lawnArea": 15778.719501035368,
+          "largestLawn": 4052.2436499841147,
+          "largestLawnShare": 0.2568170154566861,
+          "robotCenterArea": 2211.689480641339,
+          "robotCenterShare": 0.1113069055526778,
+          "robotEligibleLength": 847.7124039551817,
+          "robotClearCenterlineLength": 847.7124039551817,
+          "robotClearCenterlineShare": 1,
+          "entrances": 7,
+          "accessibleEntrances": 7,
+          "destinations": 4,
+          "accessibleDestinations": 4,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        },
+        {
+          "id": "large-park-3-1",
+          "program": "balanced",
+          "area": 2806.5347998518687,
+          "pathLengths": {
+            "promenade": 0,
+            "primary": 118.40688892783702,
+            "secondary": 126.231555197813,
+            "connector": 0,
+            "scenic": 0
+          },
+          "pathCoverage": {
+            "promenade": 0,
+            "primary": 441.9107686636991,
+            "secondary": 339.1816934677796,
+            "connector": 0,
+            "scenic": 0
+          },
+          "pathCoverageShares": {
+            "promenade": 0,
+            "primary": 0.15745779054192507,
+            "secondary": 0.12085426251820641,
+            "connector": 0,
+            "scenic": 0
+          },
+          "pathCoverageShare": 0.23671893196989516,
+          "boundaryBandMeters": 12,
+          "nearBoundaryLengths": {
+            "promenade": 0,
+            "primary": 87.75744086255891,
+            "secondary": 121.68449931180264,
+            "connector": 0,
+            "scenic": 0
+          },
+          "nearBoundaryShare": 0.8561284834970132,
+          "majorNearBoundaryShare": 0.7411514790836419,
+          "straightPathLengthShare": 0.14072908360550895,
+          "independentGraphCycles": 2,
+          "interiorCycleRank": 0,
+          "namedInteriorLoops": 0,
+          "scenicCircuits": 0,
+          "facilityCount": 0,
+          "facilityTypes": {},
+          "facilityHullShare": 0,
+          "nearestFacilitySpacing": null,
+          "facilitiesNearBoundary": 0,
+          "roomAllocation": {
+            "recreational": {
+              "count": 1,
+              "area": 1059.347630847345,
+              "facilities": 0,
+              "landscapeArea": 902.7505996825037
+            },
+            "meadow": {
+              "count": 1,
+              "area": 1747.1871690045232,
+              "facilities": 0,
+              "landscapeArea": 1180.8593304253263
+            }
+          },
+          "roomCount": 2,
+          "lawnArea": 2083.6099301078293,
+          "largestLawn": 728.5115408498282,
+          "largestLawnShare": 0.3496391192626572,
+          "robotCenterArea": 462.1267005896709,
+          "robotCenterShare": 0.1646609550731608,
+          "robotEligibleLength": 244.63844412565004,
+          "robotClearCenterlineLength": 244.63844412565004,
+          "robotClearCenterlineShare": 1,
+          "entrances": 3,
+          "accessibleEntrances": 3,
+          "destinations": 0,
+          "accessibleDestinations": 0,
+          "graphComponents": 1,
+          "uncoveredGraphEdges": 0
+        }
+      ]
+    }
+  ]
+}

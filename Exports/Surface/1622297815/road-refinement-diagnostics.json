@@ -1,0 +1,3839 @@
+{
+  "schema": "chugga-road-refinement/1",
+  "seed": "1622297815",
+  "world": {
+    "width": 1000,
+    "height": 750
+  },
+  "stageInputs": [
+    {
+      "stage": 1,
+      "seed": "1622297815",
+      "settings": {
+        "width": 1000,
+        "height": 750,
+        "smooth": false,
+        "radials": 1,
+        "grids": 0,
+        "mainSpacing": 400,
+        "majorSpacing": 120,
+        "minorSpacing": 32,
+        "mainTest": 200,
+        "majorTest": 40,
+        "minorTest": 23,
+        "mainLookahead": 500,
+        "majorLookahead": 200,
+        "minorLookahead": 40,
+        "simplifyTolerance": 0.5,
+        "step": 1,
+        "seedTries": 300,
+        "joinangle": 0.1,
+        "collideEarly": 0,
+        "water": true,
+        "coastNoiseSize": 30,
+        "coastNoiseAngle": 20,
+        "riverNoiseSize": 30,
+        "riverNoiseAngle": 20,
+        "riverSize": 30,
+        "riverBankSize": 10,
+        "bigParks": 2,
+        "smallParks": 0,
+        "clusterParks": false,
+        "parkNoiseSize": 20,
+        "parkNoiseAngle": 90,
+        "minArea": 50,
+        "shrinkSpacing": 4,
+        "chanceNoDivide": 0.05,
+        "vacantLots": 0
+      },
+      "streetSettings": {
+        "localParking": 0.45,
+        "avenueParking": 0.22,
+        "turningFrequency": 0.65
+      },
+      "robot": {
+        "width": 0.569,
+        "length": 0.678,
+        "margin": 0.15
+      },
+      "designedPlazas": true,
+      "composedPlazas": true,
+      "upstreamCivic": true,
+      "architecturalPlazas": true,
+      "roadRefinement": true,
+      "miniParkAlgorithms": true,
+      "parkProbabilities": {
+        "ParkManager": 33,
+        "ProbableTrain Modified": 33,
+        "Cells": 34
+      },
+      "activityPlazas": true,
+      "amenitySettings": {
+        "social": 38,
+        "cart": 10,
+        "newsstand": 5,
+        "kiosk": 3,
+        "fountain": 1,
+        "sculpture": 3
+      },
+      "surfaceIntegrity": true
+    },
+    {
+      "stage": 2,
+      "seed": "1622297815",
+      "settings": {
+        "width": 1000,
+        "height": 750,
+        "smooth": false,
+        "radials": 1,
+        "grids": 0,
+        "mainSpacing": 400,
+        "majorSpacing": 120,
+        "minorSpacing": 32,
+        "mainTest": 200,
+        "majorTest": 40,
+        "minorTest": 23,
+        "mainLookahead": 500,
+        "majorLookahead": 200,
+        "minorLookahead": 40,
+        "simplifyTolerance": 0.5,
+        "step": 1,
+        "seedTries": 300,
+        "joinangle": 0.1,
+        "collideEarly": 0,
+        "water": true,
+        "coastNoiseSize": 30,
+        "coastNoiseAngle": 20,
+        "riverNoiseSize": 30,
+        "riverNoiseAngle": 20,
+        "riverSize": 30,
+        "riverBankSize": 10,
+        "bigParks": 2,
+        "smallParks": 0,
+        "clusterParks": false,
+        "parkNoiseSize": 20,
+        "parkNoiseAngle": 90,
+        "minArea": 50,
+        "shrinkSpacing": 4,
+        "chanceNoDivide": 0.05,
+        "vacantLots": 0
+      },
+      "streetSettings": {
+        "localParking": 0.45,
+        "avenueParking": 0.22,
+        "turningFrequency": 0.65
+      },
+      "robot": {
+        "width": 0.569,
+        "length": 0.678,
+        "margin": 0.15
+      },
+      "designedPlazas": true,
+      "composedPlazas": true,
+      "upstreamCivic": true,
+      "architecturalPlazas": true,
+      "roadRefinement": true,
+      "miniParkAlgorithms": true,
+      "parkProbabilities": {
+        "ParkManager": 33,
+        "ProbableTrain Modified": 33,
+        "Cells": 34
+      },
+      "activityPlazas": true,
+      "amenitySettings": {
+        "social": 38,
+        "cart": 10,
+        "newsstand": 5,
+        "kiosk": 3,
+        "fountain": 1,
+        "sculpture": 3
+      },
+      "surfaceIntegrity": true
+    }
+  ],
+  "before": {
+    "junctionCount": 274,
+    "minimumSpacing": 4.750285154962287,
+    "minimumApproachAngle": 12.119998888429022,
+    "components": 2,
+    "largestComponentRoutes": 137,
+    "routeCount": 138,
+    "totalLength": 30929.329171145408,
+    "largestComponentLength": 30912.636203397014,
+    "counts": {
+      "closeJunctions": 10,
+      "overlappingEnvelopes": 5,
+      "acuteApproaches": 3,
+      "duplicateApproaches": 4,
+      "bearingInconsistencies": 8,
+      "residualSegments": 17
+    },
+    "issues": {
+      "closeJunctions": [
+        {
+          "junctions": [
+            16,
+            107
+          ],
+          "from": [
+            358.79574677823877,
+            10.704489272620023
+          ],
+          "to": [
+            360.024413401369,
+            15.299542982631136
+          ],
+          "distance": 4.756484023801729,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            56,
+            172
+          ],
+          "from": [
+            145.6158601649753,
+            406.63553084353293
+          ],
+          "to": [
+            137.65997187669208,
+            409.10135400182276
+          ],
+          "distance": 8.32925220554644,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            116,
+            141
+          ],
+          "from": [
+            263.57984602874586,
+            449.55418261148833
+          ],
+          "to": [
+            256.26951675715054,
+            430.56311649615105
+          ],
+          "distance": 20.349484176662934,
+          "required": 16.4
+        },
+        {
+          "junctions": [
+            120,
+            220
+          ],
+          "from": [
+            27.495233357449038,
+            461.47659588546446
+          ],
+          "to": [
+            46.95385155967287,
+            448.1687848267207
+          ],
+          "distance": 23.57404626947057,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            178,
+            246
+          ],
+          "from": [
+            475.96267960433954,
+            478.5420489505157
+          ],
+          "to": [
+            457.6183274214237,
+            470.9435694834035
+          ],
+          "distance": 19.855783722204837,
+          "required": 16.4
+        },
+        {
+          "junctions": [
+            216,
+            259
+          ],
+          "from": [
+            104.91894404505234,
+            399.1422776309139
+          ],
+          "to": [
+            110.58146995894465,
+            417.7046372979568
+          ],
+          "distance": 19.406838901123592,
+          "required": 17.439999999999998
+        },
+        {
+          "junctions": [
+            234,
+            271
+          ],
+          "from": [
+            512.1994786956432,
+            449.60503531383307
+          ],
+          "to": [
+            515.3043000748544,
+            454.6989064891899
+          ],
+          "distance": 5.96552087817468,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            238,
+            266
+          ],
+          "from": [
+            245.6807794795062,
+            400.9851355677477
+          ],
+          "to": [
+            240.30463170415942,
+            380.8574232747539
+          ],
+          "distance": 20.833333075912275,
+          "required": 18.14
+        },
+        {
+          "junctions": [
+            245,
+            250
+          ],
+          "from": [
+            287.9448339746555,
+            371.2090784627023
+          ],
+          "to": [
+            291.77647457910064,
+            374.016878194133
+          ],
+          "distance": 4.750285154962287,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            248,
+            268
+          ],
+          "from": [
+            286.8614658349683,
+            486.8106261072254
+          ],
+          "to": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "distance": 8.598101669373621,
+          "required": 15.7
+        }
+      ],
+      "overlappingEnvelopes": [
+        {
+          "junctions": [
+            16,
+            107
+          ],
+          "from": [
+            358.79574677823877,
+            10.704489272620023
+          ],
+          "to": [
+            360.024413401369,
+            15.299542982631136
+          ],
+          "distance": 4.756484023801729,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            56,
+            172
+          ],
+          "from": [
+            145.6158601649753,
+            406.63553084353293
+          ],
+          "to": [
+            137.65997187669208,
+            409.10135400182276
+          ],
+          "distance": 8.32925220554644,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            234,
+            271
+          ],
+          "from": [
+            512.1994786956432,
+            449.60503531383307
+          ],
+          "to": [
+            515.3043000748544,
+            454.6989064891899
+          ],
+          "distance": 5.96552087817468,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            245,
+            250
+          ],
+          "from": [
+            287.9448339746555,
+            371.2090784627023
+          ],
+          "to": [
+            291.77647457910064,
+            374.016878194133
+          ],
+          "distance": 4.750285154962287,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            248,
+            268
+          ],
+          "from": [
+            286.8614658349683,
+            486.8106261072254
+          ],
+          "to": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "distance": 8.598101669373621,
+          "required": 15.7
+        }
+      ],
+      "acuteApproaches": [
+        {
+          "junction": 73,
+          "at": [
+            229.93122099331055,
+            528.7255901999303
+          ],
+          "angle": 26.330763772967284,
+          "routes": [
+            95,
+            95
+          ]
+        },
+        {
+          "junction": 103,
+          "at": [
+            323.22805118111336,
+            325.72937124016926
+          ],
+          "angle": 12.119998888429022,
+          "routes": [
+            100,
+            100
+          ]
+        },
+        {
+          "junction": 268,
+          "at": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "angle": 15.569487075841554,
+          "routes": [
+            123,
+            123
+          ]
+        }
+      ],
+      "duplicateApproaches": [
+        {
+          "junction": 62,
+          "at": [
+            182.43257114500446,
+            523.7967914845445
+          ],
+          "route": 17,
+          "sign": -1
+        },
+        {
+          "junction": 73,
+          "at": [
+            229.93122099331055,
+            528.7255901999303
+          ],
+          "route": 95,
+          "sign": 1
+        },
+        {
+          "junction": 103,
+          "at": [
+            323.22805118111336,
+            325.72937124016926
+          ],
+          "route": 100,
+          "sign": -1
+        },
+        {
+          "junction": 268,
+          "at": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "route": 123,
+          "sign": -1
+        }
+      ],
+      "bearingInconsistencies": [
+        {
+          "junction": 32,
+          "at": [
+            159.55928244232138,
+            492.8556173760972
+          ],
+          "route": 46,
+          "angle": 170.20871776121894
+        },
+        {
+          "junction": 62,
+          "at": [
+            182.43257114500446,
+            523.7967914845445
+          ],
+          "route": 91,
+          "angle": 180
+        },
+        {
+          "junction": 73,
+          "at": [
+            229.93122099331055,
+            528.7255901999303
+          ],
+          "route": 95,
+          "angle": 180
+        },
+        {
+          "junction": 73,
+          "at": [
+            229.93122099331055,
+            528.7255901999303
+          ],
+          "route": 95,
+          "angle": 121.97680468629804
+        },
+        {
+          "junction": 116,
+          "at": [
+            263.57984602874586,
+            449.55418261148833
+          ],
+          "route": 45,
+          "angle": 49.367321670183806
+        },
+        {
+          "junction": 116,
+          "at": [
+            263.57984602874586,
+            449.55418261148833
+          ],
+          "route": 45,
+          "angle": 150.30902682594692
+        },
+        {
+          "junction": 268,
+          "at": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "route": 123,
+          "angle": 164.43051292415845
+        },
+        {
+          "junction": 268,
+          "at": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "route": 123,
+          "angle": 164.43051292415743
+        }
+      ],
+      "residualSegments": [
+        {
+          "route": "minor:6",
+          "length": 0.3620067949650844,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                360.024413401369,
+                15.299542982631136
+              ],
+              [
+                359.7101758630462,
+                15.479275253271997
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:7",
+          "length": 0.35000000724666874,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                345.8854625531212,
+                126.66382743861425
+              ],
+              [
+                345.97569459737247,
+                127.00199630658247
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        },
+        {
+          "route": "minor:9",
+          "length": 0.35000059997465466,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                358.79574677823877,
+                10.70448927262003
+              ],
+              [
+                358.45745802526045,
+                10.79427312189703
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:14",
+          "length": 0.35000029985049813,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                373.0038322436971,
+                63.84088494020983
+              ],
+              [
+                372.66559254899124,
+                63.9308522610587
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:17",
+          "length": 0.3500000503946644,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                311.17429763502184,
+                135.93321479104148
+              ],
+              [
+                311.2647799518063,
+                136.27131682538257
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        },
+        {
+          "route": "minor:18",
+          "length": 0.40946062159963387,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                263.57984602874586,
+                449.55418261148833
+              ],
+              [
+                263.3766994435734,
+                449.61724187743266
+              ],
+              [
+                263.29859869007925,
+                449.79782863511866
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:19",
+          "length": 0.3528164112686042,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                159.85872552493714,
+                492.67178108777495
+              ],
+              [
+                159.70348400828337,
+                492.74837659975884
+              ],
+              [
+                159.55928244232138,
+                492.8556173760972
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:27",
+          "length": 0.35000439568947445,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                200.79739052681964,
+                391.6128898022051
+              ],
+              [
+                200.88763602779215,
+                391.951059621314
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:28",
+          "length": 0.4915481501251383,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                255.81889410025497,
+                430.3667525356496
+              ],
+              [
+                256.26951675715054,
+                430.56311649615105
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:36",
+          "length": 0.45073700548276235,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                137.65997187669208,
+                409.10135400182276
+              ],
+              [
+                137.495271695647,
+                409.52092246879243
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:37",
+          "length": 0.3500807439230703,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                123.3969999061674,
+                442.5114619950821
+              ],
+              [
+                123.11232672830525,
+                442.7152209435275
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        },
+        {
+          "route": "minor:49",
+          "length": 0.3500030950179185,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                145.6158601649753,
+                406.63553084353293
+              ],
+              [
+                145.70637798244346,
+                406.97362652709444
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:53",
+          "length": 0.35359087628545893,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                151.39568158823184,
+                46.635688704559136
+              ],
+              [
+                151.07050699668977,
+                46.77456992289974
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        },
+        {
+          "route": "minor:64",
+          "length": 0.39998277378905794,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                182.93336407555051,
+                523.7294343893121
+              ],
+              [
+                182.53695088460154,
+                523.782752316594
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:68",
+          "length": 0.3809828027981163,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                229.66551622013512,
+                528.5900242154178
+              ],
+              [
+                229.93122099331055,
+                528.7255901999303
+              ],
+              [
+                229.98056825429913,
+                528.7919444110822
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:81",
+          "length": 0.4528570830157588,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                245.6807794795062,
+                400.9851355677477
+              ],
+              [
+                245.4167903131764,
+                401.3530883605052
+              ]
+            ]
+          },
+          "reason": "short-route"
+        },
+        {
+          "route": "minor:82",
+          "length": 0.36496269620682575,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                137.2061207892734,
+                462.1821704828754
+              ],
+              [
+                136.98685785303564,
+                462.4739264329689
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        }
+      ]
+    }
+  },
+  "comparableBefore": {
+    "junctionCount": 269,
+    "minimumSpacing": 4.750285154962287,
+    "minimumApproachAngle": 60.20580940452697,
+    "components": 2,
+    "largestComponentRoutes": 137,
+    "routeCount": 138,
+    "totalLength": 30929.329171145408,
+    "largestComponentLength": 30912.636203397014,
+    "counts": {
+      "closeJunctions": 6,
+      "overlappingEnvelopes": 3,
+      "acuteApproaches": 0,
+      "duplicateApproaches": 0,
+      "bearingInconsistencies": 0,
+      "residualSegments": 6
+    },
+    "issues": {
+      "closeJunctions": [
+        {
+          "junctions": [
+            118,
+            216
+          ],
+          "from": [
+            27.495233357449038,
+            461.47659588546446
+          ],
+          "to": [
+            46.95385155967287,
+            448.1687848267207
+          ],
+          "distance": 23.57404626947057,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            174,
+            241
+          ],
+          "from": [
+            475.96267960433954,
+            478.5420489505157
+          ],
+          "to": [
+            457.6183274214237,
+            470.9435694834035
+          ],
+          "distance": 19.855783722204837,
+          "required": 16.4
+        },
+        {
+          "junctions": [
+            212,
+            254
+          ],
+          "from": [
+            104.91894404505234,
+            399.1422776309139
+          ],
+          "to": [
+            110.58146995894465,
+            417.7046372979568
+          ],
+          "distance": 19.406838901123592,
+          "required": 17.439999999999998
+        },
+        {
+          "junctions": [
+            230,
+            266
+          ],
+          "from": [
+            512.1994786956432,
+            449.60503531383307
+          ],
+          "to": [
+            515.3043000748544,
+            454.6989064891899
+          ],
+          "distance": 5.96552087817468,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            240,
+            245
+          ],
+          "from": [
+            287.9448339746555,
+            371.2090784627023
+          ],
+          "to": [
+            291.77647457910064,
+            374.016878194133
+          ],
+          "distance": 4.750285154962287,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            243,
+            263
+          ],
+          "from": [
+            286.8614658349683,
+            486.8106261072254
+          ],
+          "to": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "distance": 8.598101669373621,
+          "required": 15.7
+        }
+      ],
+      "overlappingEnvelopes": [
+        {
+          "junctions": [
+            230,
+            266
+          ],
+          "from": [
+            512.1994786956432,
+            449.60503531383307
+          ],
+          "to": [
+            515.3043000748544,
+            454.6989064891899
+          ],
+          "distance": 5.96552087817468,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            240,
+            245
+          ],
+          "from": [
+            287.9448339746555,
+            371.2090784627023
+          ],
+          "to": [
+            291.77647457910064,
+            374.016878194133
+          ],
+          "distance": 4.750285154962287,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            243,
+            263
+          ],
+          "from": [
+            286.8614658349683,
+            486.8106261072254
+          ],
+          "to": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "distance": 8.598101669373621,
+          "required": 15.7
+        }
+      ],
+      "acuteApproaches": [],
+      "duplicateApproaches": [],
+      "bearingInconsistencies": [],
+      "residualSegments": [
+        {
+          "route": "oneway:9",
+          "length": 0.4937273421800512,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                161.4562448548668,
+                87.55031401354952
+              ],
+              [
+                161.909473565472,
+                87.3544813699496
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        },
+        {
+          "route": "minor:7",
+          "length": 0.35000000724666874,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                345.8854625531212,
+                126.66382743861425
+              ],
+              [
+                345.97569459737247,
+                127.00199630658247
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        },
+        {
+          "route": "minor:17",
+          "length": 0.3500000503946644,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                311.17429763502184,
+                135.93321479104148
+              ],
+              [
+                311.2647799518063,
+                136.27131682538257
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        },
+        {
+          "route": "minor:37",
+          "length": 0.3500807439230703,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                123.3969999061674,
+                442.5114619950821
+              ],
+              [
+                123.11232672830525,
+                442.7152209435275
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        },
+        {
+          "route": "minor:53",
+          "length": 0.35359087628545893,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                151.39568158823184,
+                46.635688704559136
+              ],
+              [
+                151.07050699668977,
+                46.77456992289974
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        },
+        {
+          "route": "minor:82",
+          "length": 0.36496269620682575,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                137.2061207892734,
+                462.1821704828754
+              ],
+              [
+                136.98685785303564,
+                462.4739264329689
+              ]
+            ]
+          },
+          "reason": "terminal-tail"
+        }
+      ]
+    }
+  },
+  "after": {
+    "junctionCount": 269,
+    "minimumSpacing": 5.96552087817468,
+    "minimumApproachAngle": 60.20580940452697,
+    "components": 2,
+    "largestComponentRoutes": 121,
+    "routeCount": 122,
+    "totalLength": 30925.29957503014,
+    "largestComponentLength": 30908.60660728175,
+    "counts": {
+      "closeJunctions": 6,
+      "overlappingEnvelopes": 3,
+      "acuteApproaches": 0,
+      "duplicateApproaches": 0,
+      "bearingInconsistencies": 0,
+      "residualSegments": 0
+    },
+    "issues": {
+      "closeJunctions": [
+        {
+          "junctions": [
+            118,
+            216
+          ],
+          "from": [
+            27.495233357449038,
+            461.47659588546446
+          ],
+          "to": [
+            46.95385155967287,
+            448.1687848267207
+          ],
+          "distance": 23.57404626947057,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            174,
+            241
+          ],
+          "from": [
+            475.96267960433954,
+            478.5420489505157
+          ],
+          "to": [
+            457.6183274214237,
+            470.9435694834035
+          ],
+          "distance": 19.855783722204837,
+          "required": 16.4
+        },
+        {
+          "junctions": [
+            212,
+            254
+          ],
+          "from": [
+            104.91894404505234,
+            399.1422776309139
+          ],
+          "to": [
+            110.58146995894465,
+            417.7046372979568
+          ],
+          "distance": 19.406838901123592,
+          "required": 17.439999999999998
+        },
+        {
+          "junctions": [
+            230,
+            266
+          ],
+          "from": [
+            512.1994786956432,
+            449.60503531383307
+          ],
+          "to": [
+            515.3043000748544,
+            454.6989064891899
+          ],
+          "distance": 5.96552087817468,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            240,
+            245
+          ],
+          "from": [
+            280.17632339807255,
+            370.4091810082918
+          ],
+          "to": [
+            291.77647457910064,
+            374.016878194133
+          ],
+          "distance": 12.148209185202317,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            243,
+            263
+          ],
+          "from": [
+            286.8614658349683,
+            486.8106261072254
+          ],
+          "to": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "distance": 8.598101669373621,
+          "required": 15.7
+        }
+      ],
+      "overlappingEnvelopes": [
+        {
+          "junctions": [
+            230,
+            266
+          ],
+          "from": [
+            512.1994786956432,
+            449.60503531383307
+          ],
+          "to": [
+            515.3043000748544,
+            454.6989064891899
+          ],
+          "distance": 5.96552087817468,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            240,
+            245
+          ],
+          "from": [
+            280.17632339807255,
+            370.4091810082918
+          ],
+          "to": [
+            291.77647457910064,
+            374.016878194133
+          ],
+          "distance": 12.148209185202317,
+          "required": 19.88
+        },
+        {
+          "junctions": [
+            243,
+            263
+          ],
+          "from": [
+            286.8614658349683,
+            486.8106261072254
+          ],
+          "to": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "distance": 8.598101669373621,
+          "required": 15.7
+        }
+      ],
+      "acuteApproaches": [],
+      "duplicateApproaches": [],
+      "bearingInconsistencies": [],
+      "residualSegments": []
+    }
+  },
+  "repairs": [
+    {
+      "reason": "residual-short-route",
+      "route": "minor:3",
+      "at": [
+        273.419684328682,
+        146.1964673057907
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            273.3745701660182,
+            146.02738237524957
+          ],
+          [
+            273.4647984913458,
+            146.3655522363318
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:6",
+      "at": [
+        359.8672946322076,
+        15.389409117951566
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            360.024413401369,
+            15.299542982631136
+          ],
+          [
+            359.7101758630462,
+            15.479275253271997
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:9",
+      "at": [
+        358.6266024017496,
+        10.74938119725853
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            358.79574677823877,
+            10.70448927262003
+          ],
+          [
+            358.45745802526045,
+            10.79427312189703
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:14",
+      "at": [
+        372.8347123963442,
+        63.88586860063427
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            373.0038322436971,
+            63.84088494020983
+          ],
+          [
+            372.66559254899124,
+            63.9308522610587
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:15",
+      "at": [
+        174.04219585702327,
+        132.09992371622775
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            174.1999966486023,
+            132.01256295618148
+          ],
+          [
+            173.88439506544424,
+            132.187284476274
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:18",
+      "at": [
+        263.3843192044507,
+        449.61487660741255
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            263.57984602874586,
+            449.55418261148833
+          ],
+          [
+            263.3766994435734,
+            449.61724187743266
+          ],
+          [
+            263.29859869007925,
+            449.79782863511866
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:19",
+      "at": [
+        159.7008368168108,
+        492.7503452806587
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            159.85872552493714,
+            492.67178108777495
+          ],
+          [
+            159.70348400828337,
+            492.74837659975884
+          ],
+          [
+            159.55928244232138,
+            492.8556173760972
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:22",
+      "at": [
+        162.07186673238056,
+        87.2843139634413
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            162.2342598992891,
+            87.21414655693302
+          ],
+          [
+            161.909473565472,
+            87.3544813699496
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:27",
+      "at": [
+        200.8425132773059,
+        391.7819747117595
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            200.79739052681964,
+            391.6128898022051
+          ],
+          [
+            200.88763602779215,
+            391.951059621314
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:28",
+      "at": [
+        256.04420542870275,
+        430.4649345159003
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            255.81889410025497,
+            430.3667525356496
+          ],
+          [
+            256.26951675715054,
+            430.56311649615105
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:36",
+      "at": [
+        137.57762178616954,
+        409.3111382353076
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            137.65997187669208,
+            409.10135400182276
+          ],
+          [
+            137.495271695647,
+            409.52092246879243
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:49",
+      "at": [
+        145.66111907370936,
+        406.8045786853137
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            145.6158601649753,
+            406.63553084353293
+          ],
+          [
+            145.70637798244346,
+            406.97362652709444
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:64",
+      "at": [
+        182.73515748007603,
+        523.7560933529531
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            182.93336407555051,
+            523.7294343893121
+          ],
+          [
+            182.53695088460154,
+            523.782752316594
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:68",
+      "at": [
+        229.835198096003,
+        528.6765980856612
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            229.66551622013512,
+            528.5900242154178
+          ],
+          [
+            229.93122099331055,
+            528.7255901999303
+          ],
+          [
+            229.98056825429913,
+            528.7919444110822
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:81",
+      "at": [
+        245.54878489634132,
+        401.16911196412644
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            245.6807794795062,
+            400.9851355677477
+          ],
+          [
+            245.4167903131764,
+            401.3530883605052
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "residual-short-route",
+      "route": "minor:88",
+      "at": [
+        240.67418728040917,
+        154.94093603521483
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            240.6290849245868,
+            154.77184795173469
+          ],
+          [
+            240.7192896362315,
+            155.11002411869498
+          ]
+        ]
+      },
+      "after": null
+    },
+    {
+      "reason": "trim-residual-stub",
+      "route": "minor:82",
+      "at": [
+        136.98685785303564,
+        462.4739264329689
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            137.2061207892734,
+            462.1821704828754
+          ],
+          [
+            136.98685785303564,
+            462.4739264329689
+          ]
+        ]
+      },
+      "after": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            136.98685785303564,
+            462.4739264329689
+          ],
+          [
+            136.95681876431277,
+            462.5138970865625
+          ]
+        ]
+      }
+    },
+    {
+      "reason": "trim-residual-stub",
+      "route": "minor:53",
+      "at": [
+        151.07050699668977,
+        46.77456992289974
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            151.39568158823184,
+            46.635688704559136
+          ],
+          [
+            151.07050699668977,
+            46.77456992289974
+          ]
+        ]
+      },
+      "after": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            151.07050699668977,
+            46.774569922899744
+          ],
+          [
+            151.02452524018094,
+            46.79420861095068
+          ]
+        ]
+      }
+    },
+    {
+      "reason": "trim-residual-stub",
+      "route": "minor:37",
+      "at": [
+        123.11232672830525,
+        442.7152209435275
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            123.3969999061674,
+            442.5114619950821
+          ],
+          [
+            123.11232672830525,
+            442.7152209435275
+          ]
+        ]
+      },
+      "after": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            123.11232672830525,
+            442.7152209435275
+          ],
+          [
+            123.07166851119338,
+            442.74432265105963
+          ]
+        ]
+      }
+    },
+    {
+      "reason": "trim-residual-stub",
+      "route": "minor:17",
+      "at": [
+        311.2647799518063,
+        136.27131682538257
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            311.17429763502184,
+            135.93321479104148
+          ],
+          [
+            311.2647799518063,
+            136.27131682538257
+          ]
+        ]
+      },
+      "after": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            311.2647799518063,
+            136.2713168253826
+          ],
+          [
+            311.2777059952001,
+            136.3196171090482
+          ]
+        ]
+      }
+    },
+    {
+      "reason": "trim-residual-stub",
+      "route": "minor:7",
+      "at": [
+        345.97569459737247,
+        127.00199630658247
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            345.8854625531212,
+            126.66382743861425
+          ],
+          [
+            345.97569459737247,
+            127.00199630658247
+          ]
+        ]
+      },
+      "after": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            345.97569459737247,
+            127.00199630658247
+          ],
+          [
+            345.9885848891415,
+            127.0503061438634
+          ]
+        ]
+      }
+    },
+    {
+      "reason": "separate-close-junction",
+      "route": "minor:89",
+      "at": [
+        280.17632339807255,
+        370.4091810082918
+      ],
+      "before": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            293.93782218996654,
+            357.6437170261224
+          ],
+          [
+            294.4544139775047,
+            360.7511690453452
+          ],
+          [
+            294.50445184273906,
+            362.7069576930094
+          ],
+          [
+            294.01318205994784,
+            364.2880493458777
+          ],
+          [
+            293.1093936448182,
+            365.6269018832194
+          ],
+          [
+            291.92187561303723,
+            366.8559731843037
+          ],
+          [
+            290.57941698029174,
+            368.1077211283995
+          ],
+          [
+            289.2108067622688,
+            369.51460359477596
+          ],
+          [
+            287.9448339746555,
+            371.2090784627023
+          ]
+        ]
+      },
+      "after": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            293.93782218996654,
+            357.6437170261224
+          ],
+          [
+            293.9526547199013,
+            358.31845985926907
+          ],
+          [
+            293.78073602829033,
+            358.96695411855546
+          ],
+          [
+            293.44093086690424,
+            359.59178716905654
+          ],
+          [
+            292.9521039875133,
+            360.1955463758461
+          ],
+          [
+            292.33312014188834,
+            360.78081910399914
+          ],
+          [
+            291.60284408179973,
+            361.35019271858965
+          ],
+          [
+            290.78014055901804,
+            361.90625458469253
+          ],
+          [
+            289.88387432531374,
+            362.45159206738157
+          ],
+          [
+            288.93291013245727,
+            362.98879253173163
+          ],
+          [
+            287.9461127322193,
+            363.5204433428171
+          ],
+          [
+            286.9423468763703,
+            364.04913186571235
+          ],
+          [
+            285.94047731668087,
+            364.57744546549173
+          ],
+          [
+            284.9593688049214,
+            365.1079715072298
+          ],
+          [
+            284.0178860928624,
+            365.64329735600097
+          ],
+          [
+            283.1348939322745,
+            366.18601037687966
+          ],
+          [
+            282.3292570749282,
+            366.7386979349402
+          ],
+          [
+            281.619840272594,
+            367.30394739525707
+          ],
+          [
+            281.0255082770424,
+            367.8843461229048
+          ],
+          [
+            280.5651258400439,
+            368.48248148295767
+          ],
+          [
+            280.2575577133691,
+            369.1009408404901
+          ],
+          [
+            280.1216686487885,
+            369.74231156057675
+          ],
+          [
+            280.17632339807255,
+            370.4091810082918
+          ]
+        ]
+      }
+    }
+  ],
+  "repairCount": 22,
+  "repairCounts": {
+    "residual-short-route": 16,
+    "trim-residual-stub": 5,
+    "separate-close-junction": 1
+  },
+  "rejectedRepairs": 0,
+  "surface": {
+    "counts": {
+      "terminal-cap-review": 3
+    },
+    "probes": 10897,
+    "loops": [
+      {
+        "road": "oneway:26",
+        "at": [
+          425.9637520176813,
+          435.92964382728195
+        ],
+        "missingArea": 0,
+        "previousMissingArea": 0.3697261527489404
+      },
+      {
+        "road": "minor:90",
+        "at": [
+          464.93802496154757,
+          437.34599424190947
+        ],
+        "missingArea": 0,
+        "previousMissingArea": 0.3697261527489404
+      }
+    ],
+    "seamFailures": 0,
+    "terminals": [
+      {
+        "road": "minor:1",
+        "at": [
+          -71.42662459017087,
+          825.3613927135525
+        ],
+        "exposed": 131.6279067566954,
+        "boundary": false
+      },
+      {
+        "road": "minor:2",
+        "at": [
+          231.0672986716172,
+          -75.29616525993934
+        ],
+        "exposed": 86.01696077333729,
+        "boundary": false
+      },
+      {
+        "road": "minor:2",
+        "at": [
+          264.7223198748386,
+          0.35
+        ],
+        "exposed": 86.01696077333729,
+        "boundary": true
+      },
+      {
+        "road": "minor:8",
+        "at": [
+          476.80407786241744,
+          -20.615624441510803
+        ],
+        "exposed": 81.06262019912681,
+        "boundary": false
+      },
+      {
+        "road": "minor:10",
+        "at": [
+          330.8648466102346,
+          0.35
+        ],
+        "exposed": 16.692967748393183,
+        "boundary": true
+      },
+      {
+        "road": "minor:10",
+        "at": [
+          316.9775389154,
+          0.35
+        ],
+        "exposed": 16.692967748393183,
+        "boundary": true
+      },
+      {
+        "road": "minor:11",
+        "at": [
+          253.9697355969763,
+          0.35
+        ],
+        "exposed": 29.052942831877417,
+        "boundary": true
+      },
+      {
+        "road": "minor:11",
+        "at": [
+          226.6510079720553,
+          -9.537396429177694
+        ],
+        "exposed": 29.052942831877417,
+        "boundary": false
+      },
+      {
+        "road": "minor:12",
+        "at": [
+          754.988853091975,
+          -75.20177185522881
+        ],
+        "exposed": 92.33455011105539,
+        "boundary": false
+      },
+      {
+        "road": "minor:16",
+        "at": [
+          -100.30962511746003,
+          205.5638632402177
+        ],
+        "exposed": 103.81874591612515,
+        "boundary": false
+      },
+      {
+        "road": "minor:20",
+        "at": [
+          -100.28225283708791,
+          686.0962925547029
+        ],
+        "exposed": 156.25399167128208,
+        "boundary": false
+      },
+      {
+        "road": "minor:21",
+        "at": [
+          -100.07125181597365,
+          25.272549049411268
+        ],
+        "exposed": 412.1388451325424,
+        "boundary": false
+      },
+      {
+        "road": "minor:23",
+        "at": [
+          -100.38383197281465,
+          157.4128516633794
+        ],
+        "exposed": 129.79855236393874,
+        "boundary": false
+      },
+      {
+        "road": "minor:24",
+        "at": [
+          414.8001309733513,
+          -75.63342731784752
+        ],
+        "exposed": 118.55407216749926,
+        "boundary": false
+      },
+      {
+        "road": "minor:25",
+        "at": [
+          -100.51766007232081,
+          329.68638690121276
+        ],
+        "exposed": 104.03405932525996,
+        "boundary": false
+      },
+      {
+        "road": "minor:26",
+        "at": [
+          76.14229742673893,
+          -75.4972689357297
+        ],
+        "exposed": 94.90584343372497,
+        "boundary": false
+      },
+      {
+        "road": "minor:29",
+        "at": [
+          -100.25091207927413,
+          365.75408830915114
+        ],
+        "exposed": 111.41124763291702,
+        "boundary": false
+      },
+      {
+        "road": "minor:30",
+        "at": [
+          810.460842011491,
+          -75.26850232372907
+        ],
+        "exposed": 94.30531810492008,
+        "boundary": false
+      },
+      {
+        "road": "minor:31",
+        "at": [
+          1100.5140393141937,
+          -52.993767922918096
+        ],
+        "exposed": 123.44208262524957,
+        "boundary": false
+      },
+      {
+        "road": "minor:32",
+        "at": [
+          640.3570158343665,
+          -75.95805252310201
+        ],
+        "exposed": 114.0375880902086,
+        "boundary": false
+      },
+      {
+        "road": "minor:33",
+        "at": [
+          1029.229076178013,
+          -75.0406379548293
+        ],
+        "exposed": 191.59257798970555,
+        "boundary": false
+      },
+      {
+        "road": "minor:35",
+        "at": [
+          611.1139436914443,
+          -75.28723008794616
+        ],
+        "exposed": 120.93425932902068,
+        "boundary": false
+      },
+      {
+        "road": "minor:38",
+        "at": [
+          -100.59097853048527,
+          607.9686218835702
+        ],
+        "exposed": 151.34696134126312,
+        "boundary": false
+      },
+      {
+        "road": "minor:39",
+        "at": [
+          -100.55910303266882,
+          715.4920198318289
+        ],
+        "exposed": 137.0000000000047,
+        "boundary": false
+      },
+      {
+        "road": "minor:39",
+        "at": [
+          -18.80338254860911,
+          825.423826731077
+        ],
+        "exposed": 137.0000000000047,
+        "boundary": false
+      },
+      {
+        "road": "minor:42",
+        "at": [
+          1100.8446030418927,
+          32.83262264773202
+        ],
+        "exposed": 129.38040338306038,
+        "boundary": false
+      },
+      {
+        "road": "minor:44",
+        "at": [
+          -100.05913960504738,
+          349.7260034548041
+        ],
+        "exposed": 235.70949741295533,
+        "boundary": false
+      },
+      {
+        "road": "minor:44",
+        "at": [
+          155.25555954172796,
+          758.1022227384905
+        ],
+        "exposed": 30.218557630064968,
+        "boundary": true
+      },
+      {
+        "road": "minor:45",
+        "at": [
+          297.84650653528246,
+          -75.16781087612625
+        ],
+        "exposed": 302.73562317568536,
+        "boundary": false
+      },
+      {
+        "road": "minor:45",
+        "at": [
+          -98.64356439702908,
+          30.62119913291697
+        ],
+        "exposed": 102.09440157316956,
+        "boundary": false
+      },
+      {
+        "road": "minor:46",
+        "at": [
+          -65.48530488206478,
+          -75.82188308468875
+        ],
+        "exposed": 257.4072329884768,
+        "boundary": false
+      },
+      {
+        "road": "minor:47",
+        "at": [
+          682.9287615019813,
+          -75.08894666053673
+        ],
+        "exposed": 153.39779267878833,
+        "boundary": false
+      },
+      {
+        "road": "minor:47",
+        "at": [
+          534.7158839508905,
+          -35.54371019961877
+        ],
+        "exposed": 153.39779267878833,
+        "boundary": false
+      },
+      {
+        "road": "minor:48",
+        "at": [
+          16.638680059782118,
+          -75.11081580055288
+        ],
+        "exposed": 77.75614797144388,
+        "boundary": false
+      },
+      {
+        "road": "minor:50",
+        "at": [
+          794.2927038968533,
+          -75.15761200802159
+        ],
+        "exposed": 223.44338401956526,
+        "boundary": false
+      },
+      {
+        "road": "minor:51",
+        "at": [
+          -100.06484842485818,
+          180.39926866270895
+        ],
+        "exposed": 321.9042040082576,
+        "boundary": false
+      },
+      {
+        "road": "minor:52",
+        "at": [
+          193.3441067975598,
+          -0.6506566088494719
+        ],
+        "exposed": 0.719538347865405,
+        "boundary": true
+      },
+      {
+        "road": "minor:53",
+        "at": [
+          -100.56198038933454,
+          113.98099834709257
+        ],
+        "exposed": 118.77208745478825,
+        "boundary": false
+      },
+      {
+        "road": "minor:54",
+        "at": [
+          -100.16081595886946,
+          482.1926204033116
+        ],
+        "exposed": 167.922427814494,
+        "boundary": false
+      },
+      {
+        "road": "minor:54",
+        "at": [
+          123.26204378658446,
+          782.8393274445739
+        ],
+        "exposed": 40.914406885118204,
+        "boundary": false
+      },
+      {
+        "road": "minor:55",
+        "at": [
+          173.7999800492587,
+          -75.25603026654257
+        ],
+        "exposed": 283.9999999999998,
+        "boundary": false
+      },
+      {
+        "road": "minor:55",
+        "at": [
+          -100.60069086978741,
+          -2.042153172256298
+        ],
+        "exposed": 283.9999999999998,
+        "boundary": false
+      },
+      {
+        "road": "minor:56",
+        "at": [
+          562.118319014935,
+          -75.61963581947174
+        ],
+        "exposed": 78.26747911189592,
+        "boundary": false
+      },
+      {
+        "road": "minor:58",
+        "at": [
+          4.586728488813457,
+          825.2395588670681
+        ],
+        "exposed": 155.12721245599062,
+        "boundary": false
+      },
+      {
+        "road": "minor:59",
+        "at": [
+          -100.34853115310648,
+          778.4695295384672
+        ],
+        "exposed": 58.00000000000196,
+        "boundary": false
+      },
+      {
+        "road": "minor:59",
+        "at": [
+          -65.73662029124182,
+          825.0100025323095
+        ],
+        "exposed": 58.00000000000196,
+        "boundary": false
+      },
+      {
+        "road": "minor:60",
+        "at": [
+          -100.75236464037198,
+          491.00934451782797
+        ],
+        "exposed": 123.55497291072759,
+        "boundary": false
+      },
+      {
+        "road": "minor:61",
+        "at": [
+          897.3565867651374,
+          -73.32572669961269
+        ],
+        "exposed": 104.77374601445433,
+        "boundary": false
+      },
+      {
+        "road": "minor:61",
+        "at": [
+          1012.9354359297014,
+          152.51330695440595
+        ],
+        "exposed": 28.39334699561763,
+        "boundary": false
+      },
+      {
+        "road": "minor:63",
+        "at": [
+          -99.05706523751408,
+          -75.04469288833072
+        ],
+        "exposed": 385.1844482926692,
+        "boundary": false
+      },
+      {
+        "road": "minor:65",
+        "at": [
+          -100.0199742846483,
+          733.8552585366874
+        ],
+        "exposed": 144.5063665246877,
+        "boundary": false
+      },
+      {
+        "road": "minor:66",
+        "at": [
+          1100.8871060381862,
+          73.14115151242095
+        ],
+        "exposed": 113.33061187041771,
+        "boundary": false
+      },
+      {
+        "road": "minor:67",
+        "at": [
+          703.3806163657372,
+          275.21732746297585
+        ],
+        "exposed": 25.414251785530087,
+        "boundary": false
+      },
+      {
+        "road": "minor:71",
+        "at": [
+          372.503579898957,
+          -75.68946194177516
+        ],
+        "exposed": 78.34377320191987,
+        "boundary": false
+      },
+      {
+        "road": "minor:74",
+        "at": [
+          -100.38133282761348,
+          614.0928883817709
+        ],
+        "exposed": 263.0000000000065,
+        "boundary": false
+      },
+      {
+        "road": "minor:74",
+        "at": [
+          56.56578021189007,
+          825.1298607552598
+        ],
+        "exposed": 263.0000000000065,
+        "boundary": false
+      },
+      {
+        "road": "minor:75",
+        "at": [
+          -100.12660119699822,
+          282.8790830512656
+        ],
+        "exposed": 122.55875697544793,
+        "boundary": false
+      },
+      {
+        "road": "minor:76",
+        "at": [
+          985.1701883382484,
+          -75.6585652989987
+        ],
+        "exposed": 217.60654344643837,
+        "boundary": false
+      },
+      {
+        "road": "minor:76",
+        "at": [
+          1084.307338356865,
+          118.05367808508106
+        ],
+        "exposed": 217.60654344643837,
+        "boundary": false
+      },
+      {
+        "road": "minor:78",
+        "at": [
+          179.28816888654592,
+          -75.93004579548858
+        ],
+        "exposed": 82.48029520171303,
+        "boundary": false
+      },
+      {
+        "road": "minor:79",
+        "at": [
+          -48.42851578889437,
+          -75.24097906994001
+        ],
+        "exposed": 54.000000000000114,
+        "boundary": false
+      },
+      {
+        "road": "minor:79",
+        "at": [
+          -100.60329124533285,
+          -61.320030608350294
+        ],
+        "exposed": 54.000000000000114,
+        "boundary": false
+      },
+      {
+        "road": "minor:83",
+        "at": [
+          -100.04534313129236,
+          638.8076557095964
+        ],
+        "exposed": 127.84674092825442,
+        "boundary": false
+      },
+      {
+        "road": "minor:84",
+        "at": [
+          944.1668933866922,
+          -75.48677158375854
+        ],
+        "exposed": 85.38163370739053,
+        "boundary": false
+      },
+      {
+        "road": "minor:84",
+        "at": [
+          1051.35777264081,
+          133.962316742141
+        ],
+        "exposed": 112.73056953297599,
+        "boundary": false
+      },
+      {
+        "road": "minor:85",
+        "at": [
+          671.3741347694058,
+          -75.56367844636918
+        ],
+        "exposed": 100.36115527029808,
+        "boundary": false
+      },
+      {
+        "road": "minor:86",
+        "at": [
+          964.3382069983879,
+          -75.0701702802591
+        ],
+        "exposed": 180.8118104815394,
+        "boundary": false
+      },
+      {
+        "road": "major:0",
+        "at": [
+          1100.1267981401782,
+          -16.836844249140853
+        ],
+        "exposed": 112.47699343629816,
+        "boundary": false
+      },
+      {
+        "road": "major:0",
+        "at": [
+          -100.95026873209127,
+          406.13429166416773
+        ],
+        "exposed": 122.49880042305095,
+        "boundary": false
+      },
+      {
+        "road": "major:1",
+        "at": [
+          -21.80824360850395,
+          -75.20894310233065
+        ],
+        "exposed": 84.57961892478428,
+        "boundary": false
+      },
+      {
+        "road": "major:2",
+        "at": [
+          900.6538778650626,
+          -75.01292398474689
+        ],
+        "exposed": 177.8689410860385,
+        "boundary": false
+      },
+      {
+        "road": "major:2",
+        "at": [
+          -100.85931465872574,
+          246.32633454740298
+        ],
+        "exposed": 113.84179884339606,
+        "boundary": false
+      },
+      {
+        "road": "major:3",
+        "at": [
+          118.45967384457606,
+          -75.31684101831627
+        ],
+        "exposed": 83.82229446394727,
+        "boundary": false
+      },
+      {
+        "road": "major:4",
+        "at": [
+          -98.61414051661099,
+          554.7424131827455
+        ],
+        "exposed": 122.65289352503382,
+        "boundary": false
+      },
+      {
+        "road": "major:5",
+        "at": [
+          700.353649999834,
+          -75.60189319866694
+        ],
+        "exposed": 86.21233224289138,
+        "boundary": false
+      },
+      {
+        "road": "major:6",
+        "at": [
+          -100.43226907057175,
+          774.3836472813481
+        ],
+        "exposed": 125.13700232597543,
+        "boundary": false
+      },
+      {
+        "road": "major:7",
+        "at": [
+          335.7874101180975,
+          -75.34370373681985
+        ],
+        "exposed": 89.071179828595,
+        "boundary": false
+      },
+      {
+        "road": "riverbank:0",
+        "at": [
+          465.4483754689895,
+          -74.96932924694265
+        ],
+        "exposed": 110.54433392919103,
+        "boundary": false
+      },
+      {
+        "road": "main:0",
+        "at": [
+          1025.563189145911,
+          -73.1662838134476
+        ],
+        "exposed": 163.64817910790816,
+        "boundary": false
+      },
+      {
+        "road": "main:0",
+        "at": [
+          1100.1179972208229,
+          72.51249679047928
+        ],
+        "exposed": 163.64817910790816,
+        "boundary": false
+      },
+      {
+        "road": "main:1",
+        "at": [
+          472.35225620866254,
+          -75.09387240300957
+        ],
+        "exposed": 335.0487860075169,
+        "boundary": false
+      },
+      {
+        "road": "main:1",
+        "at": [
+          -100.60407426666607,
+          77.77876533259519
+        ],
+        "exposed": 109.47827379292241,
+        "boundary": false
+      },
+      {
+        "road": "main:2",
+        "at": [
+          -100.41237464882009,
+          552.324439570385
+        ],
+        "exposed": 172.10808638000896,
+        "boundary": false
+      },
+      {
+        "road": "main:2",
+        "at": [
+          90.09308027387226,
+          808.4852780079882
+        ],
+        "exposed": 79.79631452700681,
+        "boundary": false
+      },
+      {
+        "road": "coastal:0",
+        "at": [
+          1105.611030494809,
+          107.76787513385545
+        ],
+        "exposed": 179.40186787145393,
+        "boundary": false
+      },
+      {
+        "road": "coastal:0",
+        "at": [
+          62.99189657013869,
+          829.4396746447593
+        ],
+        "exposed": 155.62981928967315,
+        "boundary": false
+      },
+      {
+        "road": "coastal:1",
+        "at": [
+          525.5131967581962,
+          -74.61306607623985
+        ],
+        "exposed": 85.75971073561739,
+        "boundary": false
+      }
+    ],
+    "islands": [],
+    "issues": [
+      {
+        "road": "major:4",
+        "at": [
+          290.29711798825974,
+          372.8454122433006
+        ],
+        "kind": "terminal-cap-review",
+        "radius": 4.936994954055029,
+        "required": 5.49
+      },
+      {
+        "road": "major:6",
+        "at": [
+          285.84065133246315,
+          487.4769250652927
+        ],
+        "kind": "terminal-cap-review",
+        "radius": 4.268685302316721,
+        "required": 5.49
+      },
+      {
+        "road": "major:6",
+        "at": [
+          284.9758433715635,
+          488.044908959707
+        ],
+        "kind": "terminal-cap-review",
+        "radius": 5.303112871027924,
+        "required": 5.49
+      }
+    ]
+  },
+  "compoundJunctions": [
+    {
+      "at": [
+        512.1994786956432,
+        449.60503531383307
+      ],
+      "legs": [
+        {
+          "route": 111,
+          "kind": "major",
+          "step": 10,
+          "sign": -1,
+          "at": [
+            512.1994786956432,
+            449.60503531383307
+          ],
+          "direction": [
+            -0.5204610699747096,
+            -0.8538853990090125
+          ],
+          "station": 557.7637901834802,
+          "available": 18.340562617435978,
+          "internalClearance": 9.5
+        },
+        {
+          "route": 90,
+          "kind": "minor",
+          "step": 2,
+          "sign": -1,
+          "at": [
+            512.1994786956432,
+            449.60503531383307
+          ],
+          "direction": [
+            0.9605423438617376,
+            -0.27813379091473056
+          ],
+          "station": 74.759664998447,
+          "available": 20.724099340947134,
+          "internalClearance": 9.5
+        },
+        {
+          "route": 90,
+          "kind": "minor",
+          "step": 3,
+          "sign": 1,
+          "at": [
+            512.1994786956432,
+            449.60503531383307
+          ],
+          "direction": [
+            -0.9605423438617391,
+            0.2781337909147263
+          ],
+          "station": 74.759664998447,
+          "available": 24.580445640757475,
+          "internalClearance": 9.5
+        },
+        {
+          "route": 111,
+          "kind": "major",
+          "step": 12,
+          "sign": 1,
+          "at": [
+            515.3043000748544,
+            454.6989064891899
+          ],
+          "direction": [
+            0.5204610699747096,
+            0.8538853990090125
+          ],
+          "station": 563.7293110616548,
+          "available": 26,
+          "internalClearance": 9.5
+        },
+        {
+          "route": 112,
+          "kind": "major",
+          "step": 25,
+          "sign": -1,
+          "at": [
+            515.3043000748544,
+            454.6989064891899
+          ],
+          "direction": [
+            -0.825670061828387,
+            0.5641533027469641
+          ],
+          "station": 69.14333651894513,
+          "available": 24.64377639837015,
+          "internalClearance": 9.5
+        }
+      ],
+      "axes": [
+        {
+          "kind": "major",
+          "route": 111,
+          "direction": [
+            -0.5204610699747096,
+            -0.8538853990090125
+          ]
+        },
+        {
+          "kind": "minor",
+          "route": 90,
+          "direction": [
+            0.9605423438617376,
+            -0.27813379091473056
+          ]
+        },
+        {
+          "kind": "major",
+          "route": 111,
+          "direction": [
+            -0.5204610699747024,
+            -0.8538853990090169
+          ]
+        },
+        {
+          "kind": "major",
+          "route": 112,
+          "direction": [
+            -0.825670061828387,
+            0.5641533027469641
+          ]
+        }
+      ],
+      "directions": [
+        [
+          -0.5204610699747096,
+          -0.8538853990090125
+        ],
+        [
+          0.9605423438617376,
+          -0.27813379091473056
+        ],
+        [
+          -0.9605423438617391,
+          0.2781337909147263
+        ],
+        [
+          0.5204610699747096,
+          0.8538853990090125
+        ],
+        [
+          -0.825670061828387,
+          0.5641533027469641
+        ]
+      ],
+      "approaches": [
+        [
+          -0.5204610699747096,
+          -0.8538853990090125
+        ],
+        [
+          0.9605423438617376,
+          -0.27813379091473056
+        ],
+        [
+          -0.9605423438617391,
+          0.2781337909147263
+        ],
+        [
+          0.5204610699747096,
+          0.8538853990090125
+        ],
+        [
+          -0.825670061828387,
+          0.5641533027469641
+        ]
+      ],
+      "members": [
+        {
+          "id": 230,
+          "at": [
+            512.1994786956432,
+            449.60503531383307
+          ]
+        },
+        {
+          "id": 266,
+          "at": [
+            515.3043000748544,
+            454.6989064891899
+          ]
+        }
+      ],
+      "envelope": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              502.8794786956432,
+              449.60503531383307
+            ],
+            [
+              503.05855988228507,
+              447.78679351264276
+            ],
+            [
+              503.588921452638,
+              446.03842572419046
+            ],
+            [
+              504.45018190898344,
+              444.4271207420904
+            ],
+            [
+              505.6092434949845,
+              443.01480011317443
+            ],
+            [
+              507.0215641239005,
+              441.85573852717334
+            ],
+            [
+              508.63286910600056,
+              440.9944780708279
+            ],
+            [
+              510.38123689445285,
+              440.464116500475
+            ],
+            [
+              512.1994786956432,
+              440.2850353138331
+            ],
+            [
+              514.0177204968335,
+              440.464116500475
+            ],
+            [
+              515.7660882852858,
+              440.9944780708279
+            ],
+            [
+              517.3773932673859,
+              441.85573852717334
+            ],
+            [
+              518.7897138963018,
+              443.01480011317443
+            ],
+            [
+              519.9487754823028,
+              444.4271207420904
+            ],
+            [
+              520.8100359386484,
+              446.03842572419046
+            ],
+            [
+              521.2867231114063,
+              447.6098527366412
+            ],
+            [
+              521.894535275513,
+              448.10867128853124
+            ],
+            [
+              523.053596861514,
+              449.5209919174472
+            ],
+            [
+              523.9148573178596,
+              451.13229689954727
+            ],
+            [
+              524.4452188882125,
+              452.88066468799957
+            ],
+            [
+              524.6243000748544,
+              454.6989064891899
+            ],
+            [
+              524.4452188882125,
+              456.5171482903802
+            ],
+            [
+              523.9148573178596,
+              458.26551607883255
+            ],
+            [
+              523.053596861514,
+              459.87682106093257
+            ],
+            [
+              521.894535275513,
+              461.2891416898485
+            ],
+            [
+              520.4822146465971,
+              462.4482032758496
+            ],
+            [
+              518.870909664497,
+              463.30946373219507
+            ],
+            [
+              517.1225418760447,
+              463.839825302548
+            ],
+            [
+              515.3043000748544,
+              464.0189064891899
+            ],
+            [
+              513.4860582736641,
+              463.839825302548
+            ],
+            [
+              511.7376904852118,
+              463.30946373219507
+            ],
+            [
+              510.1263855031117,
+              462.4482032758496
+            ],
+            [
+              508.71406487419574,
+              461.2891416898485
+            ],
+            [
+              507.55500328819465,
+              459.87682106093257
+            ],
+            [
+              506.6937428318492,
+              458.26551607883255
+            ],
+            [
+              506.2170556590913,
+              456.69408906638176
+            ],
+            [
+              505.6092434949845,
+              456.1952705144917
+            ],
+            [
+              504.45018190898344,
+              454.78294988557576
+            ],
+            [
+              503.588921452638,
+              453.17164490347574
+            ],
+            [
+              503.05855988228507,
+              451.4232771150234
+            ],
+            [
+              502.8794786956432,
+              449.60503531383307
+            ]
+          ]
+        ]
+      },
+      "internalConnectors": [
+        {
+          "route": 111,
+          "start": 557.7637901834802,
+          "end": 563.7293110616548,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                512.1994786956432,
+                449.60503531383307
+              ],
+              [
+                515.3043000748544,
+                454.6989064891899
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "at": [
+        286.8614658349683,
+        486.8106261072254
+      ],
+      "legs": [
+        {
+          "route": 101,
+          "kind": "minor",
+          "step": 32,
+          "sign": -1,
+          "at": [
+            286.8614658349683,
+            486.8106261072254
+          ],
+          "direction": [
+            0.5661365119362766,
+            0.8243115004976129
+          ],
+          "station": 245.00208261017636,
+          "available": 22.72189951204753,
+          "internalClearance": 8.25
+        },
+        {
+          "route": 101,
+          "kind": "minor",
+          "step": 33,
+          "sign": 1,
+          "at": [
+            286.8614658349683,
+            486.8106261072254
+          ],
+          "direction": [
+            -0.5428305831894256,
+            -0.8398422220597319
+          ],
+          "station": 245.00208261017636,
+          "available": 26,
+          "internalClearance": 8.25
+        },
+        {
+          "route": 107,
+          "kind": "major",
+          "step": 6,
+          "sign": -1,
+          "at": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "direction": [
+            -0.35923904547806346,
+            -0.9332455776503896
+          ],
+          "station": 590.0062315550763,
+          "available": 26,
+          "internalClearance": 9
+        },
+        {
+          "route": 110,
+          "kind": "major",
+          "step": 8,
+          "sign": 1,
+          "at": [
+            279.8210227800947,
+            491.746161935073
+          ],
+          "direction": [
+            -0.802578511581652,
+            0.5965465051002983
+          ],
+          "station": 8.600684699592946,
+          "available": 10.871478223670445,
+          "internalClearance": 9
+        }
+      ],
+      "axes": [
+        {
+          "kind": "major",
+          "route": 110,
+          "direction": [
+            -0.8339320355385738,
+            0.5518671580212857
+          ]
+        },
+        {
+          "kind": "minor",
+          "route": 101,
+          "direction": [
+            0.5661365119362766,
+            0.8243115004976129
+          ]
+        },
+        {
+          "kind": "major",
+          "route": 107,
+          "direction": [
+            -0.35923904547806346,
+            -0.9332455776503896
+          ]
+        },
+        {
+          "kind": "major",
+          "route": 110,
+          "direction": [
+            0.803893792945078,
+            -0.5947728723339492
+          ]
+        }
+      ],
+      "directions": [
+        [
+          0.5661365119362766,
+          0.8243115004976129
+        ],
+        [
+          -0.5428305831894256,
+          -0.8398422220597319
+        ],
+        [
+          -0.35923904547806346,
+          -0.9332455776503896
+        ],
+        [
+          -0.802578511581652,
+          0.5965465051002983
+        ]
+      ],
+      "approaches": [
+        [
+          0.5661365119362766,
+          0.8243115004976129
+        ],
+        [
+          -0.5428305831894256,
+          -0.8398422220597319
+        ],
+        [
+          -0.35923904547806346,
+          -0.9332455776503896
+        ],
+        [
+          -0.802578511581652,
+          0.5965465051002983
+        ]
+      ],
+      "members": [
+        {
+          "id": 243,
+          "at": [
+            286.8614658349683,
+            486.8106261072254
+          ]
+        },
+        {
+          "id": 263,
+          "at": [
+            279.8210227800947,
+            491.746161935073
+          ]
+        }
+      ],
+      "envelope": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              271.0210227800947,
+              491.746161935073
+            ],
+            [
+              271.1901123125463,
+              490.0293671013311
+            ],
+            [
+              271.6908828939954,
+              488.3785477302602
+            ],
+            [
+              272.50409019183235,
+              486.85714388450054
+            ],
+            [
+              273.5984831056531,
+              485.5236222606314
+            ],
+            [
+              274.93200472952225,
+              484.42922934681064
+            ],
+            [
+              276.4534085752819,
+              483.6160220489737
+            ],
+            [
+              278.1042279463528,
+              483.1152514675246
+            ],
+            [
+              279.7848955418742,
+              482.94972015746475
+            ],
+            [
+              280.1265619753177,
+              482.31050721976663
+            ],
+            [
+              281.1339009073573,
+              481.0830611796144
+            ],
+            [
+              282.36134694750956,
+              480.0757222475748
+            ],
+            [
+              283.7617300328111,
+              479.32720189388397
+            ],
+            [
+              285.2812342266377,
+              478.8662653359592
+            ],
+            [
+              286.8614658349683,
+              478.7106261072254
+            ],
+            [
+              288.44169744329895,
+              478.8662653359592
+            ],
+            [
+              289.96120163712555,
+              479.32720189388397
+            ],
+            [
+              291.3615847224271,
+              480.0757222475748
+            ],
+            [
+              292.58903076257934,
+              481.0830611796144
+            ],
+            [
+              293.59636969461894,
+              482.31050721976663
+            ],
+            [
+              294.34489004830976,
+              483.7108903050682
+            ],
+            [
+              294.8058266062345,
+              485.2303944988948
+            ],
+            [
+              294.96146583496835,
+              486.8106261072254
+            ],
+            [
+              294.8058266062345,
+              488.390857715556
+            ],
+            [
+              294.34489004830976,
+              489.91036190938263
+            ],
+            [
+              293.59636969461894,
+              491.31074499468417
+            ],
+            [
+              292.58903076257934,
+              492.5381910348365
+            ],
+            [
+              291.3615847224271,
+              493.545529966876
+            ],
+            [
+              289.96120163712555,
+              494.29405032056684
+            ],
+            [
+              288.44169744329895,
+              494.7549868784916
+            ],
+            [
+              288.0482450042677,
+              494.79373856136607
+            ],
+            [
+              287.951162666194,
+              495.11377613988583
+            ],
+            [
+              287.1379553683571,
+              496.63517998564555
+            ],
+            [
+              286.04356245453636,
+              497.96870160951465
+            ],
+            [
+              284.7100408306672,
+              499.06309452333545
+            ],
+            [
+              283.18863698490753,
+              499.8763018211724
+            ],
+            [
+              281.53781761383664,
+              500.3770724026215
+            ],
+            [
+              279.8210227800947,
+              500.54616193507303
+            ],
+            [
+              278.1042279463528,
+              500.3770724026215
+            ],
+            [
+              276.4534085752819,
+              499.8763018211724
+            ],
+            [
+              274.93200472952225,
+              499.06309452333545
+            ],
+            [
+              273.5984831056531,
+              497.96870160951465
+            ],
+            [
+              272.50409019183235,
+              496.63517998564555
+            ],
+            [
+              271.6908828939954,
+              495.11377613988583
+            ],
+            [
+              271.1901123125463,
+              493.46295676881493
+            ],
+            [
+              271.0210227800947,
+              491.746161935073
+            ]
+          ]
+        ]
+      },
+      "internalConnectors": [
+        {
+          "route": 110,
+          "start": 0,
+          "end": 8.600684699592946,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                286.8614658349683,
+                486.8106261072254
+              ],
+              [
+                285.84065133246315,
+                487.4769250652927
+              ],
+              [
+                284.9758433715635,
+                488.044908959707
+              ],
+              [
+                284.1929192990109,
+                488.5693012893646
+              ],
+              [
+                283.4177564615468,
+                489.10482555316185
+              ],
+              [
+                282.5762322059127,
+                489.70620524999515
+              ],
+              [
+                281.59422387885013,
+                490.42816387876087
+              ],
+              [
+                279.8210227800947,
+                491.746161935073
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "baselineTraffic": {
+    "junctions": 268,
+    "duplicateDirections": 1,
+    "duplicateLaneRoles": 0,
+    "bearingInconsistencies": 0,
+    "shortApproaches": 27,
+    "emptyApproaches": 8,
+    "emptyApproachDetails": [
+      {
+        "junction": 15,
+        "approach": "15.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 65,
+        "approach": "65.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 65,
+        "approach": "65.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 105,
+        "approach": "105.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 121,
+        "approach": "121.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 144,
+        "approach": "144.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 186,
+        "approach": "186.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 265,
+        "approach": "265.4",
+        "reason": "no-exposed-travel-lane"
+      }
+    ],
+    "laneLessJunctions": 0,
+    "unroutableJunctions": 0,
+    "unroutableJunctionIds": [],
+    "validMovements": 2594,
+    "compoundJunctions": 2
+  },
+  "exportedTraffic": {
+    "junctions": 267,
+    "duplicateDirections": 1,
+    "duplicateLaneRoles": 0,
+    "bearingInconsistencies": 0,
+    "shortApproaches": 24,
+    "emptyApproaches": 10,
+    "emptyApproachDetails": [
+      {
+        "junction": 15,
+        "approach": "15.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 69,
+        "approach": "69.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 69,
+        "approach": "69.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 113,
+        "approach": "113.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 129,
+        "approach": "129.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 152,
+        "approach": "152.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 186,
+        "approach": "186.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 194,
+        "approach": "194.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 240,
+        "approach": "240.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 245,
+        "approach": "245.1",
+        "reason": "no-exposed-travel-lane"
+      }
+    ],
+    "laneLessJunctions": 0,
+    "unroutableJunctions": 0,
+    "unroutableJunctionIds": [],
+    "validMovements": 2547,
+    "compoundJunctions": 2,
+    "directedLaneNetwork": {
+      "lanes": 1741,
+      "laneComponents": 1765,
+      "edges": 2962,
+      "isolatedLanes": 35,
+      "strongComponents": 382,
+      "largestStrongComponent": 1365
+    }
+  },
+  "baselineExportTraffic": {
+    "junctions": 268,
+    "duplicateDirections": 1,
+    "duplicateLaneRoles": 0,
+    "bearingInconsistencies": 0,
+    "shortApproaches": 27,
+    "emptyApproaches": 8,
+    "emptyApproachDetails": [
+      {
+        "junction": 15,
+        "approach": "15.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 65,
+        "approach": "65.2",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 65,
+        "approach": "65.3",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 105,
+        "approach": "105.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 121,
+        "approach": "121.4",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 144,
+        "approach": "144.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 186,
+        "approach": "186.1",
+        "reason": "no-exposed-travel-lane"
+      },
+      {
+        "junction": 265,
+        "approach": "265.4",
+        "reason": "no-exposed-travel-lane"
+      }
+    ],
+    "laneLessJunctions": 0,
+    "unroutableJunctions": 0,
+    "unroutableJunctionIds": [],
+    "validMovements": 2594,
+    "compoundJunctions": 2
+  },
+  "baselineSource": "CHUGGA-roads-1622297815-2026-12-26T20-19-57-699Z",
+  "seconds": 68.26179650000002,
+  "blocks": 301,
+  "examples": []
+}

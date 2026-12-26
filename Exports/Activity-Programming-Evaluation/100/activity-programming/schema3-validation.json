@@ -1,0 +1,14 @@
+{
+  "ordinaryPlazas": 7,
+  "civicPlazas": 1,
+  "skippedPlazas": 0,
+  "rooms": 10,
+  "rails": 20,
+  "installedBays": 11,
+  "omittedBays": 13,
+  "sharedPaths": 62,
+  "activityPads": 1,
+  "socialPatches": 3,
+  "supportingAttachments": 7,
+  "approachTargets": 1
+}

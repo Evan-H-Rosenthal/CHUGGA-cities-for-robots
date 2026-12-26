@@ -1,0 +1,304 @@
+{
+  "seed": "300",
+  "robot": {
+    "priorPairs": 131,
+    "lostPairs": 0,
+    "priorTerminals": 59,
+    "lostTerminals": 0
+  },
+  "localPedestrian": {
+    "priorPairs": 50,
+    "lostPairs": 0,
+    "priorTerminals": 55,
+    "lostTerminals": 0
+  },
+  "priorAccessibleDoors": 239,
+  "lostDoors": [],
+  "changes": [
+    {
+      "plazaId": "plaza-3",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 10,
+          "lostPairs": 0,
+          "priorTerminals": 5,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 4,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-4",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-5",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 10,
+          "lostPairs": 0,
+          "priorTerminals": 5,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 6,
+          "lostPairs": 0,
+          "priorTerminals": 5,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-7",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 2,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 0,
+          "lostPairs": 0,
+          "priorTerminals": 2,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-11",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 2,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-14",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-17",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 10,
+          "lostPairs": 0,
+          "priorTerminals": 5,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 2,
+          "lostPairs": 0,
+          "priorTerminals": 5,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-19",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 10,
+          "lostPairs": 0,
+          "priorTerminals": 5,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 4,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-21",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 66,
+          "lostPairs": 0,
+          "priorTerminals": 12,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 30,
+          "lostPairs": 0,
+          "priorTerminals": 12,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-22",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 6,
+          "lostPairs": 0,
+          "priorTerminals": 4,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 2,
+          "lostPairs": 0,
+          "priorTerminals": 4,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-26",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 2,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 0,
+          "lostPairs": 0,
+          "priorTerminals": 2,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-27",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 0,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-28",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 2,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 0,
+          "lostPairs": 0,
+          "priorTerminals": 2,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-29",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-30",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 2,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 0,
+          "lostPairs": 0,
+          "priorTerminals": 1,
+          "lostTerminals": 0
+        }
+      ]
+    }
+  ]
+}

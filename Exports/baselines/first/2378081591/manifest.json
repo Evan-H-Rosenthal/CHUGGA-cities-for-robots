@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "seed": "2378081591",
+  "checkpoint": "mapgenerator-corridors",
+  "revision": "b34705ed953a38c5871102343329d9304f413265",
+  "changes": "",
+  "inputs": [
+    {
+      "width": 1000,
+      "height": 750,
+      "smooth": false,
+      "radials": 1,
+      "grids": 0,
+      "mainSpacing": 400,
+      "majorSpacing": 120,
+      "minorSpacing": 32,
+      "mainTest": 200,
+      "majorTest": 40,
+      "minorTest": 23,
+      "mainLookahead": 500,
+      "majorLookahead": 200,
+      "minorLookahead": 40,
+      "simplifyTolerance": 0.5,
+      "step": 1,
+      "seedTries": 300,
+      "joinangle": 0.1,
+      "collideEarly": 0,
+      "water": true,
+      "coastNoiseSize": 30,
+      "coastNoiseAngle": 20,
+      "riverNoiseSize": 30,
+      "riverNoiseAngle": 20,
+      "riverSize": 30,
+      "riverBankSize": 10,
+      "bigParks": 2,
+      "smallParks": 0,
+      "clusterParks": false,
+      "parkNoiseSize": 20,
+      "parkNoiseAngle": 90,
+      "minArea": 50,
+      "shrinkSpacing": 4,
+      "chanceNoDivide": 0.05,
+      "vacantLots": 0,
+      "designRadialCenters": true,
+      "repairCircularRings": true,
+      "rebuildRadialGraph": true,
+      "upstreamCivicCenters": true
+    },
+    {
+      "local": {
+        "minorSpacing": 32,
+        "minorTest": 23,
+        "minorLookahead": 40,
+        "collideEarly": 0,
+        "smallParks": 0,
+        "designRadialCenters": true,
+        "repairCircularRings": true,
+        "rebuildRadialGraph": true,
+        "upstreamCivicCenters": true
+      },
+      "options": {
+        "metricStreets": true,
+        "expandedSettings": {
+          "localParking": 0.45,
+          "avenueParking": 0.22,
+          "turningFrequency": 0.65
+        },
+        "designedPlazas": true,
+        "composedPlazas": true,
+        "refinedUrban": true,
+        "tracePlazas": true,
+        "architecturalPlazas": true,
+        "activityPlazas": true,
+        "miniParkAlgorithms": true,
+        "corridorCheck": true,
+        "surfaceIntegrity": true,
+        "roadRefinement": true,
+        "miniParkRobot": {
+          "width": 0.569,
+          "length": 0.678,
+          "margin": 0.15
+        },
+        "largeParkArchitecture": false,
+        "landscapeRooms": false,
+        "landscapeComposition": false
+      },
+      "refineParcelNetwork": true
+    }
+  ],
+  "node": "v22.14.0",
+  "platform": "win32",
+  "arch": "x64",
+  "lock": "d4cd57dbf4733457da7ee1ba404e347137bee047de4bfd43e8495a0a4566301d",
+  "engine": "3c5287c4e758e576d7cbff3053e0911ff870d874e1d60e7cddbdd2827b682805",
+  "runner": "f2990727891e092619e1082e12a72500ca0a43d65a0e8d9c512be6b80d3b6f9b",
+  "hashes": {
+    "terrain": "1dd589637c04f502a2b13084842eb274f95c4c999519ad2e9538b4dda1d01351",
+    "streets": "1c117e491215768cc3feb3ea8daf1ade65529342d42cad67dbadfa458d21771c",
+    "roads": "74faa6ca526ce2024bb7bbb7efbfc0f5da9be5f34e4f11613dea32a51881ec9f",
+    "routing": "4e014b3d5f045b7fe8cb05c7b4ed9d507f5a860287b8fc460e545cb824f996e9"
+  },
+  "seconds": {
+    "terrain": 0.3699854,
+    "streets": 0.7373678,
+    "profiles": 6.7999159,
+    "preview": 88.57167349999999,
+    "roadsExport": 384.47214690000004
+  },
+  "complete": true
+}

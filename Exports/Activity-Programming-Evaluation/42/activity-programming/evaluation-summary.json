@@ -1,0 +1,155 @@
+{
+  "seconds": 16.291623299999998,
+  "ordinary": 21,
+  "civic": 1,
+  "furnished": 20,
+  "socialPlazas": 12,
+  "counts": {
+    "bench": 48,
+    "bikeRack": 1,
+    "bistro": 11,
+    "cart": 2,
+    "four-seat": 6,
+    "kiosk": 1,
+    "newsstand": 1,
+    "planter": 11,
+    "sculpture": 1,
+    "trashBin": 18,
+    "tree": 22
+  },
+  "medianCoverage": 0.04379648651544235,
+  "medianOperatingCoverage": 0.06124011385364451,
+  "installedBays": 49,
+  "pads": 5,
+  "patches": 12,
+  "unlinkedTerminals": 5,
+  "inaccessible": [],
+  "rejectionCounts": {
+    "entrance-crossing-or-existing-obstacle": 21,
+    "reserved-circulation-or-open-space": 428,
+    "envelope-outside-walkable-plaza": 363,
+    "fixture-envelope-conflict": 88,
+    "bin-spacing": 8,
+    "center-outside-plaza": 41,
+    "robot-or-pedestrian-clearance": 31
+  },
+  "amenityAllocation": {
+    "preferences": {
+      "social": 38,
+      "cart": 10,
+      "newsstand": 5,
+      "kiosk": 3,
+      "fountain": 1,
+      "sculpture": 3
+    },
+    "goals": {
+      "fountain": {
+        "target": 0,
+        "screenedSites": 3,
+        "assigned": [],
+        "installed": [],
+        "shortfall": 0,
+        "unfulfilledAssignments": []
+      },
+      "sculpture": {
+        "target": 1,
+        "screenedSites": 4,
+        "assigned": [
+          7
+        ],
+        "installed": [
+          7
+        ],
+        "shortfall": 0,
+        "unfulfilledAssignments": []
+      },
+      "kiosk": {
+        "target": 1,
+        "screenedSites": 4,
+        "assigned": [
+          26
+        ],
+        "installed": [
+          26
+        ],
+        "shortfall": 0,
+        "unfulfilledAssignments": []
+      },
+      "newsstand": {
+        "target": 1,
+        "screenedSites": 10,
+        "assigned": [
+          10
+        ],
+        "installed": [
+          10
+        ],
+        "shortfall": 0,
+        "unfulfilledAssignments": []
+      },
+      "cart": {
+        "target": 2,
+        "screenedSites": 14,
+        "assigned": [
+          14,
+          27
+        ],
+        "installed": [
+          14,
+          27
+        ],
+        "shortfall": 0,
+        "unfulfilledAssignments": []
+      },
+      "social": {
+        "target": 8,
+        "screenedSites": 21,
+        "assigned": [
+          26,
+          7,
+          10,
+          6,
+          19,
+          14,
+          23,
+          13
+        ],
+        "installed": [
+          4,
+          6,
+          7,
+          10,
+          13,
+          14,
+          16,
+          19,
+          22,
+          23,
+          26,
+          28
+        ],
+        "shortfall": 0,
+        "unfulfilledAssignments": []
+      }
+    }
+  },
+  "validation": {
+    "inputPolygonIssues": [],
+    "invalidPolygons": [],
+    "overlappingSurfaces": [],
+    "parksWithoutPaths": [],
+    "insufficientClearanceBridges": [],
+    "disconnectedCrossings": [],
+    "insufficientClearanceCrossings": [
+      1
+    ],
+    "disconnectedParkEntrances": [
+      9,
+      12,
+      14
+    ],
+    "insufficientClearanceParkEntrances": [],
+    "inaccessibleParkPathComponents": [],
+    "robotInaccessibleParkPathComponents": []
+  }
+}

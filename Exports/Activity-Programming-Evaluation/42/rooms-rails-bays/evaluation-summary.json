@@ -1,0 +1,47 @@
+{
+  "seconds": 13.1380497,
+  "ordinary": 21,
+  "civic": 1,
+  "furnished": 19,
+  "socialPlazas": 1,
+  "counts": {
+    "bench": 50,
+    "planter": 13,
+    "tableSet": 2,
+    "tree": 26
+  },
+  "medianCoverage": 0.040430745474509665,
+  "medianOperatingCoverage": 0.05359160995206859,
+  "installedBays": 55,
+  "pads": 0,
+  "patches": 0,
+  "unlinkedTerminals": 4,
+  "inaccessible": [],
+  "rejectionCounts": {
+    "entrance-crossing-or-existing-obstacle": 12,
+    "reserved-circulation-or-open-space": 320,
+    "fixture-envelope-conflict": 17,
+    "envelope-outside-walkable-plaza": 23,
+    "robot-or-pedestrian-clearance": 4,
+    "bin-spacing": 7
+  },
+  "validation": {
+    "inputPolygonIssues": [],
+    "invalidPolygons": [],
+    "overlappingSurfaces": [],
+    "parksWithoutPaths": [],
+    "insufficientClearanceBridges": [],
+    "disconnectedCrossings": [],
+    "insufficientClearanceCrossings": [
+      1
+    ],
+    "disconnectedParkEntrances": [
+      9,
+      12,
+      14
+    ],
+    "insufficientClearanceParkEntrances": [],
+    "inaccessibleParkPathComponents": [],
+    "robotInaccessibleParkPathComponents": []
+  }
+}

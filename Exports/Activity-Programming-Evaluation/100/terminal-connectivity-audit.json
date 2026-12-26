@@ -1,0 +1,152 @@
+{
+  "seed": "100",
+  "robot": {
+    "priorPairs": 56,
+    "lostPairs": 0,
+    "priorTerminals": 29,
+    "lostTerminals": 0
+  },
+  "localPedestrian": {
+    "priorPairs": 26,
+    "lostPairs": 0,
+    "priorTerminals": 29,
+    "lostTerminals": 0
+  },
+  "priorAccessibleDoors": 146,
+  "lostDoors": [],
+  "changes": [
+    {
+      "plazaId": "plaza-2",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 6,
+          "lostPairs": 0,
+          "priorTerminals": 4,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 2,
+          "lostPairs": 0,
+          "priorTerminals": 4,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-5",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-7",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-9",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 1,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-12",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 10,
+          "lostPairs": 0,
+          "priorTerminals": 5,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 6,
+          "lostPairs": 0,
+          "priorTerminals": 5,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-15",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 3,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 0,
+          "lostPairs": 0,
+          "priorTerminals": 3,
+          "lostTerminals": 0
+        }
+      ]
+    },
+    {
+      "plazaId": "plaza-16",
+      "navigation": [
+        {
+          "radius": "robot",
+          "priorPairs": 28,
+          "lostPairs": 0,
+          "priorTerminals": 8,
+          "lostTerminals": 0
+        },
+        {
+          "radius": 0.75,
+          "priorPairs": 15,
+          "lostPairs": 0,
+          "priorTerminals": 8,
+          "lostTerminals": 0
+        }
+      ]
+    }
+  ]
+}
