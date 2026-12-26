@@ -1,5 +1,7 @@
 # CHUGGA: Configurable Hierarchical Urban Geometry Generation Application
 
+[Start here for development and auditing](HANDOFF.md)
+
 An actively developed procedural environment generator for autonomous sidewalk delivery robot simulation. The goal is to rapidly create varied, believable, metrically consistent urban environments with streets, pedestrian surfaces, destinations and navigation obstacles. The current application focuses on deterministic 2D geometry and robot clearance. Editable 3D simulation environments and integration with robotics simulators are future development goals.
 
 The city generator builds on [ProbableTrain's MapGenerator](https://github.com/ProbableTrain/MapGenerator), with extensions for metric street networks, building entrances and uses, parks, plazas, semantic pedestrian surfaces, furniture, transit stops and robot clearance. The React interface supports incremental generation, map overlays and structured geometry export.
@@ -13,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The latest selectable checkpoint, **Upstream Civic Centers Â· Activity Programming**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and collapse either control panel when needed. Plaza amenity goals affect the Street Furniture stage and express adjustable percentages of ordinary plazas. After final clearance, **Export Plazas** saves the contact-sheet PDF, metric spatial data, generation trace and algorithm documentation. [Plaza export methodology](docs/plaza-export-algorithm.md)
+Open the local address printed by Vite. The latest selectable checkpoint, **Road Corridor Conflicts**, is selected by default. Enter a seed and generate each stage in order. Pan and zoom the map, toggle diagnostic overlays, and collapse either control panel when needed. Plaza amenity goals affect the Street Furniture stage and express adjustable percentages of ordinary plazas. After final clearance, **Export Plazas** saves the contact-sheet PDF, metric spatial data, generation trace and algorithm documentation. [Plaza export methodology](docs/plaza-export-algorithm.md)
 
 ```sh
 npm test        # Run the automated test suite
@@ -27,7 +29,7 @@ Use **Go to park lab** to generate a park from a rerollable polygon and entrance
 
 ## Development checkpoints
 
-The dropdown presents eleven ProbableTrain-based checkpoints in development order.
+The dropdown presents thirteen ProbableTrain-based checkpoints in development order.
 
 | Checkpoint | Focus |
 | --- | --- |
@@ -41,6 +43,9 @@ The dropdown presents eleven ProbableTrain-based checkpoints in development orde
 | Upstream Civic Centers Â· Rooms, Rails & Bays | Morphology-aware ordinary plaza rooms, shared paths and repeated architectural furnishing bays |
 | Upstream Civic Centers Â· Activity Programming | Room programs, citywide amenity goals, vendor and landmark pads, public seating patches and supporting fixtures |
 | Upstream Civic Centers Â· Mini-park algorithms | Site-specific neighborhood greens, woodland retreats and Voronoi activity gardens |
+| Road Network Refinement | Local centerline and compound junction repairs |
+| Road Surface Integrity | Cyclic pavement and lane bands, terminal cleanup and validation |
+| Road Corridor Conflicts | Separate pavement checks, local edits and diagnostic atlas |
 
 Earlier city and road-generation research experiments remain in the source and Git history.
 
