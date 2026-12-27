@@ -1,10 +1,12 @@
 # TASK-002 — Shared generation settings
 
-**Status: In progress**
+**Status: In review**
 
-**Next action: Developer captures pre-change stage inputs and checks both callers.**
+**Next action** - Auditor independently checks local candidate `3aa23cc4ac96d6e98c0fbdc3d2c581fdcea8688d`, reruns focused tests and verifies [saved evidence](../reports/TASK-002.md). Owner decides acceptance. No open blockers.
 
 **Approved 2026-12-27** by owner - "I now approve you to implement TASK-002. Go ahead and commit locally."
+
+The app and replay program now share settings. All five cities matched. The Auditor checks the results before the owner decides acceptance.
 
 ## In plain English
 
