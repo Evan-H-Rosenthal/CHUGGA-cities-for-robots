@@ -1,8 +1,9 @@
 # TASK-001 — Lightweight Organizational Refactor
 
-**Status: In review**
+**Status: Accepted**
+**[Independent review](../audits/TASK-001.md): Passed. Next action: owner decides acceptance.**
 **Approval: Approved 2026-12-26 by owner — “I approve you to implement TASK-001.”**
-**Next action: Auditor checks local candidate `946508711f3fd836b2a5355e799e501dd1d05651` against [implementation evidence](../reports/TASK-001.md) and reruns the checker. Owner decides acceptance. No known blockers.**
+**Candidate: `9465087` · [Implementation report](../reports/TASK-001.md)**
 
 ## Objective
 
