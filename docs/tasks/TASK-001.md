@@ -1,8 +1,8 @@
 # TASK-001 — Lightweight Organizational Refactor
 
-**Status: In progress**
+**Status: In review**
 **Approval: Approved 2026-12-26 by owner — “I approve you to implement TASK-001.”**
-**Next action: Developer captures selector and verifies parity.**
+**Next action: Auditor checks local candidate `946508711f3fd836b2a5355e799e501dd1d05651` against [implementation evidence](../reports/TASK-001.md) and reruns the checker. Owner decides acceptance. No known blockers.**
 
 ## Objective
 
@@ -26,4 +26,3 @@ No bulk moves, stage rewrites, generation or performance changes, tuning, issue 
 - Before handoff, run the [pinned suite](../baseline.md) once on that clean candidate. Generate each remaining seed in its own process, using the same run folder. Include both full cities, provisional road exports and all 30 output hashes. Use the documented checker against the pin. Record any runner or revision change and investigate unexpected engine changes. A different runner hash is expected if its imports change.
 - Accept only matching inputs and outputs, preserved browser behavior and passing tests/build. Existing validation flags must reproduce. On mismatch, isolate the first affected stage, preserve evidence and return for review. Never refresh expected hashes to make a refactor pass.
 - Developer links the report and candidate revision here. Auditor checks the diff, independently runs the checker on the saved candidate and verifies checkpoint parity. Regenerate only if evidence is missing, inconsistent or tied to a different revision. Owner decides acceptance.
-
