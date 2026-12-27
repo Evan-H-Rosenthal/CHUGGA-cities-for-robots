@@ -1,3 +1,6 @@
+import {
+  terrainSettings, streetInputs, sessionOptions, buildingInputs, groundInputs, furnitureInputs, clearanceInputs
+} from '../src/engine/pipeline/generation-settings.js';
 import { defaultCheckpoint, resolveCheckpoint } from '../src/engine/pipeline/checkpoints.js';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -26,19 +29,17 @@ const enginePath = dir+'/engine.mjs';
 await buildEngine(enginePath);
 const { createMapCheckpoints, defaults } = await import('../'+enginePath);
 const features = resolveCheckpoint(defaultCheckpoint);
-const settings = {...streetGenerationSettings(defaults,true),designRadialCenters: features.designedPlazas,repairCircularRings: features.composedPlazas,rebuildRadialGraph: features.composedPlazas,upstreamCivicCenters: features.upstreamCivic};
-const robot = robotDefaults;
-const probabilities = {ParkManager:33,'ProbableTrain Modified':33,Cells:34};
-const options = {metricStreets: features.linearGeneration,expandedSettings:expandedDefaults,designedPlazas: features.designedPlazas,composedPlazas: features.composedPlazas,
-  refinedUrban: features.upstreamCivic,tracePlazas: features.upstreamCivic,architecturalPlazas: features.architecturalPlazas,activityPlazas: features.activityPlazas,miniParkAlgorithms: features.miniParkAlgorithms,
-  corridorCheck: features.corridorCheck,surfaceIntegrity: features.surfaceIntegrity,roadRefinement: features.roadRefinement,miniParkRobot:robot,
-  largeParkArchitecture:false,landscapeRooms:false,landscapeComposition:false};
-const pick = keys => Object.fromEntries(keys.map(k=>[k,settings[k]]));
-const local = {...pick(['minorSpacing','minorTest','minorLookahead','collideEarly','smallParks']),
-  ...pick(['designRadialCenters','repairCircularRings','rebuildRadialGraph','upstreamCivicCenters'])};
-const parcels = pick(['minArea','shrinkSpacing','chanceNoDivide','vacantLots']);
+const data = {
+  ...features,
+  settings: streetGenerationSettings(defaults, true),
+  streetSettings: expandedDefaults,
+  robot: robotDefaults,
+  parkProbabilities: {ParkManager:33,'ProbableTrain Modified':33,Cells:34},
+  amenitySettings: amenityDefaults
+};
 const full = cases.slice(0,2).includes(seed);
-const inputs = [settings,{local,options,refineParcelNetwork: features.roadRefinement},{parcels,robot,probabilities},{},{amenityDefaults,robot},{robot}].slice(0,full?6:2);
+const inputs = [terrainSettings(data), streetInputs(data)];
+if (full) inputs.push(buildingInputs(data), groundInputs(), furnitureInputs(data), clearanceInputs(data));
 const manifest = {schema:1,seed,checkpoint:defaultCheckpoint,revision,changes,inputs,
   node:process.version,platform:process.platform,arch:process.arch,lock:readHash('package-lock.json'),
   engine:readHash(enginePath),runner:readHash(new URL(import.meta.url)),hashes:{},seconds:{}};
@@ -58,21 +59,23 @@ function capture(name,value){
   save();
 }
 save();
-const session=await timed('terrain',()=>createMapCheckpoints(seed,settings));
+const session=await timed('terrain',()=>createMapCheckpoints(seed,inputs[0]));
 capture('terrain',session.terrain);
+const { local } = inputs[1];
 const city=await timed('streets',()=>session.streets(local));
-const streets=await timed('profiles',()=>createPedestrianStages(city,{...options,refineParcelNetwork:session.refineParcelNetwork}));
+const streets=await timed('profiles',()=>createPedestrianStages(city,sessionOptions(inputs[1], session)));
 capture('streets',{city,streets:await timed('preview',()=>streets.preview())});
 if(full){
+  const { parcels, robot, probabilities } = inputs[2];
   const built=await timed('parcels',()=>session.buildings(parcels));
   const buildings=await timed('buildings',()=>streets.buildings(built,undefined,robot,probabilities));
   capture('buildings',{city:built,...buildings.preview()});
   const ground=await timed('ground',()=>buildings.ground());
   const preview=ground.preview();
   capture('ground',preview);
-  const model=await timed('furniture',()=>ground.furniture(undefined,amenityDefaults,robot));
+  const model=await timed('furniture',()=>ground.furniture(undefined,inputs[4].amenityDefaults,inputs[4].robot));
   capture('furniture',{...preview,...model.geometry});
-  const result=await timed('clearance',()=>buildPedestrianSemantics(model,robot));
+  const result=await timed('clearance',()=>buildPedestrianSemantics(model,inputs[5].robot));
   capture('clearance',result);
   capture('access',{connectivity:result.connectivity,buildings:result.buildings,crossings:result.crossings,parkEntrances:result.parkEntrances,validation:result.validation});
 }

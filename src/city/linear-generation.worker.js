@@ -1,3 +1,6 @@
+import {
+  terrainSettings, streetInputs, sessionOptions, buildingInputs, furnitureInputs, clearanceInputs
+} from '../engine/pipeline/generation-settings.js';
 import {corridorAtlas} from './corridor-atlas.js';
 import { createPlazaDataset, PLAZA_SCHEMA, ARCHITECTURAL_PLAZA_SCHEMA, ACTIVITY_PLAZA_SCHEMA } from './plaza-dataset.js';
 import { architecturalTraceRecords } from './plaza-export-validation.js';
@@ -92,8 +95,6 @@ async function exportParks(requestId){
   }catch(error){postMessage({type:'park-export-error',requestId,message:error.message});}
 }
 
-const pick = (settings, keys) => Object.fromEntries(keys.map(key => [key, settings[key]]));
-
 self.onmessage = async ({ data }) => {
   if (data.type === 'initialize') {
     try {
@@ -154,35 +155,37 @@ self.onmessage = async ({ data }) => {
     let result;
     if (stage === 1) {
       report({ message: 'Creating tensor fields and water' });
-      session = await engine.createMapCheckpoints(data.seed, { ...data.settings, designRadialCenters: !!data.designedPlazas, repairCircularRings: !!data.composedPlazas, rebuildRadialGraph: !!data.composedPlazas, upstreamCivicCenters: !!data.upstreamCivic }, report);
+      session = await engine.createMapCheckpoints(data.seed, terrainSettings(data), report);
       result = { city: session.terrain };
     } else if (stage === 2) {
-      const local = { ...pick(data.settings, ['minorSpacing', 'minorTest', 'minorLookahead', 'collideEarly', 'smallParks']),
-        designRadialCenters: !!data.designedPlazas, repairCircularRings: !!data.composedPlazas, rebuildRadialGraph: !!data.composedPlazas, upstreamCivicCenters: !!data.upstreamCivic };
+      const inputs = streetInputs(data);
+      const { local } = inputs;
       const key = JSON.stringify(local);
       if (!streetCity || key !== streetSourceKey) {
         streetCity = await session.streets(local, report);
         streetSourceKey = key;
       } else report({ message: 'Reusing the generated street graph', roads: streetCity.roads });
       report({ message: 'Assigning lane configurations and road widths' });
-      streets = createPedestrianStages(streetCity, { metricStreets: true, expandedSettings: data.streetSettings, designedPlazas: !!data.designedPlazas, composedPlazas: !!data.composedPlazas, refinedUrban: !!data.upstreamCivic, tracePlazas: !!data.upstreamCivic, architecturalPlazas: !!data.architecturalPlazas, activityPlazas: !!data.activityPlazas, miniParkAlgorithms: !!data.miniParkAlgorithms, corridorCheck:!!data.corridorCheck,surfaceIntegrity:!!data.surfaceIntegrity,roadRefinement:!!data.roadRefinement,refineParcelNetwork:data.roadRefinement?session.refineParcelNetwork:undefined, miniParkRobot:data.robot, largeParkArchitecture:parkMode,landscapeRooms:!!data.landscapeRooms,landscapeComposition:!!data.landscapeComposition });
+      streets = createPedestrianStages(streetCity, sessionOptions(inputs, session));
       result = { city: streetCity, streets: streets.preview() };
     } else if (parkStage) {
       result={parkArchitecture:streets.parks(report,data.parkSettings,data.robot)};
     } else if (phase === 3) {
-      buildingCity = await session.buildings(pick(data.settings, ['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']), report);
-      buildings = streets.buildings(buildingCity, report, data.robot, data.parkProbabilities);
+      const { parcels, robot, probabilities } = buildingInputs(data);
+      buildingCity = await session.buildings(parcels, report);
+      buildings = streets.buildings(buildingCity, report, robot, probabilities);
       result = { city: buildingCity, ...buildings.preview() };
     } else if (phase === 4) {
       ground = buildings.ground(report);
       groundPreview = ground.preview();
       result = { semantics: groundPreview };
     } else if (phase === 5) {
-      model = ground.furniture(report, data.amenitySettings, data.robot);
+      const { amenityDefaults, robot } = furnitureInputs(data);
+      model = ground.furniture(report, amenityDefaults, robot);
       result = { semantics: { ...groundPreview, ...model.geometry } };
     } else {
       report({ message: 'Evaluating robot clearance and pedestrian connectivity' });
-      finalSemantics = buildPedestrianSemantics(model, data.robot);
+      finalSemantics = buildPedestrianSemantics(model, clearanceInputs(data).robot);
       result = { semantics: finalSemantics };
     }
     stageInputs.push({ stage, seed: data.seed, settings: data.settings, streetSettings: data.streetSettings,

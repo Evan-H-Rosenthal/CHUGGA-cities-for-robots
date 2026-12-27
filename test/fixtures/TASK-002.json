@@ -1,0 +1,26 @@
+{
+  "mapgenerator-linear": [
+    {"minorSpacing": 38, "minorTest": 23, "minorLookahead": 7, "collideEarly": false, "smallParks": 3, "minArea": 85, "shrinkSpacing": 2, "chanceNoDivide": 20, "vacantLots": 4, "designRadialCenters": false, "repairCircularRings": false, "rebuildRadialGraph": false, "upstreamCivicCenters": false},
+    {"local": {"minorSpacing": 38, "minorTest": 23, "minorLookahead": 7, "collideEarly": false, "smallParks": 3, "designRadialCenters": false, "repairCircularRings": false, "rebuildRadialGraph": false, "upstreamCivicCenters": false}, "options": {"metricStreets": true, "expandedSettings": {"localParking": 0.62, "avenueParking": 0.22, "turningFrequency": 0.65}, "designedPlazas": false, "composedPlazas": false, "refinedUrban": false, "tracePlazas": false, "architecturalPlazas": false, "activityPlazas": false, "miniParkAlgorithms": false, "corridorCheck": false, "surfaceIntegrity": false, "roadRefinement": false, "miniParkRobot": {"width": 0.64, "length": 0.78, "margin": 0.15}, "largeParkArchitecture": false, "landscapeRooms": false, "landscapeComposition": false}},
+    {"parcels": {"minArea": 85, "shrinkSpacing": 2, "chanceNoDivide": 20, "vacantLots": 4}, "robot": {"width": 0.64, "length": 0.78, "margin": 0.15}, "probabilities": {"ParkManager": 25, "ProbableTrain Modified": 35, "Cells": 40}},
+    {},
+    {"amenityDefaults": {"tables": 37}, "robot": {"width": 0.64, "length": 0.78, "margin": 0.15}},
+    {"robot": {"width": 0.64, "length": 0.78, "margin": 0.15}}
+  ],
+  "mapgenerator-surface": [
+    {"minorSpacing": 38, "minorTest": 23, "minorLookahead": 7, "collideEarly": false, "smallParks": 3, "minArea": 85, "shrinkSpacing": 2, "chanceNoDivide": 20, "vacantLots": 4, "designRadialCenters": true, "repairCircularRings": true, "rebuildRadialGraph": true, "upstreamCivicCenters": true},
+    {"local": {"minorSpacing": 38, "minorTest": 23, "minorLookahead": 7, "collideEarly": false, "smallParks": 3, "designRadialCenters": true, "repairCircularRings": true, "rebuildRadialGraph": true, "upstreamCivicCenters": true}, "options": {"metricStreets": true, "expandedSettings": {"localParking": 0.62, "avenueParking": 0.22, "turningFrequency": 0.65}, "designedPlazas": true, "composedPlazas": true, "refinedUrban": true, "tracePlazas": true, "architecturalPlazas": true, "activityPlazas": true, "miniParkAlgorithms": true, "corridorCheck": false, "surfaceIntegrity": true, "roadRefinement": true, "refineParcelNetwork": "session", "miniParkRobot": {"width": 0.64, "length": 0.78, "margin": 0.15}, "largeParkArchitecture": false, "landscapeRooms": false, "landscapeComposition": false}},
+    {"parcels": {"minArea": 85, "shrinkSpacing": 2, "chanceNoDivide": 20, "vacantLots": 4}, "robot": {"width": 0.64, "length": 0.78, "margin": 0.15}, "probabilities": {"ParkManager": 25, "ProbableTrain Modified": 35, "Cells": 40}},
+    {},
+    {"amenityDefaults": {"tables": 37}, "robot": {"width": 0.64, "length": 0.78, "margin": 0.15}},
+    {"robot": {"width": 0.64, "length": 0.78, "margin": 0.15}}
+  ],
+  "mapgenerator-corridors": [
+    {"minorSpacing": 38, "minorTest": 23, "minorLookahead": 7, "collideEarly": false, "smallParks": 3, "minArea": 85, "shrinkSpacing": 2, "chanceNoDivide": 20, "vacantLots": 4, "designRadialCenters": true, "repairCircularRings": true, "rebuildRadialGraph": true, "upstreamCivicCenters": true},
+    {"local": {"minorSpacing": 38, "minorTest": 23, "minorLookahead": 7, "collideEarly": false, "smallParks": 3, "designRadialCenters": true, "repairCircularRings": true, "rebuildRadialGraph": true, "upstreamCivicCenters": true}, "options": {"metricStreets": true, "expandedSettings": {"localParking": 0.62, "avenueParking": 0.22, "turningFrequency": 0.65}, "designedPlazas": true, "composedPlazas": true, "refinedUrban": true, "tracePlazas": true, "architecturalPlazas": true, "activityPlazas": true, "miniParkAlgorithms": true, "corridorCheck": true, "surfaceIntegrity": true, "roadRefinement": true, "refineParcelNetwork": "session", "miniParkRobot": {"width": 0.64, "length": 0.78, "margin": 0.15}, "largeParkArchitecture": false, "landscapeRooms": false, "landscapeComposition": false}},
+    {"parcels": {"minArea": 85, "shrinkSpacing": 2, "chanceNoDivide": 20, "vacantLots": 4}, "robot": {"width": 0.64, "length": 0.78, "margin": 0.15}, "probabilities": {"ParkManager": 25, "ProbableTrain Modified": 35, "Cells": 40}},
+    {},
+    {"amenityDefaults": {"tables": 37}, "robot": {"width": 0.64, "length": 0.78, "margin": 0.15}},
+    {"robot": {"width": 0.64, "length": 0.78, "margin": 0.15}}
+  ]
+}

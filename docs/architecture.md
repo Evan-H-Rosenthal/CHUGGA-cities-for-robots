@@ -5,6 +5,7 @@ The default Road Corridor Conflicts checkpoint generates a seeded metric city. C
 | Boundary | Current owner |
 | --- | --- |
 | Checkpoint order and inherited features | [Checkpoint registry](../src/engine/pipeline/checkpoints.js) |
+| Staged generator arguments for the worker and pinned runner | [Stage settings](../src/engine/pipeline/generation-settings.js) |
 | Experiment rendering and separate park lab | [Application entry](../src/main.jsx) |
 | Stage controls, defaults, stale results, map and exports | [Staged experiment](../src/LinearGenerationExperiment.jsx), [shared map](../src/MapGeneratorExperiment.jsx) |
 | Session lifetime, progress, stage inputs, diagnostics and export messages | [Generation worker](../src/city/linear-generation.worker.js) |
