@@ -1,3 +1,4 @@
+import { defaultCheckpoint, resolveCheckpoint } from '../src/engine/pipeline/checkpoints.js';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -24,20 +25,21 @@ if (changes) throw Error('Tracked changes: '+changes);
 const enginePath = dir+'/engine.mjs';
 await buildEngine(enginePath);
 const { createMapCheckpoints, defaults } = await import('../'+enginePath);
-const settings = {...streetGenerationSettings(defaults,true),designRadialCenters:true,repairCircularRings:true,rebuildRadialGraph:true,upstreamCivicCenters:true};
+const features = resolveCheckpoint(defaultCheckpoint);
+const settings = {...streetGenerationSettings(defaults,true),designRadialCenters: features.designedPlazas,repairCircularRings: features.composedPlazas,rebuildRadialGraph: features.composedPlazas,upstreamCivicCenters: features.upstreamCivic};
 const robot = robotDefaults;
 const probabilities = {ParkManager:33,'ProbableTrain Modified':33,Cells:34};
-const options = {metricStreets:true,expandedSettings:expandedDefaults,designedPlazas:true,composedPlazas:true,
-  refinedUrban:true,tracePlazas:true,architecturalPlazas:true,activityPlazas:true,miniParkAlgorithms:true,
-  corridorCheck:true,surfaceIntegrity:true,roadRefinement:true,miniParkRobot:robot,
+const options = {metricStreets: features.linearGeneration,expandedSettings:expandedDefaults,designedPlazas: features.designedPlazas,composedPlazas: features.composedPlazas,
+  refinedUrban: features.upstreamCivic,tracePlazas: features.upstreamCivic,architecturalPlazas: features.architecturalPlazas,activityPlazas: features.activityPlazas,miniParkAlgorithms: features.miniParkAlgorithms,
+  corridorCheck: features.corridorCheck,surfaceIntegrity: features.surfaceIntegrity,roadRefinement: features.roadRefinement,miniParkRobot:robot,
   largeParkArchitecture:false,landscapeRooms:false,landscapeComposition:false};
 const pick = keys => Object.fromEntries(keys.map(k=>[k,settings[k]]));
 const local = {...pick(['minorSpacing','minorTest','minorLookahead','collideEarly','smallParks']),
   ...pick(['designRadialCenters','repairCircularRings','rebuildRadialGraph','upstreamCivicCenters'])};
 const parcels = pick(['minArea','shrinkSpacing','chanceNoDivide','vacantLots']);
 const full = cases.slice(0,2).includes(seed);
-const inputs = [settings,{local,options,refineParcelNetwork:true},{parcels,robot,probabilities},{},{amenityDefaults,robot},{robot}].slice(0,full?6:2);
-const manifest = {schema:1,seed,checkpoint:'mapgenerator-corridors',revision,changes,inputs,
+const inputs = [settings,{local,options,refineParcelNetwork: features.roadRefinement},{parcels,robot,probabilities},{},{amenityDefaults,robot},{robot}].slice(0,full?6:2);
+const manifest = {schema:1,seed,checkpoint:defaultCheckpoint,revision,changes,inputs,
   node:process.version,platform:process.platform,arch:process.arch,lock:readHash('package-lock.json'),
   engine:readHash(enginePath),runner:readHash(new URL(import.meta.url)),hashes:{},seconds:{}};
 const save = () => fs.writeFileSync(dir+'/manifest.json',JSON.stringify(manifest,null,2));

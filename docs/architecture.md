@@ -4,7 +4,8 @@ The default Road Corridor Conflicts checkpoint generates a seeded metric city. C
 
 | Boundary | Current owner |
 | --- | --- |
-| Checkpoint order, inherited features and separate park lab | [Application entry](../src/main.jsx) |
+| Checkpoint order and inherited features | [Checkpoint registry](../src/engine/pipeline/checkpoints.js) |
+| Experiment rendering and separate park lab | [Application entry](../src/main.jsx) |
 | Stage controls, defaults, stale results, map and exports | [Staged experiment](../src/LinearGenerationExperiment.jsx), [shared map](../src/MapGeneratorExperiment.jsx) |
 | Session lifetime, progress, stage inputs, diagnostics and export messages | [Generation worker](../src/city/linear-generation.worker.js) |
 | Seeded tensor field, water, street tracing, blocks and subdivision | [Vendored adapter](../vendor/mapgenerator/src/headless.ts) |
@@ -22,4 +23,4 @@ Keep the renderer, physical surfaces, pedestrian connections, robot components a
 - [Plaza design](plaza-furniture-algorithm.md), [activity evaluation](activity-plaza-evaluation.md), [mini-parks](mini-park-algorithms.md) and [vegetation](vegetation.md)
 - [Baseline](baseline.md) and [proposed layout](audits/AUDIT-001.md#proposed-directory-structure)
 
-Experiment documents describe their own checkpoints. Check the application entry for current availability.
+Experiment documents describe their own checkpoints. Check the checkpoint registry for current availability.
