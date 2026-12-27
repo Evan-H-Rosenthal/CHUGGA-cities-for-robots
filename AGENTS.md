@@ -18,12 +18,16 @@ Keep seed order, feature inheritance, metric units, geometry precision and downs
 
 ## Evidence and handoff
 
+- Start every task, implementation report and independent review with a short plain-English explanation for readers of any skill level. Explain the practical problem, what would change or changed, how readers can tell it worked and what decision remains. Define essential technical terms as you go.
+
 - Documentation-only changes need a link and Git scope check. For code, run relevant tests and build affected entry points. For changes to generation, defaults, stage wiring, geometry or exported meaning, follow [baseline replay](docs/baseline.md) on a clean candidate. Use a focused case while iterating and the complete pinned suite before accepting a behavior-preserving pipeline change.
 - Report settings, revision, commands, results and any skipped checks. A partial run is partial evidence. Explain the first difference and preserve failing inputs. Intentional behavior changes require explicit owner approval of expected differences. Preserve prior pins and obtain separate approval before replacing a reference.
 - Use Markdown and relative links. Keep one task per file in [tasks](docs/tasks/), one short outcome per implemented task in [reports](docs/reports/), and independent findings in [audits](docs/audits/). Use the task ID in related filenames. Keep [known issues](docs/issues.md) as a short index. Record consequential design choices in [decisions](docs/decisions/). Update the architecture map when ownership changes. Link existing evidence instead of copying it.
 - Use the next unused ID in each series. Create records only when there is something to record. Keep proposals distinct from the current architecture. Git history tracks revisions.
 
 ## Starting points
+
+- [TASK-002 — Shared generation settings](docs/tasks/TASK-002.md)
 
 - [TASK-001 — Lightweight Organizational Refactor](docs/tasks/TASK-001.md)
 - [Initial audit and proposed layout](docs/audits/AUDIT-001.md)
