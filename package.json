@@ -7,8 +7,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "predev": "node scripts/build-mapgenerator.mjs",
-    "prebuild": "node scripts/build-mapgenerator.mjs",
+    "predev": "node scripts/build/build-mapgenerator.mjs",
+    "prebuild": "node scripts/build/build-mapgenerator.mjs",
     "pretest": "node vendor/mapgenerator/build.mjs public/vendor/mapgenerator/engine.mjs"
   },
   "dependencies": {

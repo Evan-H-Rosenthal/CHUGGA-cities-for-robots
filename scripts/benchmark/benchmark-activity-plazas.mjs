@@ -1,16 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
-import { expandedDefaults, streetGenerationSettings } from '../src/engine/roads/mapgenerator-profiles.js';
-import { createPedestrianStages, buildPedestrianSemantics } from '../src/engine/pipeline/stages/index.js';
-import { createPlazaDataset } from '../src/exporters/plazas/plaza-dataset.js';
-import { createPlazaPdf } from '../src/exporters/plazas/plaza-contact-sheets.js';
-import { architecturalTraceRecords } from '../src/exporters/plazas/plaza-export-validation.js';
-import { amenityDefaults } from '../src/engine/plazas/plaza-activity-settings.js';
-import { robotDefaults } from '../src/engine/pedestrian/robot.js';
+import { createMapCheckpoints, defaults } from '../../public/vendor/mapgenerator/engine.mjs';
+import { expandedDefaults, streetGenerationSettings } from '../../src/engine/roads/mapgenerator-profiles.js';
+import { createPedestrianStages, buildPedestrianSemantics } from '../../src/engine/pipeline/stages/index.js';
+import { createPlazaDataset } from '../../src/exporters/plazas/plaza-dataset.js';
+import { createPlazaPdf } from '../../src/exporters/plazas/plaza-contact-sheets.js';
+import { architecturalTraceRecords } from '../../src/exporters/plazas/plaza-export-validation.js';
+import { amenityDefaults } from '../../src/engine/plazas/plaza-activity-settings.js';
+import { robotDefaults } from '../../src/engine/pedestrian/robot.js';
 
 const [output, reference, ...seeds] = process.argv.slice(2);
-if (!output || !reference || !seeds.length) throw new Error('Usage: node scripts/benchmark-activity-plazas.mjs <output-dir> <reference-plazas.json> <seed> [seed...]');
+if (!output || !reference || !seeds.length) throw new Error('Usage: node scripts/benchmark/benchmark-activity-plazas.mjs <output-dir> <reference-plazas.json> <seed> [seed...]');
 const referenceData = JSON.parse(await fs.readFile(reference,'utf8')).metadata;
 const report = message => console.log(message);
 await fs.mkdir(output,{recursive:true});

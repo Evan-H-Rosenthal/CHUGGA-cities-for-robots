@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import * as jstsModule from 'jsts';
-import { cleanArea, intersection, polygons, point, union, write, subtract, spatialIndex } from '../src/engine/geometry/geometry.js';
-import { placeComposedPlazaFurniture } from '../src/engine/plazas/composed-plaza-furniture.js';
-import { allocatePlazaAmenities, describeAmenityAllocation } from '../src/engine/plazas/plaza-activity-program.js';
+import { cleanArea, intersection, polygons, point, union, write, subtract, spatialIndex } from '../../src/engine/geometry/geometry.js';
+import { placeComposedPlazaFurniture } from '../../src/engine/plazas/composed-plaza-furniture.js';
+import { allocatePlazaAmenities, describeAmenityAllocation } from '../../src/engine/plazas/plaza-activity-program.js';
 
 const jsts = jstsModule.default ?? jstsModule;
 const reader = new jsts.io.GeoJSONReader();
 const read = g => reader.read(g);
 const filename=process.argv[2];
-if(!filename)throw new Error('Usage: node scripts/benchmark-architectural-plazas.mjs <plazas.json> [output.json]');
+if(!filename)throw new Error('Usage: node scripts/benchmark/benchmark-architectural-plazas.mjs <plazas.json> [output.json]');
 const dataset=JSON.parse(fs.readFileSync(filename,'utf8'));
 const seed=dataset.metadata.seed;
 const activityMode=process.argv[4]==='activity';

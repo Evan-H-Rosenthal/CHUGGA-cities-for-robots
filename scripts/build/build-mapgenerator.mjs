@@ -3,9 +3,9 @@ import { cp, mkdir, mkdtemp, readFile, realpath, readdir, rm } from 'node:fs/pro
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildEngine } from '../vendor/mapgenerator/build.mjs';
+import { buildEngine } from '../../vendor/mapgenerator/build.mjs';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
+const root = fileURLToPath(new URL('../..', import.meta.url));
 const vendor = join(root, 'vendor', 'mapgenerator');
 const output = join(root, 'public', 'vendor', 'mapgenerator');
 await mkdir(output, { recursive: true });

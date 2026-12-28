@@ -1,6 +1,6 @@
 
 import { defineConfig } from 'vite';
-import { parkUpstreamsPlugin } from './scripts/park-upstream-engines.mjs';
+import { parkUpstreamsPlugin } from './scripts/build/park-lab/park-upstream-engines.mjs';
 import { execFileSync } from 'node:child_process';
 
 let revision = 'unavailable', sourceModified = null;

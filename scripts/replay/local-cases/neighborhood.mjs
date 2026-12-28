@@ -1,6 +1,6 @@
-import { evaluateClearance } from '../../src/engine/validation/clearance.js';
-import { detectCorridors } from '../../src/engine/roads/corridor-conflicts.js';
-import { polygons, readGeometry } from '../../src/engine/geometry/geometry.js';
+import { evaluateClearance } from '../../../src/engine/validation/clearance.js';
+import { detectCorridors } from '../../../src/engine/roads/corridor-conflicts.js';
+import { polygons, readGeometry } from '../../../src/engine/geometry/geometry.js';
 
 export function replayNeighborhood(block) {
   const [left, top, right, bottom] = block.core;

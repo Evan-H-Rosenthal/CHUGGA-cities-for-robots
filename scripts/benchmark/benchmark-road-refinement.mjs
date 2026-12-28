@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {createMapCheckpoints} from '../public/vendor/mapgenerator/engine.mjs';
-import {createPedestrianStages} from '../src/engine/pipeline/stages/index.js';
-import {inspectTrafficApproaches} from '../src/engine/roads/road-refinement.js';
-import {createRoadSvg} from '../src/exporters/roads/road-export.js';
+import {createMapCheckpoints} from '../../public/vendor/mapgenerator/engine.mjs';
+import {createPedestrianStages} from '../../src/engine/pipeline/stages/index.js';
+import {inspectTrafficApproaches} from '../../src/engine/roads/road-refinement.js';
+import {createRoadSvg} from '../../src/exporters/roads/road-export.js';
 const [directory,...args]=process.argv.slice(2);
 const corridorCheck=args.includes('--corridors');
 const surfaceIntegrity=corridorCheck||args.includes('--surface');

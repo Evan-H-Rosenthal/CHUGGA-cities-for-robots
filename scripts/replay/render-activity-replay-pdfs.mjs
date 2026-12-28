@@ -1,12 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as jstsModule from 'jsts';
-import { cleanArea, intersection, line, polygons, subtract, union, write } from '../src/engine/geometry/geometry.js';
-import { architecturalOverlayPrimitives, ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION } from '../src/viewer/plaza-architectural-overlay.js';
-import { createPlazaPdf } from '../src/exporters/plazas/plaza-contact-sheets.js';
+import { cleanArea, intersection, line, polygons, subtract, union, write } from '../../src/engine/geometry/geometry.js';
+import { architecturalOverlayPrimitives, ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION } from '../../src/viewer/plaza-architectural-overlay.js';
+import { createPlazaPdf } from '../../src/exporters/plazas/plaza-contact-sheets.js';
 
 const [sourceFile,replayFile,directory]=process.argv.slice(2);
-if(!directory)throw new Error('Usage: node scripts/render-activity-replay-pdfs.mjs <reference-plazas.json> <replay.json> <output-dir>');
+if(!directory)throw new Error('Usage: node scripts/replay/render-activity-replay-pdfs.mjs <reference-plazas.json> <replay.json> <output-dir>');
 const jsts=jstsModule.default??jstsModule,reader=new jsts.io.GeoJSONReader();
 const read=geometry=>reader.read(geometry);
 const source=JSON.parse(await fs.readFile(sourceFile,'utf8'));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { createSimulation } from '../experiments/agents/index.js';
-import { closestPoint, distance } from '../src/engine/geometry/street-vectors.js';
-import { PATCH } from '../experiments/agents/config.js';
+import { createSimulation } from '../../experiments/agents/index.js';
+import { closestPoint, distance } from '../../src/engine/geometry/street-vectors.js';
+import { PATCH } from '../../experiments/agents/config.js';
 
 const on = (p, points) => points.slice(1).some((b, i) => distance(p, closestPoint(p, points[i], b)) < 1e-5);
 const percent = (n, d) => +(100 * n / d).toFixed(1);

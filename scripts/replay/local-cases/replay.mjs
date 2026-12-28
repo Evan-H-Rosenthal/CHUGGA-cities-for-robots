@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { geometryPath } from '../../src/exporters/parks/large-park-diagrams.js';
+import { geometryPath } from '../../../src/exporters/parks/large-park-diagrams.js';
 import { replayPair } from './focused.mjs';
 import { replayNeighborhood } from './neighborhood.mjs';
 
 const name = process.argv[2];
-const load = file => JSON.parse(readFileSync(new URL('../../test/fixtures/TASK-004/' + file, import.meta.url)));
+const load = file => JSON.parse(readFileSync(new URL('../../../test/fixtures/local-replay/' + file, import.meta.url)));
 const cases = load('focused.json');
 if (!Object.hasOwn(cases, name) && name !== 'neighborhood') {
-  throw Error('Usage: node scripts/task004/replay.mjs road|bench|opening|neighborhood');
+  throw Error('Usage: node scripts/replay/local-cases/replay.mjs road|bench|opening|neighborhood');
 }
 mkdirSync('Exports', { recursive: true });
 const dir = mkdtempSync('Exports/TASK-004-' + name + '-');

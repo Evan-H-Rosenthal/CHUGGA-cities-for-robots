@@ -1,10 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as jstsModule from 'jsts';
-import { point, polygons, spatialIndex, union } from '../src/engine/geometry/geometry.js';
+import { point, polygons, spatialIndex, union } from '../../src/engine/geometry/geometry.js';
 
 const directory=process.argv[2];
-if(!directory)throw new Error('Usage: node scripts/audit-activity-plaza-pair.mjs <seed comparison directory>');
+if(!directory)throw new Error('Usage: node scripts/audit/audit-activity-plaza-pair.mjs <seed comparison directory>');
 const jsts=jstsModule.default??jstsModule, reader=new jsts.io.GeoJSONReader();
 const read=geometry=>reader.read(geometry);
 const load=label=>fs.readFile(path.join(directory,label,'plazas.json'),'utf8').then(JSON.parse);

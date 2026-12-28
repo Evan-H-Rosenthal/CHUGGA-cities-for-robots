@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { readCity, writeCity } from '../scripts/task005/city-file.mjs';
+import { readCity, writeCity } from '../src/contracts/city-example/city-file.mjs';
 import { readGeometry, point, polygon } from '../src/engine/geometry/geometry.js';
 
 const example = new URL('./fixtures/TASK-005/city.json', import.meta.url);

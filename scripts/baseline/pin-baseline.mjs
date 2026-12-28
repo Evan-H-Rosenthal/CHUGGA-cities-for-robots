@@ -1,17 +1,17 @@
 import {
   terrainSettings, streetInputs, sessionOptions, buildingInputs, groundInputs, furnitureInputs, clearanceInputs
-} from '../src/engine/pipeline/generation-settings.js';
-import { defaultCheckpoint, resolveCheckpoint } from '../src/engine/pipeline/checkpoints.js';
+} from '../../src/engine/pipeline/generation-settings.js';
+import { defaultCheckpoint, resolveCheckpoint } from '../../src/engine/pipeline/checkpoints.js';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
-import { buildEngine } from '../vendor/mapgenerator/build.mjs';
-import { expandedDefaults, streetGenerationSettings } from '../src/engine/roads/mapgenerator-profiles.js';
-import { robotDefaults } from '../src/engine/pedestrian/robot.js';
-import { amenityDefaults } from '../src/engine/plazas/plaza-activity-settings.js';
-import { createPedestrianStages, buildPedestrianSemantics } from '../src/engine/pipeline/stages/index.js';
-import { inspectTrafficApproaches } from '../src/engine/roads/road-refinement.js';
+import { buildEngine } from '../../vendor/mapgenerator/build.mjs';
+import { expandedDefaults, streetGenerationSettings } from '../../src/engine/roads/mapgenerator-profiles.js';
+import { robotDefaults } from '../../src/engine/pedestrian/robot.js';
+import { amenityDefaults } from '../../src/engine/plazas/plaza-activity-settings.js';
+import { createPedestrianStages, buildPedestrianSemantics } from '../../src/engine/pipeline/stages/index.js';
+import { inspectTrafficApproaches } from '../../src/engine/roads/road-refinement.js';
 
 const cases = ['2869955579','540810844','1622297815','2378081591','2830733702'];
 const [seed, run] = process.argv.slice(2);
@@ -27,7 +27,7 @@ const changes = git('status','--porcelain','-uno');
 if (changes) throw Error('Tracked changes: '+changes);
 const enginePath = dir+'/engine.mjs';
 await buildEngine(enginePath);
-const { createMapCheckpoints, defaults } = await import('../'+enginePath);
+const { createMapCheckpoints, defaults } = await import('../../'+enginePath);
 const features = resolveCheckpoint(defaultCheckpoint);
 const data = {
   ...features,

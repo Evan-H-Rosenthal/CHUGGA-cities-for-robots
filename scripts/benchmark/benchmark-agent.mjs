@@ -1,6 +1,6 @@
 import { Session } from 'node:inspector';
 import { performance } from 'node:perf_hooks';
-import { createSimulation } from '../experiments/agents/index.js';
+import { createSimulation } from '../../experiments/agents/index.js';
 
 const ticks = Number(process.argv.slice(2).find(value => !value.startsWith('--')) ?? 2000);
 if (!Number.isSafeInteger(ticks) || ticks < 1) throw new Error('Enter a positive whole tick count');

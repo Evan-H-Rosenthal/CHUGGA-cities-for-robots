@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { replayPair } from '../scripts/task004/focused.mjs';
-import { replayNeighborhood } from '../scripts/task004/neighborhood.mjs';
+import { replayPair } from '../scripts/replay/local-cases/focused.mjs';
+import { replayNeighborhood } from '../scripts/replay/local-cases/neighborhood.mjs';
 
 const read = name => JSON.parse(readFileSync(new URL('./fixtures/TASK-004/' + name + '.json', import.meta.url)));
 const cases = read('focused');

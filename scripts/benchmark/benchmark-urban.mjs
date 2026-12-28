@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { createUrbanSimulation, urbanExperiments } from '../experiments/urban/index.js';
-import { angle, cut, EPS, headingDelta, onSegment } from '../src/engine/geometry/urban-geometry.js';
-import { distance } from '../src/engine/geometry/street-vectors.js';
+import { createUrbanSimulation, urbanExperiments } from '../../experiments/urban/index.js';
+import { angle, cut, EPS, headingDelta, onSegment } from '../../src/engine/geometry/urban-geometry.js';
+import { distance } from '../../src/engine/geometry/street-vectors.js';
 
 function metrics(sim, city) {
   const { graph, terrain } = sim;

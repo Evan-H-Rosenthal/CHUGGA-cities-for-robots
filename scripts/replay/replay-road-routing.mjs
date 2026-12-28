@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRoadSvg } from '../src/exporters/roads/road-export.js';
-import { readGeometry, polygon, subtract, spatialIndex, union, point } from '../src/engine/geometry/geometry.js';
-import { planExpandedStreets, finalizeExpandedStreets } from '../src/engine/roads/expanded-streets.js';
-import { planIntersectionTraffic } from '../src/engine/roads/intersection-traffic.js';
-import { inspectTrafficApproaches } from '../src/engine/roads/road-refinement.js';
-import { roadCrossings } from '../src/engine/pedestrian/links.js';
-import { seededRandom } from '../src/engine/geometry/street-vectors.js';
-import { expandedDefaults } from '../src/engine/roads/mapgenerator-profiles.js';
+import { createRoadSvg } from '../../src/exporters/roads/road-export.js';
+import { readGeometry, polygon, subtract, spatialIndex, union, point } from '../../src/engine/geometry/geometry.js';
+import { planExpandedStreets, finalizeExpandedStreets } from '../../src/engine/roads/expanded-streets.js';
+import { planIntersectionTraffic } from '../../src/engine/roads/intersection-traffic.js';
+import { inspectTrafficApproaches } from '../../src/engine/roads/road-refinement.js';
+import { roadCrossings } from '../../src/engine/pedestrian/links.js';
+import { seededRandom } from '../../src/engine/geometry/street-vectors.js';
+import { expandedDefaults } from '../../src/engine/roads/mapgenerator-profiles.js';
 
 const cases={152630715:[362,371],1788529936:[6,283],2765743710:[56,248],2373505765:[1,208],2966184137:[31,32],681448586:[6,282]};
 const [destination='Exports/RoadRoutingEvaluation',...seeds]=process.argv.slice(2);
