@@ -8,7 +8,7 @@ The ProbableTrain engine still calculates its historical local tensor streamline
 
 ## Method
 
-Source: `src/city/semantics/large-park-planner.js` and `index.js`. All coordinates are planar meters. The planner uses the existing JSTS polygon functions, seeded random generator and obstacle-aware lattice route finder, along with the existing semantic surface and clearance evaluator.
+Source: `src/engine/parks/large-park-planner.js` and `index.js`. All coordinates are planar meters. The planner uses the existing JSTS polygon functions, seeded random generator and obstacle-aware lattice route finder, along with the existing semantic surface and clearance evaluator.
 
 1. Site analysis derives area, perimeter, approximate local width, the dominant real boundary axis, usable interior, existing street frontage and candidate gates. Gate candidates are sampled on the boundary, tested against the preliminary sidewalk ring and carriageway, scored for road proximity, nearby intersections, frontage hierarchy and separation. Up to nine well-spaced gates are selected per dry component. Gate transitions cross the future fence and preserve an internal approach and sidewalk landing. Actual sidewalk reconciliation occurs once the downstream geometry exists; omitted or unmatched gates are reported.
 2. A seeded park program chooses among recreational, cultural, landscape, gathering and balanced activities, with size and frontage influencing the eligibility mix. Each program has a bounded facility catalogue and priorities. Sites are sampled on a metric lattice, aligned to the dominant park axis, ranked by the distance to a relevant destination or entrance and a seeded tie term. Facilities are accepted with boundary clearance, 2.5 m spacing between allocated regions, entrance/destination keepouts and an allocation limit of 36% of park area. The candidate's restricted footprint is removed from the primary-path clearance polygon; all existing gates and facility access points must still belong to one remaining component. The catalogue records failed fit, spacing, landscape-budget and connectivity checks with aggregate counts and up to three sampled rejected polygons per facility attempt family.
@@ -57,10 +57,10 @@ All seven plans replayed identically, had zero incompatible facility/path overla
 Benchmark outputs include full park plans, validation and SVG contact sheets in `Exports/Large-Park-Architecture-Evaluation`. To reproduce:
 
 ```sh
-node scripts/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 1220169039 1000 750 park-only
-node scripts/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 42 500 500 full
-node scripts/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 100 500 500 full
-node scripts/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 300 500 500 full
+node scripts/benchmark/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 1220169039 1000 750 park-only
+node scripts/benchmark/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 42 500 500 full
+node scripts/benchmark/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 100 500 500 full
+node scripts/benchmark/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 300 500 500 full
 ```
 
 Synthetic tests exercise rectangular and irregular parks, narrow sites, determinism, facility collisions, graph topology, metric bridge landings, tree metadata and the independent generation dependency. Detailed furniture, tree distribution, terrain elevation, simulation behavior and architectural meshes are outside this checkpoint's scope.

@@ -176,12 +176,12 @@ Useful directions to discuss include:
 
 ## Source references
 
-- `src/city/semantics/plaza-design.js` — context analysis, archetype selection, circulation and zone construction.
-- `src/city/semantics/designed-plaza-furniture.js` — candidate scoring, design grammars, operating footprints, placement order.
-- `src/city/semantics/plaza-furniture.js` — shared metric geometry, clearance-preservation check, and earlier furniture checkpoint.
-- `src/city/semantics/plazas.js` — initial plaza identification and final waiting-point diagnostics.
-- `src/city/semantics/index.js` — ordered semantic generation stages and integration.
-- `src/city/semantics/clearance.js` and `robot.js` — final navigation analysis and robot dimensions.
+- `src/engine/plazas/plaza-design.js` — context analysis, archetype selection, circulation and zone construction.
+- `src/engine/plazas/designed-plaza-furniture.js` — candidate scoring, design grammars, operating footprints, placement order.
+- `src/engine/plazas/plaza-furniture.js` — shared metric geometry, clearance-preservation check, and earlier furniture checkpoint.
+- `src/engine/plazas/plazas.js` — initial plaza identification and final waiting-point diagnostics.
+- `src/engine/pipeline/stages/index.js` — ordered semantic generation stages and integration.
+- `src/engine/validation/clearance.js` and `src/engine/pedestrian/robot.js` — final navigation analysis and robot dimensions.
 
 
 ## Composed plaza planner

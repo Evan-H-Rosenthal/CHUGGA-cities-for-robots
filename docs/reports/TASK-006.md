@@ -1,0 +1,33 @@
+# TASK-006 - Organizational refactor
+
+A developer tracing a blocked entrance can now follow the door, the bench and the robot check in the [architecture guide](../architecture.md#find-a-rule-and-run-its-check). The menu and reference cities reproduced every saved preview and final result checked below. The Auditor checks the moves and saved evidence next. The owner decides whether to accept [TASK-006](../tasks/TASK-006.md) and resume features.
+
+Local candidate `bd74c59f066782681e71e3f6bf2e349e40e62243` follows `8156f07dd19cd8e52c970de38812a7005d73ead3`. The first six commits split roads, the remaining domains, stage coordination, callers and studies, tools, then tests. The seventh contains compatibility entry points and the approval record. Inspect individual moves with `git diff -M 8156f07dd19cd8e52c970de38812a7005d73ead3 36a7d54` before the forwarding modules reappear. The [directory guide](../architecture.md#moving-between-layouts) records shared consumers, old links and deferred paths.
+
+## Scope and entry points
+
+- Inventoried 176 first-party JavaScript modules before editing, including JSX and Node scripts. Checked 628 relative references against Git's exact spelling and generated engine path. Traced six worker URLs, the lazy lab, runtime engine imports, four embedded guides, build hooks, plugin, HTML bootstrap and fixture URLs. Compared resolved dependencies with the parent after applying the move list. Reviewed the dynamic engine and fixture prefixes separately. All four JSON fixtures retained their Git bytes.
+- Moved 124 source files, 27 tools, 11 suites and four fixtures. Existing stages retain precision, seed order, directed traffic, clearance and invalidation rules. Older Node commands forward to one implementation. The internal Python adapter moved with the Vite plugin that resolves it by URL. Five re-exports keep archived scripts working. The 12 directly cited tests stay at their command paths to avoid double discovery. Seven old links across earlier tasks and reports describe the worker and fixtures at the recorded revision. Use the directory guide for their current locations. The four guides included in export files retain their original text. Seven links in six historical reports and tasks refer to the worker and fixtures at the original revisions. The directory guide lists their current targets.
+- Setup PowerShell parsed at both paths and Python parsed at its new location. Verified plugin identity and the preview endpoint. Skipped upstream installation and external park hosts. The setup fetches and builds third-party dependencies. The browser exercised the built-in planner.
+
+## Candidate checks
+
+Node 22.14.0 on Windows x64 with the existing lock. Local evidence lives under `Exports/TASK-006-1798480712102/`. The output folders are excluded from commits.
+
+- `npm test` passed 173/173 on each revision. Compared all discovered names with multiplicity in `parent.log` and `final.log`. Focused Node groups passed 29, 31, 17, 65, 20, 11 and 23 checks in move order with overlapping coverage. `npm run build` passed with Vite's chunk-size advisory. Built the early agent and urban JSX separately in memory. See `alternate.log`.
+- Copied the [TASK-003 menu harness](TASK-003.md#menu-cases) from `Exports/task003-1798419091244/cases.mjs` and ran `node Exports/TASK-006-1798480712102/cases.mjs candidate`. Seed 42, 350 by 350 m, UI defaults. The 13 lines of `candidate.jsonl` matched `Exports/task003-1798419091244/final.jsonl` byte for byte, including 30 intermediate snapshots and 13 final results. File SHA-256 `c0d5f10377d2f8abb6e0d434e68c26c7254d649ff9230593565b195fb26e1492`.
+- `node Exports/TASK-006-1798480712102/smoke.mjs` ran headless Chrome against Vite production preview. The park lab generated a plan and returned. Original generator delivered both city and pedestrian data. Seed 42 at 350 by 350 m completed six previews on Linear Generation Steps and Road Corridor Conflicts. Robot width 0.64 m invalidated clearance alone. After clearance reran, minor separation 38 m invalidated steps 2 onward. Rerunning streets left 3 through 6 pending. See `lab.png`, `original.png`, `stage3-*.png`, `stale.png` and `stage12-*.png`. Worker requests returned 38 roads, 4 parks and 14 plazas across 18 nonempty files. Checked worker responses before file selection. See `preview.log`.
+- Ran the four [local commands](../TASK-004.md#run-a-case) and their old aliases. All three pairs flipped and the neighborhood retained 18 road findings, 15 accessible crossings and disconnected entrance 14. The fresh capture `Exports/TASK-004-capture-pRVjgV/block.json` matched the block except for its source revision. The [city commands](../TASK-005.md) passed all 19 tests and recovered the same sample from the retained TASK-002 records. Both old module imports and new paths worked with the relocated JSON. See `guide.log`, `commands.log`, `source-check.log` and `legacy-cli.log`.
+- Checked syntax and forwarding targets for all 25 previous Node script paths. Exercised the legacy build and checker, agent, tract, urban, park and plaza benchmarks, PDF generation, paired audit, road benchmark, corridor scan and surface verification. See `aliases.log`, `cli.log`, `alternate.log`, `road-cli.log`, `plaza-cli.log`, `live-pair.log` and `legacy-cli.log`. The routing replay command found zero matching reference folders for its six configured seeds. The road tests and pin exercise routing separately.
+
+## Pinned replay
+
+Followed the [Windows replay](../baseline.md) using the default corridor checkpoint, 1,000 by 750 m, in pin order. Ran `node scripts/baseline/pin-baseline.mjs <seed> task-006-1798480712102` in a fresh process per seed and checked each manifest's inputs and hashes before continuing. Recheck the local snapshots with
+
+```powershell
+node scripts/baseline/check-baseline.mjs docs/baseline-v1.json Exports/baselines/task-006-1798480712102
+```
+
+All five input sets and 30 outputs matched, including both access snapshots. The checker decompressed every snapshot. The engine SHA-256 matched the original pin. The candidate revision identifies these moves. The runner SHA-256 is `a57815c9f357b4617c3695b089e8756b5d72a08decd5ec78014bb5d5120d03fd`. Compared with its parent, only its relative module paths and generated engine import changed. The segment warning on seed `540810844` also appears in the [earlier replay](TASK-003.md). See `pin.log` and the per-seed manifests under `Exports/baselines/task-006-1798480712102/`.
+
+The Auditor can compare the clean revision with its parent, follow the five lookup examples and verify the saved snapshots independently. Owner acceptance remains open.

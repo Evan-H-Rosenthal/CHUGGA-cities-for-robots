@@ -1,10 +1,10 @@
 # TASK-006 — Organizational refactor
 
-**Status: In progress**
+**Status: In review**
 
 **Owner approval 2026-12-28** - "I now approve you to implement TASK-006."
 
-**Next action** - Developer maps consumers at `8156f07dd19cd8e52c970de38812a7005d73ead3` and checks each move before handoff. No blockers.
+**Next action** - Auditor independently checks the [implementation report](../reports/TASK-006.md), local candidate `bd74c59f066782681e71e3f6bf2e349e40e62243`, paths and saved results. No blockers. Owner decides acceptance and the next priority.
 
 ## In plain English
 

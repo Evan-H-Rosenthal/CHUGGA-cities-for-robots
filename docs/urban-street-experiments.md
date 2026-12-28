@@ -28,7 +28,7 @@ The public repository’s license metadata was null, its license API returned 40
 
 ## Validation
 
-Run `node scripts/benchmark-urban.mjs` for three seeds at 500 × 500 m and 1,000 × 850 m. The script tests geographic clearance, metric dimensions, collinear overlaps, shared intersection nodes and connectivity. It reports narrow remnants, junction angles, median block area and width, and seed variation. `npm test` adds deterministic replay, face extraction and a demand-response check.
+Run `node scripts/benchmark/benchmark-urban.mjs` for three seeds at 500 × 500 m and 1,000 × 850 m. The script tests geographic clearance, metric dimensions, collinear overlaps, shared intersection nodes and connectivity. It reports narrow remnants, junction angles, median block area and width, and seed variation. `npm test` adds deterministic replay, face extraction and a demand-response check.
 
 | Experiment | Blocks at 500 × 500 m | Blocks at 1,000 × 850 m | Median block width at 500 × 500 m, across seeds |
 | --- | ---: | ---: | ---: |

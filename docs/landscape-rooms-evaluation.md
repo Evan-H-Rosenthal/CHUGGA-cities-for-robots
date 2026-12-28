@@ -4,7 +4,7 @@ The new default checkpoint, **Upstream Civic Centers · Landscape Rooms**, repla
 
 ## Regression evidence
 
-Five browser exports in `Exports/CHUGGA-large-parks-*` contain eleven parks at 1000 × 750 m. The seeds are 2491458252, 2984294238, 3885250531, 3927137062 and 4182789191. Four exports were made after Step 3 and one after Step 7. `scripts/benchmark-landscape-rooms.mjs` reads the actual exported structured geometry and recomputes comparable metrics. It also regenerates both planners using identical street geometry, settings and seeds. The regenerated boundaries overlap the original export boundaries by 98.7–100% by area; paired regenerated boundaries and pavement match exactly. A second invocation of the new park stage matches its first serialized result for each seed.
+Five browser exports in `Exports/CHUGGA-large-parks-*` contain eleven parks at 1000 × 750 m. The seeds are 2491458252, 2984294238, 3885250531, 3927137062 and 4182789191. Four exports were made after Step 3 and one after Step 7. `scripts/benchmark/benchmark-landscape-rooms.mjs` reads the actual exported structured geometry and recomputes comparable metrics. It also regenerates both planners using identical street geometry, settings and seeds. The regenerated boundaries overlap the original export boundaries by 98.7–100% by area; paired regenerated boundaries and pavement match exactly. A second invocation of the new park stage matches its first serialized result for each seed.
 
 | Metric (per-park mean unless stated) | Original exports | Regenerated legacy | Landscape Rooms |
 | --- | ---: | ---: | ---: |
@@ -59,9 +59,9 @@ The map provides a Landscape room boundaries toggle, alongside the existing rout
 From the project root, with the five original exports available:
 
 ```sh
-node scripts/benchmark-landscape-rooms.mjs Exports/Landscape-Rooms-Evaluation all baseline-only
-node scripts/benchmark-landscape-rooms.mjs Exports/Landscape-Rooms-Evaluation all reference
-node scripts/benchmark-landscape-rooms.mjs Exports/Landscape-Rooms-Evaluation all unseen-full
+node scripts/benchmark/benchmark-landscape-rooms.mjs Exports/Landscape-Rooms-Evaluation all baseline-only
+node scripts/benchmark/benchmark-landscape-rooms.mjs Exports/Landscape-Rooms-Evaluation all reference
+node scripts/benchmark/benchmark-landscape-rooms.mjs Exports/Landscape-Rooms-Evaluation all unseen-full
 ```
 
 Each comparison includes the original source metrics where available, paired regenerated layouts, geometry and diagnostics, settings, exact seed, deterministic replay and separate vector contact sheets. Reference comparisons run through the dedicated large park stage. Unseen cases run through full clearance and check mini-park path equality. Browser-generated exports may differ slightly from independently regenerated Node street geometry; the comparison includes each original boundary overlap. The benchmark includes seeds which can have no ordinary park reserves, a valid outcome of the unchanged city generator.
@@ -70,4 +70,4 @@ Each comparison includes the original source metrics where available, paired reg
 
 The room partition is a bounded heuristic rather than a full landscape-design optimizer. Water features are metric pond footprints and shoreline paths; the new independent planner does not yet create new pedestrian bridge structures over ponds. There can be fewer recreational or commercial facilities than in the legacy planner, especially when tapered rooms or a central spine divide candidate sites. For example, seed 2984294238 has a landscape park where a pond fails the fit constraint. The interior circuit and coverage metrics describe structural improvements but cannot establish that every landscape is aesthetically successful. Open meadow cores remain part of the design. Future work can evaluate the room program fit before installation using the exported evidence.
 
-Implementation: `landscape-rooms.js` (partition, role assignment), `landscape-paths.js` (geometry and loop routing), `landscape-park-planner.js` (staged park planning), `park-layout-diagnostics.js` (common metrics), all in `src/city/semantics/`. `test/landscape-rooms.test.js` exercises a deterministic synthetic layout, partition completeness, circulation, clearance, atomic loop connections and spline containment.
+Implementation: `landscape-rooms.js` (partition, role assignment), `landscape-paths.js` (geometry and loop routing), `landscape-park-planner.js` (staged park planning), `park-layout-diagnostics.js` (common metrics), all in `src/engine/parks/`. `test/landscape-rooms.test.js` exercises a deterministic synthetic layout, partition completeness, circulation, clearance, atomic loop connections and spline containment.

@@ -25,7 +25,7 @@ Paper: [Procedural Modelling of Park Layouts](https://www.cg.tuwien.ac.at/resear
 The external prerequisites are Python 3.11, .NET 8/9 SDKs/runtimes and internet access for Git, NuGet and pip. The setup script downloads the sources and restores/builds the actual mock hosts; it obtains Unity.Mathematics via ParkManager's test dependency for PlaceMaker, without requiring Cities: Skylines II. Run from the repository on Windows:
 
 ```powershell
-./scripts/setup-park-engines.ps1
+./scripts/build/park-lab/setup-park-engines.ps1
 npm run dev
 ```
 

@@ -59,10 +59,10 @@ Synthetic tests additionally exercise a residential square with a complete vendo
 Use the same recorded seed and engine settings as the reference export. The supplied browser geometry is retained in the site-level replay to permit ID-for-ID comparison. PDFs labeled **Paired local replay** display the actual replay furniture and architectural plan, local reconstructed clearance and the surrounding original city context. They omit neighboring plaza furniture in both variants. They are evaluation sheets, distinct from the full-city application export.
 
 ```sh
-node scripts/benchmark-architectural-plazas.mjs "<reference>/plazas.json" "<output>/1220169039-browser-context-replay.json" activity
-node scripts/render-activity-replay-pdfs.mjs "<reference>/plazas.json" "<output>/1220169039-browser-context-replay.json" "<output>/1220169039-local-replay"
-node scripts/benchmark-activity-plazas.mjs "<output>" "<reference>/plazas.json" 42 100 300
-node scripts/audit-activity-plaza-pair.mjs "<output>/42"
+node scripts/benchmark/benchmark-architectural-plazas.mjs "<reference>/plazas.json" "<output>/1220169039-browser-context-replay.json" activity
+node scripts/replay/render-activity-replay-pdfs.mjs "<reference>/plazas.json" "<output>/1220169039-browser-context-replay.json" "<output>/1220169039-local-replay"
+node scripts/benchmark/benchmark-activity-plazas.mjs "<output>" "<reference>/plazas.json" 42 100 300
+node scripts/audit/audit-activity-plaza-pair.mjs "<output>/42"
 ```
 
 The paired full-city benchmark also accepts `1220169039`, using its recorded 1000 × 750 m world and road settings. The review evaluation used the exact exported context for that scale to avoid re-generating a potentially different city and to keep the site comparison controlled. These scripts export actual measured data and module decisions; no plaza-specific placement rules are used.

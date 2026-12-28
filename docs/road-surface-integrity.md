@@ -13,8 +13,8 @@ Enable Road diagnostics after stage two. Pink geometry indicates surface finding
 Run with extracted reference directories in Exports after building the generator.
 
 ```sh
-node scripts/benchmark-road-refinement.mjs Exports/Surface --surface 540810844 1622297815 2378081591 2830733702 2869955579
-node scripts/verify-road-surfaces.mjs Exports/Surface
+node scripts/benchmark/benchmark-road-refinement.mjs Exports/Surface --surface 540810844 1622297815 2378081591 2830733702 2869955579
+node scripts/audit/verify-road-surfaces.mjs Exports/Surface
 ```
 
 The second command checks serialized geometry against the prior export, rewrites the diagnostics and returns a failing status on seam loss or an increased centerline component count. The first run used the saved settings and the second pass remeasured the finished polygons.

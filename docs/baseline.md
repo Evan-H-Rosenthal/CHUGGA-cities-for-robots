@@ -15,10 +15,10 @@ Install dependencies with `npm ci` in a new checkout. From the project root in P
 $runName = 'review-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
 $pin = Get-Content docs/baseline-v1.json -Raw | ConvertFrom-Json
 foreach ($seed in $pin.cases.PSObject.Properties.Name) {
-    node scripts/pin-baseline.mjs $seed $runName
+    node scripts/baseline/pin-baseline.mjs $seed $runName
     if ($LASTEXITCODE) { throw "Generation failed for $seed" }
 }
-node scripts/check-baseline.mjs docs/baseline-v1.json "Exports/baselines/$runName"
+node scripts/baseline/check-baseline.mjs docs/baseline-v1.json "Exports/baselines/$runName"
 ```
 
 The runner starts a new process per city and uses the current application defaults
@@ -61,7 +61,7 @@ and several flags can have the same underlying cause.
 To verify the two local recording runs against each other:
 
 ```powershell
-node scripts/check-baseline.mjs Exports/baselines/first Exports/baselines/repeat
+node scripts/baseline/check-baseline.mjs Exports/baselines/first Exports/baselines/repeat
 ```
 
 Run times are stored separately. The original recordings ran concurrently.

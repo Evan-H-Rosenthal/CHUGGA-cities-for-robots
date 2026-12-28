@@ -59,7 +59,7 @@ Reproduce these comparisons after building the engine, using the original city r
 
 ```sh
 npm run prebuild
-node scripts/benchmark-road-refinement.mjs Exports/RoadRefinementFinal 1788529936 2765743710 2966184137
+node scripts/benchmark/benchmark-road-refinement.mjs Exports/RoadRefinementFinal 1788529936 2765743710 2966184137
 ```
 
-The benchmark uses the original exported traffic records for the before comparison. The interactive checkpoint independently measures its pre-refinement network during export. The source files governing the repair and the resulting traffic are [road-refinement.js](../src/city/semantics/road-refinement.js), [road-topology.js](../src/city/semantics/road-topology.js), [links.js](../src/city/semantics/links.js), [expanded-streets.js](../src/city/semantics/expanded-streets.js), [intersection-traffic.js](../src/city/semantics/intersection-traffic.js) and [headless.ts](../vendor/mapgenerator/src/headless.ts).
+The benchmark uses the original exported traffic records for the before comparison. The interactive checkpoint independently measures its pre-refinement network during export. The source files governing the repair and the resulting traffic are [road-refinement.js](../src/engine/roads/road-refinement.js), [road-topology.js](../src/engine/roads/road-topology.js), [links.js](../src/engine/pedestrian/links.js), [expanded-streets.js](../src/engine/roads/expanded-streets.js), [intersection-traffic.js](../src/engine/roads/intersection-traffic.js) and [headless.ts](../vendor/mapgenerator/src/headless.ts).

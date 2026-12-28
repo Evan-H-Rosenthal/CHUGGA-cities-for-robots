@@ -49,7 +49,7 @@ The new plans contain 288 rooms in the local replay. The two largest improvement
 Reproduce the paired analysis from the supplied export:
 
 ```sh
-node scripts/benchmark-architectural-plazas.mjs "<export-folder>/plazas.json" comparison.json
+node scripts/benchmark/benchmark-architectural-plazas.mjs "<export-folder>/plazas.json" comparison.json
 ```
 
 ## Generated-city checks

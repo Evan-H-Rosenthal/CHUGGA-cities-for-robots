@@ -1,6 +1,6 @@
 # Reading the city example, version 1
 
-A delivery robot can reach the door of building 754. The crossing on that sidewalk has a walking connection to the other side of the road. The same robot cannot follow that crossing. An importer needs to keep all three answers, even when the pavement looks continuous. This [saved example](../test/fixtures/TASK-005/city.json) gives the Auditor a way to check them before the owner decides whether to accept [TASK-005](tasks/TASK-005.md).
+A delivery robot can reach the door of building 754. The crossing on that sidewalk has a walking connection to the other side of the road. The same robot cannot follow that crossing. An importer needs to keep all three answers, even when the pavement looks continuous. This [saved example](../test/fixtures/city-example/city.json) gives the Auditor a way to check them before the owner decides whether to accept [TASK-005](tasks/TASK-005.md).
 
 ## Run the example
 
@@ -12,7 +12,7 @@ node --test test/task005-city-file.test.js
 
 The [checks](../test/task005-city-file.test.js) print a fresh `Exports/TASK-005-*/city.json` path. Open that file to inspect the saved records. Look for 19 passing checks. The command copies the example through the writer, reads the copy, checks landmarks and links against fixed expectations and tries malformed inputs. It runs without the browser, a city rebuild or a live server.
 
-The [reader and writer](../scripts/task005/city-file.mjs) use Node's file system and accept paths or file URLs. `readCity(path)` returns the parsed document. `writeCity(path, city)` validates first and creates a new UTF-8 JSON file. An existing destination raises an error. Supply ordinary JSON values.
+The [reader and writer](../src/contracts/city-example/city-file.mjs) use Node's file system and accept paths or file URLs. `readCity(path)` returns the parsed document. `writeCity(path, city)` validates first and creates a new UTF-8 JSON file. An existing destination raises an error. Supply ordinary JSON values.
 
 ## Reading order
 
@@ -25,7 +25,7 @@ The [reader and writer](../scripts/task005/city-file.mjs) use Node's file system
 
 The city is 1,000 by 750 meters. The 69 by 40 m sample covers the inclusive rectangle `[568,15,637,55]` in city coordinates, ordered left, top, right, bottom. The city origin stays at the upper left `[0,0]`. Positive x goes right and positive y goes down. All positions are finite `[x,y]` pairs. Distances use meters, areas use square meters. `frame.elevation: null` means ground heights are unknown. A flat preview can choose a display plane. Preserve the unknown height when saving.
 
-Geometry uses the familiar `type` and `coordinates` fields in a local plane. A LineString has at least two points. In a Polygon the first ring is the shell. Every later ring cuts a hole out of that shell. Rings have at least four positions, last equal to first. Read holes by order regardless of winding. Keep every JSON number at double precision. Offsets and delivery probes include sub-millimeter values. Coordinates retain the overlay engine's original digits. The example uses the existing [overlay rules](../src/city/semantics/geometry.js) for clipping. There is no extra snap or conversion to degrees. The tests compare metric measurements within 0.00000001 m.
+Geometry uses the familiar `type` and `coordinates` fields in a local plane. A LineString has at least two points. In a Polygon the first ring is the shell. Every later ring cuts a hole out of that shell. Rings have at least four positions, last equal to first. Read holes by order regardless of winding. Keep every JSON number at double precision. Offsets and delivery probes include sub-millimeter values. Coordinates retain the overlay engine's original digits. The example uses the existing [overlay rules](../src/engine/geometry/geometry.js) for clipping. There is no extra snap or conversion to degrees. The tests compare metric measurements within 0.00000001 m.
 
 For a local Y-up view, for example, use `[x - 568, 55 - y]` and invert that transform on save. This reverses polygon winding. Keep hole membership and lane travel order explicit. The traffic light at approximately `[620.071,45.203]` should be about 10.275 m left of the doorway and slightly above it in the saved frame. A swap or flip of coordinates moves it to the wrong side.
 
@@ -57,12 +57,12 @@ Feature geometry uses Polygon for areas, LineString for streets, lanes and movem
 
 The [source manifest](../Exports/baselines/task002-3aa23cc/540810844/manifest.json) records seed `540810844`, checkpoint `mapgenerator-corridors`, the full generation revision and six effective stage arguments in [generation order](architecture.md#generation-checkpoints). Preserve the settings as a record of the run. The two SHA-256 values fingerprint the decompressed roads and clearance JSON bytes. The metadata records the original generation commit. The code candidate and handoff are recorded separately in the [task](tasks/TASK-005.md).
 
-[Capture](../scripts/task005/capture.mjs) checks both fingerprints, reads provisional vehicle records from the [stage 2 road snapshot](road-export.md) and takes the furnished city and access results from stage 6, following the [park export](park-export.md). For robot width 0.569 m, length 0.678 m and margin 0.15 m on each side, the [clearance check](../src/city/semantics/clearance.js) fits a disk of diameter `hypot(width,length) + 2 * margin`. It reads the final connected region containing the delivery point. The approach width is a useful check. Reaching the correct component also matters.
+[Capture](../scripts/examples/capture-city-example.mjs) checks both fingerprints, reads provisional vehicle records from the [stage 2 road snapshot](road-export.md) and takes the furnished city and access results from stage 6, following the [park export](park-export.md). For robot width 0.569 m, length 0.678 m and margin 0.15 m on each side, the [clearance check](../src/engine/validation/clearance.js) fits a disk of diameter `hypot(width,length) + 2 * margin`. It reads the final connected region containing the delivery point. The approach width is a useful check. Reaching the correct component also matters.
 
 For a one-time comparison with the original tracked evidence, run this additional command from the root. It compares the projection with the sample after parsing. Both original snapshots and the example stay in place.
 
 ```sh
-node --input-type=module -e "import assert from 'node:assert/strict'; import {captureSample} from './scripts/task005/capture.mjs'; import {readCity} from './scripts/task005/city-file.mjs'; assert.deepEqual(captureSample('Exports/baselines/task002-3aa23cc/540810844'),readCity('test/fixtures/TASK-005/city.json'))"
+node --input-type=module -e "import assert from 'node:assert/strict'; import {captureSample} from './scripts/examples/capture-city-example.mjs'; import {readCity} from './src/contracts/city-example/city-file.mjs'; assert.deepEqual(captureSample('Exports/baselines/task002-3aa23cc/540810844'),readCity('test/fixtures/city-example/city.json'))"
 ```
 
 This is an isolated example for a reader. Existing export buttons, pins, the stage worker and downstream tools keep their existing behavior. See [ADR-002](decisions/ADR-002.md) for scope and tradeoffs.

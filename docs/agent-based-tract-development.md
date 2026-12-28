@@ -17,7 +17,7 @@ The new mode reuses the preceding experiment’s seeded terrain, road developers
 
 ## Benchmark
 
-Run `node scripts/benchmark-tracts.mjs`. Each run uses the suburban defaults and 200 ticks. Developed area includes roads, tracts, and parks. Lot utilization is the share of residential tract area drawn as individual lots. The remainder includes street rights-of-way, setbacks, and undivided margins.
+Run `node scripts/benchmark/benchmark-tracts.mjs`. Each run uses the suburban defaults and 200 ticks. Developed area includes roads, tracts, and parks. Lot utilization is the share of residential tract area drawn as individual lots. The remainder includes street rights-of-way, setbacks, and undivided margins.
 
 | World (m) | Seed | Developed dry land | Residential tract area in lots | Lots | External road components |
 | --- | ---: | ---: | ---: | ---: | ---: |
