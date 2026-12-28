@@ -1,6 +1,6 @@
 import { seededRandom } from '../../streets/geometry.js';
-import { cleanPoints, intersection, line, spatialIndex, subtract } from './geometry.js';
-import { intersectionLegs } from './links.js';
+import { cleanPoints, intersection, line, spatialIndex, subtract } from '../../city/semantics/geometry.js';
+import { intersectionLegs } from '../../city/semantics/links.js';
 
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const vector = (a, b) => b.map((v, i) => v - a[i]);

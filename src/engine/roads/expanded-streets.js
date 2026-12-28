@@ -1,8 +1,8 @@
 import { seededRandom } from '../../streets/geometry.js';
-import { expandedDefaults, hasMedian, lanesPerDirection, sidewalkWidth } from '../mapgenerator-profiles.js';
+import { expandedDefaults, hasMedian, lanesPerDirection, sidewalkWidth } from '../../city/mapgenerator-profiles.js';
 import { cleanArea, cleanPoints, intersection, line, lines, offsetLine, point, polygon, polygons, readGeometry,
-  spatialIndex, surfaceBand, streetBuffer, subtract, union, write } from './geometry.js';
-import { compoundRoadJunctions, intersectionLegs } from './links.js';
+  spatialIndex, surfaceBand, streetBuffer, subtract, union, write } from '../../city/semantics/geometry.js';
+import { compoundRoadJunctions, intersectionLegs } from '../../city/semantics/links.js';
 
 export const laneDimensions = {
   travel: 3.05, wide: 3.4, parking: 2.44, turn: 3.05, parkingLength: 6, median: 2.5,

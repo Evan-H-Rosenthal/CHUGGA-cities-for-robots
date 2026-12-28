@@ -1,7 +1,7 @@
 import {
   isAvenue, laneWidth, medianWidth, lanesPerDirection, oneWayWidth, sidewalkWidth
 } from '../mapgenerator-profiles.js';
-import { avenueMedians, metricRoadDisplay } from './metric-roads.js';
+import { avenueMedians, metricRoadDisplay } from '../../engine/roads/metric-roads.js';
 import {
   areaTolerance, cleanArea, empty, point, intersection, polygonal, polygons, spatialIndex, subtract,
   union, write
@@ -11,7 +11,7 @@ import { parkPathWidth, roadCrossings } from './links.js';
 import { pedestrianBridges } from './bridges.js';
 import { coastalSidewalkWidth, lotFeatures, shorelineSetback, vacantParkArea } from './land-use.js';
 import { parkSidewalkWidth } from './park-perimeter.js';
-import { finalizeExpandedStreets, laneDimensions } from './expanded-streets.js';
+import { finalizeExpandedStreets, laneDimensions } from '../../engine/roads/expanded-streets.js';
 import { describeBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
 import { fencedGreenspace } from './plazas.js';
 import { treeRecord } from './tree-model.js';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {line,point,write,surfaceBand} from '../src/city/semantics/geometry.js';
-import {detectCorridors} from '../src/city/semantics/corridor-conflicts.js';
+import {detectCorridors} from '../src/engine/roads/corridor-conflicts.js';
 const road=(id,coords,left=-3,right=3)=>{
   const shape=line(coords);
   return {id,shape,left,right,pavement:surfaceBand(shape,left,right)};
@@ -29,7 +29,7 @@ test('foldback on one road reports distinct chainages',()=>{
   const d=detectCorridors([road('loop',[[0,0],[60,0],[80,15],[60,4],[0,4]])],[]);
   assert(d.conflicts.some(c=>c.kind==='self'&&c.intervals[0][1]<c.intervals[1][0]));
 });
-import {repairCorridors} from '../src/city/semantics/corridor-repairs.js';
+import {repairCorridors} from '../src/engine/roads/corridor-repairs.js';
 import {polygon,empty,readGeometry} from '../src/city/semantics/geometry.js';
 const world={bounds:polygon([[-100,-100],[300,-100],[300,200],[-100,200]]),protectedArea:empty};
 const street=(id,pts,kind='minor')=>({...road(id,pts),kind,width:6});

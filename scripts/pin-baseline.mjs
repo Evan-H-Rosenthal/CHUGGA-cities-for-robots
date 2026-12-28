@@ -11,7 +11,7 @@ import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgener
 import { robotDefaults } from '../src/city/semantics/robot.js';
 import { amenityDefaults } from '../src/city/semantics/plaza-activity-settings.js';
 import { createPedestrianStages, buildPedestrianSemantics } from '../src/city/semantics/index.js';
-import { inspectTrafficApproaches } from '../src/city/semantics/road-refinement.js';
+import { inspectTrafficApproaches } from '../src/engine/roads/road-refinement.js';
 
 const cases = ['2869955579','540810844','1622297815','2378081591','2830733702'];
 const [seed, run] = process.argv.slice(2);

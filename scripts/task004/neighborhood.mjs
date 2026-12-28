@@ -1,5 +1,5 @@
 import { evaluateClearance } from '../../src/city/semantics/clearance.js';
-import { detectCorridors } from '../../src/city/semantics/corridor-conflicts.js';
+import { detectCorridors } from '../../src/engine/roads/corridor-conflicts.js';
 import { polygons, readGeometry } from '../../src/city/semantics/geometry.js';
 
 export function replayNeighborhood(block) {

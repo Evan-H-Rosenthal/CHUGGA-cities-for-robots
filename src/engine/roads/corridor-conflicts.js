@@ -1,6 +1,6 @@
-import { intersection, line, point, polygons, spatialIndex, subtract, surfaceBand, union, write, readGeometry } from './geometry.js';
+import { intersection, line, point, polygons, spatialIndex, subtract, surfaceBand, union, write, readGeometry } from '../../city/semantics/geometry.js';
 import {measureRoad} from './road-topology.js';
-import {sidewalkWidth} from '../mapgenerator-profiles.js';
+import {sidewalkWidth} from '../../city/mapgenerator-profiles.js';
 
 
 export function detectCorridors(profiles,junctions,exceptions=[],clearance=2*sidewalkWidth){

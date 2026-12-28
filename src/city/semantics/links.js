@@ -1,4 +1,4 @@
-import { canonicalizeJunctions, attachApproachLengths, measureRoad } from './road-topology.js';
+import { canonicalizeJunctions, attachApproachLengths, measureRoad } from '../../engine/roads/road-topology.js';
 import { metricRoadWidths } from '../mapgenerator-profiles.js';
 import {
   areaTolerance, cleanArea, cleanPoints, containsPoint, intersection, line, lines, localPolygons, nearPoint, point, polygon,

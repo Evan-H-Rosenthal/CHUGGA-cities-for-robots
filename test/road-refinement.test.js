@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { line,polygon,empty,write,union } from '../src/city/semantics/geometry.js';
-import { refineRoadNetwork, inspectTrafficApproaches } from '../src/city/semantics/road-refinement.js';
+import { refineRoadNetwork, inspectTrafficApproaches } from '../src/engine/roads/road-refinement.js';
 import { intersectionLegs } from '../src/city/semantics/links.js';
-import { planExpandedStreets, finalizeExpandedStreets } from '../src/city/semantics/expanded-streets.js';
-import { planIntersectionTraffic } from '../src/city/semantics/intersection-traffic.js';
+import { planExpandedStreets, finalizeExpandedStreets } from '../src/engine/roads/expanded-streets.js';
+import { planIntersectionTraffic } from '../src/engine/roads/intersection-traffic.js';
 const bounds=polygon([[0,0],[100,0],[100,100],[0,100]]);
 const options={bounds,water:empty,protectedGround:empty};
 const coords=streets=>Object.fromEntries(Object.entries(streets).map(([kind,routes])=>[kind,routes.map(r=>r.getCoordinates())]));

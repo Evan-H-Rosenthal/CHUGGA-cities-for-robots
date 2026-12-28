@@ -1,6 +1,6 @@
-import {cleanPoints,intersection,line,nearPoint,point,subtract,surfaceBand,write} from './geometry.js';
+import {cleanPoints,intersection,line,nearPoint,point,subtract,surfaceBand,write} from '../../city/semantics/geometry.js';
 import {measureRoad,distance,dot} from './road-topology.js';
-import {sidewalkWidth} from '../mapgenerator-profiles.js';
+import {sidewalkWidth} from '../../city/mapgenerator-profiles.js';
 
 // JSTS returns different typed empty geometries for disjoint envelopes
 // and disjoint lines with overlapping envelopes. Compare the contacts only.

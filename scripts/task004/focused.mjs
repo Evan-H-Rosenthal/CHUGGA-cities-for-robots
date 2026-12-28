@@ -1,5 +1,5 @@
 import { line, polygon, empty, surfaceBand, write } from '../../src/city/semantics/geometry.js';
-import { detectCorridors } from '../../src/city/semantics/corridor-conflicts.js';
+import { detectCorridors } from '../../src/engine/roads/corridor-conflicts.js';
 import { placeStreetFurniture, writeFurniture } from '../../src/city/semantics/furniture.js';
 import { evaluateClearance } from '../../src/city/semantics/clearance.js';
 

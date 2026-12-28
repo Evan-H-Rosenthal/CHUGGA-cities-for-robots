@@ -1,5 +1,5 @@
-import { hasMedian, laneWidth, lanesPerDirection, medianWidth, metricRoadWidths } from '../mapgenerator-profiles.js';
-import { cleanPoints, line, localPolygons, spatialIndex, polygons, point, union } from './geometry.js';
+import { hasMedian, laneWidth, lanesPerDirection, medianWidth, metricRoadWidths } from '../../city/mapgenerator-profiles.js';
+import { cleanPoints, line, localPolygons, spatialIndex, polygons, point, union } from '../../city/semantics/geometry.js';
 import { approachLaneSection } from './expanded-streets.js';
 
 const add = (a, b, scale = 1) => [a[0] + b[0] * scale, a[1] + b[1] * scale];

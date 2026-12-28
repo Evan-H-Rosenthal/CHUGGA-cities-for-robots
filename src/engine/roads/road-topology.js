@@ -1,4 +1,4 @@
-import { cleanPoints } from './geometry.js';
+import { cleanPoints } from '../../city/semantics/geometry.js';
 
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const delta=(a,b)=>a.map((v,i)=>v-b[i]);

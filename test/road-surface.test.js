@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { line, polygon, point, empty, subtract, union, offsetLine, surfaceBand } from '../src/city/semantics/geometry.js';
-import { validateSurface, exposedTail, redundantBranch } from '../src/city/semantics/road-surface.js';
-import { refineRoadNetwork } from '../src/city/semantics/road-refinement.js';
-import { planExpandedStreets, finalizeExpandedStreets } from '../src/city/semantics/expanded-streets.js';
+import { validateSurface, exposedTail, redundantBranch } from '../src/engine/roads/road-surface.js';
+import { refineRoadNetwork } from '../src/engine/roads/road-refinement.js';
+import { planExpandedStreets, finalizeExpandedStreets } from '../src/engine/roads/expanded-streets.js';
 
 const bounds=polygon([[0,0],[100,0],[100,100],[0,100]]);
 test('closed street has no terminal wedge in either winding or its offset lanes',()=>{

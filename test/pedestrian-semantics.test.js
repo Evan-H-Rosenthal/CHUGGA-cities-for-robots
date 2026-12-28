@@ -11,7 +11,7 @@ import { placePlazaFurniture } from '../src/city/semantics/plaza-furniture.js';
 import { placeDesignedPlazaFurniture } from '../src/city/semantics/designed-plaza-furniture.js';
 import { placeComposedPlazaFurniture } from '../src/city/semantics/composed-plaza-furniture.js';
 import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/city/semantics/index.js';
-import { planExpandedStreets, laneDimensions } from '../src/city/semantics/expanded-streets.js';
+import { planExpandedStreets, laneDimensions } from '../src/engine/roads/expanded-streets.js';
 import { radialBuildingSites, fillVacantRadialBlocks } from '../src/city/semantics/radial-blocks.js';
 import { refineHabitableFootprints, buildingFootprintLimits } from '../src/city/semantics/habitable-buildings.js';
 import { createMapCheckpoints, defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';

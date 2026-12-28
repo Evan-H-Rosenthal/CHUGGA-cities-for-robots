@@ -1,6 +1,6 @@
-import { detectCorridors } from './corridor-conflicts.js';
-import { repairCorridors } from './corridor-repairs.js';
-import { validateSurface } from './road-surface.js';
+import { detectCorridors } from '../../engine/roads/corridor-conflicts.js';
+import { repairCorridors } from '../../engine/roads/corridor-repairs.js';
+import { validateSurface } from '../../engine/roads/road-surface.js';
 import { isAvenue, metricRoadWidths, originalRoadWidths } from '../mapgenerator-profiles.js';
 import {
   cleanArea, empty, cleanPoints, point, edges, intersection, line, lines, polygon, polygonal,
@@ -11,13 +11,13 @@ import { evaluateClearance } from './clearance.js';
 import { insetLot, shorelineSetback } from './land-use.js';
 import { parkSidewalkWidth } from './park-perimeter.js';
 import { placeStreetFurniture, writeFurniture } from './furniture.js';
-import { planIntersectionTraffic } from './intersection-traffic.js';
-import { neighborhoodOneWays } from './one-way.js';
-import { normalizeRadialStreets } from './radial-streets.js';
+import { planIntersectionTraffic } from '../../engine/roads/intersection-traffic.js';
+import { neighborhoodOneWays } from '../../engine/roads/one-way.js';
+import { normalizeRadialStreets } from '../../engine/roads/radial-streets.js';
 import { radialBuildingSites, describeRadialSites } from './radial-blocks.js';
 import { inspectCivicSurfaces } from './civic-diagnostics.js';
-import { refineRoadNetwork, inspectRoadNetwork, inspectTrafficApproaches } from './road-refinement.js';
-import { finalizeExpandedStreets, planExpandedStreets, prepareStreetProfiles } from './expanded-streets.js';
+import { refineRoadNetwork, inspectRoadNetwork, inspectTrafficApproaches } from '../../engine/roads/road-refinement.js';
+import { finalizeExpandedStreets, planExpandedStreets, prepareStreetProfiles } from '../../engine/roads/expanded-streets.js';
 import { planLargePark } from './large-park-planner.js';
 import { planLandscapePark } from './landscape-park-planner.js';
 import { planLandscapeComposition } from './landscape-composition-planner.js';

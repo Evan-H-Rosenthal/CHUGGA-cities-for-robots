@@ -1,9 +1,9 @@
 import { exposedTail, redundantBranch } from './road-surface.js';
-import { surfaceBand } from './geometry.js';
+import { surfaceBand } from '../../city/semantics/geometry.js';
 import { angle, delta, distance, dot, measureRoad, unit } from './road-topology.js';
-import { intersection, line, nearPoint, point, spatialIndex, subtract, write } from './geometry.js';
-import { intersectionLegs } from './links.js';
-import { metricRoadWidths } from '../mapgenerator-profiles.js';
+import { intersection, line, nearPoint, point, spatialIndex, subtract, write } from '../../city/semantics/geometry.js';
+import { intersectionLegs } from '../../city/semantics/links.js';
+import { metricRoadWidths } from '../../city/mapgenerator-profiles.js';
 
 const priorities={coastal:6,riverbank:6,main:5,major:4,minor:2,oneway:1};
 const add=(a,b,scale=1)=>a.map((v,i)=>v+b[i]*scale);

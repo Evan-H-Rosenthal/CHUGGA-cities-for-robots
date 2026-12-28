@@ -6,7 +6,7 @@ import { placeStreetFurniture, writeFurniture } from './furniture.js';
 import { placePlazaFurniture } from './plaza-furniture.js';
 import { placeDesignedPlazaFurniture } from './designed-plaza-furniture.js';
 import { placeComposedPlazaFurniture } from './composed-plaza-furniture.js';
-import { planIntersectionTraffic } from './intersection-traffic.js';
+import { planIntersectionTraffic } from '../../engine/roads/intersection-traffic.js';
 import { pavedTree } from './tree-model.js';
 import { furnishNativePark } from './native-park-furniture.js';
 import { describeMiniPark } from './mini-park-planner.js';
