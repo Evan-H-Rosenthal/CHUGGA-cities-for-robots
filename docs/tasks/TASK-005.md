@@ -1,10 +1,10 @@
 # TASK-005 — Define what a city file must preserve
 
-**Status: In review**
+**Status: Approved and Implemented**
 
 **Owner approval 2026-12-27** - Owner explicitly approved TASK-005 and authorized local commits in this thread.
 
-**Next action** - Auditor independently verifies local code `ebe4349eeea49cd989c3e6495d6844bbff2e3632` with the [report](../reports/TASK-005.md), [reader guide](../TASK-005.md), [example](../../test/fixtures/TASK-005/city.json) and [decision](../decisions/ADR-002.md). Owner decides acceptance and whether to resume feature development. No open blockers.
+**Next action** - [Independent review](../audits/TASK-005.md) passed. Owner decides acceptance and whether to resume feature development.
 
 ## In plain English
 
