@@ -33,6 +33,17 @@ Stages share live geometry in meters. [Stage geometry](../src/city/semantics/sta
 
 Keep the renderer, physical surfaces, pedestrian connections, robot components and directed vehicle movements independently testable. Candidate turns still need simulation-level validation. For a future Blender consumer, retain metric coordinates and feature provenance across exports.
 
+## Local generation checks
+
+From the repository root, run `node scripts/task004/replay.mjs` with one of these arguments. The [case guide](TASK-004.md) describes the controls, expected results, source city, map and boundary rules. [Focused checks](../test/task004-replay.test.js) exercise the same production functions.
+
+| Command | Expected result |
+| --- | --- |
+| `node scripts/task004/replay.mjs road` | One pavement overlap disappears at 12 m separation. |
+| `node scripts/task004/replay.mjs bench` | A 2.6 m sidewalk allows the bench and its bypass. |
+| `node scripts/task004/replay.mjs opening` | A 1.5 m opening joins the two robot regions. |
+| `node scripts/task004/replay.mjs neighborhood` | 18 road findings, 15 accessible crossings and one disconnected park entrance. |
+
 ## Domain references
 
 - [Native engine](probabletrain-mapgenerator.md) and [license audit](third-party-license-audit.md)

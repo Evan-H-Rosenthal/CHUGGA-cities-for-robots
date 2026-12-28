@@ -33,7 +33,8 @@ hashes of uncompressed JSON. The complete local files are in
 `Exports/baselines/{first,repeat}/<seed>/`. Each folder contains its own engine,
 manifest, stage snapshots and road data. Existing seed folders are protected
 against overwrite. A missing completion marker indicates an interrupted run.
-Earlier exports remain historical examples with varying settings.
+Earlier exports remain historical examples with varying settings. [Local run policy](TASK-004.md#local-evidence)
+keeps new bulk files out of Git. Existing tracked evidence, including the [TASK-002 replay](reports/TASK-002.md), stays in history.
 
 The checker decompresses and hashes every snapshot. It requires identical
 settings, platform, Node version, dependency lock and output hashes. A changed

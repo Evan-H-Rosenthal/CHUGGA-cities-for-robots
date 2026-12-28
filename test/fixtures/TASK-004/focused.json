@@ -1,0 +1,16 @@
+{
+  "road": {
+    "origin": "test/corridor-conflicts.test.js, parallel dip on equal road classes. Simplified to two straight roads.",
+    "length": 20, "halfWidth": 3, "setting": "separation",
+    "fail": 5, "pass": 12
+  },
+  "bench": {
+    "origin": "test/pedestrian-semantics.test.js, street furniture is seeded. One curb sample and no junctions or doors.",
+    "seed": "2", "length": 8, "setting": "sidewalkDepth",
+    "fail": 1.8, "pass": 2.6
+  },
+  "opening": {
+    "origin": "test/pedestrian-semantics.test.js, clearance splits a geometrically connected block. Two rooms with a centered doorway.",
+    "setting": "openingWidth", "fail": 1, "pass": 1.5
+  }
+}

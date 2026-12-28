@@ -1,8 +1,10 @@
 # TASK-004 — Make local generation experiments fast
 
-**Status: Proposed**
+**Status: In progress**
 
-**Next action: Revisit scope and timing targets after [TASK-003](TASK-003.md). Separate owner approval required.**
+**Approval 2026-12-27** - Owner wrote "I now approve you to implement TASK-004. You have permission to commit locally." Using the proposed median limits of 10 s per focused case and 30 s for the neighborhood.
+
+**Next action** - Developer checks the committed examples, reports timings and hands off to the Auditor.
 
 ## In plain English
 
