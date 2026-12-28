@@ -1,16 +1,16 @@
 # TASK-003 — Make generation stages easier to follow and test
 
-**Status: In progress**
+**Status: In review**
 
 **Owner approval 2026-12-27** - "I now approve you to implement TASK-003. You have permission to commit locally."
 
-**Next action** - Developer captures checkpoint outputs before extraction and validates the candidate.
+**Next action** - Auditor checks local code `5daaa43d2fce1bd2eb42e883b96e5018b9817ea9` and [implementation evidence](../reports/TASK-003.md), runs focused tests and verifies saved outputs. Owner decides acceptance and revisits [TASK-004](TASK-004.md) and [TASK-005](TASK-005.md). No open blockers.
 
 ## In plain English
 
-If a bench blocks a doorway, we should be able to find where the doorway was chosen, where the bench was placed and where the robot's route was checked. Today those steps share information through functions nested inside one another. That makes it hard to tell what a change might affect.
+When a bench blocks a doorway, a developer needs to trace how the city chose the doorway, placed the bench and checked the route. Those steps used to share data through nested functions, making the effects of a change hard to predict.
 
-Give each step a clear starting point and a list of what it needs and produces. The same settings should still give you the same city. Older versions in the menu should still work.
+Buildings, ground and furniture now have separate starting points and documented inputs. All 13 menu versions reproduced the small test city for their settings, and all 30 reference outputs matched. Independent review and owner acceptance remain open.
 
 ## Scope and guidance
 
