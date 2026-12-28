@@ -1,10 +1,10 @@
 # TASK-006 — Organizational refactor
 
-**Status: In review**
+**Status: Approved and Implemented**
 
 **Owner approval 2026-12-28** - "I now approve you to implement TASK-006."
 
-**Next action** - Auditor independently checks the [implementation report](../reports/TASK-006.md), local candidate `bd74c59f066782681e71e3f6bf2e349e40e62243`, paths and saved results. No blockers. Owner decides acceptance and the next priority.
+**Next action** - [Independent review](../audits/TASK-006.md) passed. Owner decides acceptance and resumption of feature work.
 
 ## In plain English
 
