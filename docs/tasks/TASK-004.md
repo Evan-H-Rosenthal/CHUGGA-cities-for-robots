@@ -1,16 +1,16 @@
 # TASK-004 — Make local generation experiments fast
 
-**Status: In review**
+**Status: Approved and Implemented**
 
 **Approval 2026-12-27** - Owner wrote "I now approve you to implement TASK-004. You have permission to commit locally." Using the proposed median limits of 10 s per focused case and 30 s for the neighborhood.
 
-**Next action** - Auditor independently checks local candidate `a2d36c965db5225251fb91226e5b1f377f089b4a`, [measurements](../reports/TASK-004.md) and [commands](../TASK-004.md). Owner decides acceptance. No timing blockers.
+**Next action** - [Independent review](../audits/TASK-004.md) passed. Owner decides acceptance.
 
 ## In plain English
 
 Checking a blocked sidewalk used to require either finding the right test or generating an entire city. Three small cases now show what happens when one measurement changes. A saved neighborhood repeats road and robot checks on the same streets.
 
-All four commands finished in under one second on this workstation. The neighborhood matched the source city on 37 checks. The Auditor repeats the examples next and the owner decides acceptance.
+All four commands finished in under one second on this workstation. The neighborhood matched the source city on 37 checks. The independent repeat passed. Owner acceptance remains open.
 
 ## Scope and guidance
 
