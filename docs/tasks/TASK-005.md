@@ -1,16 +1,16 @@
 # TASK-005 — Define what a city file must preserve
 
-**Status: In progress**
+**Status: In review**
 
 **Owner approval 2026-12-27** - Owner explicitly approved TASK-005 and authorized local commits in this thread.
 
-**Next action** - Developer verifies the local candidate and prepares the [saved example](../../test/fixtures/TASK-005/city.json) for independent review. No blockers.
+**Next action** - Auditor independently verifies local code `ebe4349eeea49cd989c3e6495d6844bbff2e3632` with the [report](../reports/TASK-005.md), [reader guide](../TASK-005.md), [example](../../test/fixtures/TASK-005/city.json) and [decision](../decisions/ADR-002.md). Owner decides acceptance and whether to resume feature development. No open blockers.
 
 ## In plain English
 
 A city can look right in another program yet lose information a robot needs. A sidewalk might be visible but too narrow to drive on. Two lanes might touch even though traffic can only move one way.
 
-Save a small piece of a city and read it back. We should still be able to find the same building, follow its entrance to the same sidewalk and tell which routes the robot and vehicles can use. This gives a future Blender addon a concrete example to build against.
+The [example](../../test/fixtures/TASK-005/city.json) saves a building, its entrance, a nearby crossing and directed lanes. After reloading it, a reader can check where to deliver a package, which way traffic moves and why walking access alone cannot establish robot access. Run `node --test test/task005-city-file.test.js` to verify the file. Independent review and the owner's decision remain open.
 
 ## Scope and guidance
 
