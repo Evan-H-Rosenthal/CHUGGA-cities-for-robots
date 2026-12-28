@@ -576,6 +576,62 @@ test('expanded parking spaces avoid crosswalks and turn lanes with actual carria
   assert.equal(derivePedestrianGeometry(city, { metricStreets: true }).geometry.metricRoads.configurations, undefined);
 });
 
+test('street spacing rerun uses the retained terrain and matches fresh subdivision', async () => {
+  const settings = streetGenerationSettings({ ...defaults, width: 350, height: 350 }, true);
+  const session = await createMapCheckpoints('42', settings);
+  const terrain = structuredClone(session.terrain);
+  const before = await session.streets();
+  const changed = { minorSpacing: 38 };
+  const rerun = await session.streets(changed);
+  assert.deepEqual(session.terrain, terrain);
+  assert.notDeepEqual(rerun.roads.minor, before.roads.minor);
+  const buildings = await session.buildings();
+  const fresh = await createMapCheckpoints('42', { ...settings, ...changed });
+  assert.deepEqual(rerun, await fresh.streets());
+  assert.deepEqual(buildings, await fresh.buildings());
+});
+
+test('replacing footprints starts from streets and keeps the prior entrance preview', () => {
+  const city = cityFixture();
+  const streets = createPedestrianStages({ ...city, buildings: [] });
+  const original = streets.buildings(city);
+  const before = structuredClone(original.preview());
+  const vacant = { ...city, buildings: [] };
+  const replacement = streets.buildings(vacant);
+  assert.ok(before.buildings.length);
+  assert.deepEqual(replacement.preview().buildings, []);
+  assert.deepEqual(original.preview(), before);
+  assert.deepEqual(buildPedestrianSemantics(replacement.ground().furniture()),
+    buildPedestrianSemantics(derivePedestrianGeometry(vacant)));
+});
+
+test('ground replays preserve entrance plans and isolate parking and surface previews', () => {
+  const buildings = createPedestrianStages(cityFixture(), { metricStreets: true }).buildings();
+  const plans = structuredClone(buildings.preview());
+  const first = buildings.ground();
+  const before = structuredClone(first.preview());
+  const second = buildings.ground();
+  assert.deepEqual(second.preview(), before);
+  assert.deepEqual(buildings.preview(), plans);
+  assert.notEqual(first.preview().surfaces, second.preview().surfaces);
+});
+
+test('furniture progress and clearance reruns leave the unfurnished preview intact', () => {
+  const city = cityFixture();
+  const options = { metricStreets: true };
+  const ground = createPedestrianStages(city, options).buildings().ground();
+  const before = structuredClone(ground.preview());
+  const messages = [];
+  const model = ground.furniture(update => messages.push(update.message));
+  assert.ok(messages.length);
+  assert.ok(model.geometry.streetFurniture.length);
+  const robot = { width: 0.85, length: 0.85, margin: 0.15 };
+  buildPedestrianSemantics(model);
+  assert.deepEqual(buildPedestrianSemantics(model, robot),
+    buildPedestrianSemantics(derivePedestrianGeometry(city, options), robot));
+  assert.deepEqual(ground.preview(), before);
+});
+
 test('semantic checkpoints reuse streets and replay furniture and clearance exactly', () => {
   const city = cityFixture();
   const options = { expandedSettings: { localParking: 0.4, avenueParking: 0.25, turningFrequency: 0.7 } };

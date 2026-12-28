@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { settingStage, stageSignature } from './engine/pipeline/stage-signatures.js';
 import { expandedDefaults, streetGenerationSettings } from './city/mapgenerator-profiles.js';
 import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
 import { MapGeneratorMap, SettingField } from './MapGeneratorExperiment.jsx';
@@ -18,11 +19,6 @@ const legacyStages = [
   { label: 'Street Furniture', description: 'Arrange navigation-aware street and plaza fixtures, including occupied space.' },
   { label: 'Clearance Calculation', description: 'Measure pedestrian connectivity and traversable area for the configured robot.' },
 ];
-const minorFields = new Set(['minorSpacing', 'minorTest', 'minorLookahead', 'collideEarly', 'smallParks']);
-const buildingFields = new Set(['minArea', 'shrinkSpacing', 'chanceNoDivide', 'vacantLots']);
-function settingStage(key) {
-  return buildingFields.has(key) ? 3 : minorFields.has(key) ? 2 : 1;
-}
 
 export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, miniParkAlgorithms = false, corridorCheck=false, surfaceIntegrity=false, roadRefinement=false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, topCollapsed, bottomCollapsed, onToggleTop, onToggleBottom }) {
   const stageOf = legacy => largeParkArchitecture && legacy >= 3 ? legacy + 1 : legacy;
@@ -112,15 +108,10 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
   }, []);
 
   const settings = draft && streetGenerationSettings(draft, roomier);
-  const signature = stage => JSON.stringify([
-    ...(stage === 1 ? [seed.trim()] : []),
-    ...fields.filter(field => stageOf(settingStage(field.key)) === stage).map(field => settings?.[field.key]),
-    ...(stage === 2 ? Object.values(streetSettings) : []),
-    ...(miniParkAlgorithms && stage===stageOf(3)?Object.values(parkProbabilities):[]),
-    ...(stage === stageOf(5) && activityPlazas ? [...Object.values(amenitySettings),...Object.values(robot)] : []),
-    ...(stage === finalStage || miniParkAlgorithms && stage === stageOf(3) ? Object.values(robot) : []),
-    ...(largeParkArchitecture && stage === 3 ? [...Object.values(parkSettings),...Object.values(robot)] : []),
-  ]);
+  const signature = stage => stageSignature(stage, {
+    seed, fields, settings, streetSettings, miniParkAlgorithms, parkProbabilities,
+    activityPlazas, amenitySettings, robot, largeParkArchitecture, parkSettings, stageOf, finalStage
+  });
   const validStage = stage => draft && fields.filter(field => stageOf(settingStage(field.key)) === stage).every(field =>
     typeof field.initial === 'boolean' || Number.isFinite(draft[field.key]) && draft[field.key] >= field.min && draft[field.key] <= field.max)
     && (stage !== finalStage && !(stage === stageOf(5) && activityPlazas) && !(miniParkAlgorithms && stage === stageOf(3)) || validRobot(robot))
