@@ -1,8 +1,10 @@
 # TASK-005 — Define what a city file must preserve
 
-**Status: Proposed**
+**Status: In progress**
 
-**Next action: Revisit after [TASK-003](TASK-003.md). Review [TASK-004](TASK-004.md) examples before choosing a sample. Separate owner approval required.**
+**Owner approval 2026-12-27** - Owner explicitly approved TASK-005 and authorized local commits in this thread.
+
+**Next action** - Developer verifies the local candidate and prepares the [saved example](../../test/fixtures/TASK-005/city.json) for independent review. No blockers.
 
 ## In plain English
 

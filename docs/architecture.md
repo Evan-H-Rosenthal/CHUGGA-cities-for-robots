@@ -44,6 +44,10 @@ From the repository root, run `node scripts/task004/replay.mjs` with one of thes
 | `node scripts/task004/replay.mjs opening` | A 1.5 m opening joins the two robot regions. |
 | `node scripts/task004/replay.mjs neighborhood` | 18 road findings, 15 accessible crossings and one disconnected park entrance. |
 
+## Offline city example
+
+The [version 1 reader guide](TASK-005.md) covers a saved street and delivery example. Run `node --test test/task005-city-file.test.js` to write and reload it. The [Node tools](../scripts/task005/city-file.mjs) own this isolated example and the [capture script](../scripts/task005/capture.mjs) reads two existing snapshots. The [decision](decisions/ADR-002.md) explains why provisional movement and final access are separate. Existing worker exports keep their formats.
+
 ## Domain references
 
 - [Native engine](probabletrain-mapgenerator.md) and [license audit](third-party-license-audit.md)
