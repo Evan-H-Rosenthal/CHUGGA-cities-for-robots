@@ -1,6 +1,6 @@
 import {
   isAvenue, laneWidth, medianWidth, lanesPerDirection, oneWayWidth, sidewalkWidth
-} from '../../../city/mapgenerator-profiles.js';
+} from '../../roads/mapgenerator-profiles.js';
 import { avenueMedians, metricRoadDisplay } from '../../roads/metric-roads.js';
 import {
   areaTolerance, cleanArea, empty, point, intersection, polygonal, polygons, spatialIndex, subtract,

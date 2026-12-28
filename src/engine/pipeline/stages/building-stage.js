@@ -1,4 +1,4 @@
-import { isAvenue, sidewalkWidth } from '../../../city/mapgenerator-profiles.js';
+import { isAvenue, sidewalkWidth } from '../../roads/mapgenerator-profiles.js';
 import { reserveStreetCorridors } from '../../roads/metric-roads.js';
 import {
   cleanArea, empty, point, edges, intersection, lines, overlayGuard, polygonal, polygons, seam,

@@ -7,7 +7,7 @@ import { parkPathDefaults } from '../src/engine/parks/large-park-settings.js';
 import { treeRecord, legacyPlazaTree } from '../src/engine/furnishings/tree-model.js';
 import { createPedestrianStages } from '../src/engine/pipeline/stages/index.js';
 import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
-import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
+import { expandedDefaults, streetGenerationSettings } from '../src/engine/roads/mapgenerator-profiles.js';
 
 const jsts=jstsModule.default??jstsModule,reader=new jsts.io.GeoJSONReader();
 const read=geometry=>reader.read(geometry);

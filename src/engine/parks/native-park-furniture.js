@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { cleanArea, edges, intersection, point, spatialIndex, subtract, union, write, xy } from '../geometry/geometry.js';
 import { furnitureRectangle } from '../furnishings/furniture.js';
 import { linearPlanting, plantVegetation, canopyTargets } from '../furnishings/vegetation.js';

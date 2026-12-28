@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { containsPoint, edges, intersection, line, lines, nearPoint, point, polygons, seam, spatialIndex, write, xy } from '../geometry/geometry.js';
 
 const standOff = 0.03;

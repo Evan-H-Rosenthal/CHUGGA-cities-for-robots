@@ -5,10 +5,10 @@ import { line, point, polygon, polygons, subtract, union, write } from '../src/e
 import { placeComposedPlazaFurniture } from '../src/engine/plazas/composed-plaza-furniture.js';
 import { allocatePlazaAmenities } from '../src/engine/plazas/plaza-activity-program.js';
 import { amenityDefaults, vendorVariants } from '../src/engine/plazas/plaza-activity-settings.js';
-import { architecturalOverlayPrimitives, ACTIVITY_OVERLAY_VERSION } from '../src/city/plaza-architectural-overlay.js';
-import { createPlazaDataset, ACTIVITY_PLAZA_SCHEMA } from '../src/city/plaza-dataset.js';
-import { createPlazaPdf } from '../src/city/plaza-contact-sheets.js';
-import { architecturalTraceRecords } from '../src/city/plaza-export-validation.js';
+import { architecturalOverlayPrimitives, ACTIVITY_OVERLAY_VERSION } from '../src/viewer/plaza-architectural-overlay.js';
+import { createPlazaDataset, ACTIVITY_PLAZA_SCHEMA } from '../src/exporters/plazas/plaza-dataset.js';
+import { createPlazaPdf } from '../src/exporters/plazas/plaza-contact-sheets.js';
+import { architecturalTraceRecords } from '../src/exporters/plazas/plaza-export-validation.js';
 import { writeFurniture } from '../src/engine/furnishings/furniture.js';
 import { robotDefaults } from '../src/engine/pedestrian/robot.js';
 

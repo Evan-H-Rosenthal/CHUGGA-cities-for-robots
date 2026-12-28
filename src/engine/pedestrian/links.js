@@ -1,5 +1,5 @@
 import { canonicalizeJunctions, attachApproachLengths, measureRoad } from '../roads/road-topology.js';
-import { metricRoadWidths } from '../../city/mapgenerator-profiles.js';
+import { metricRoadWidths } from '../roads/mapgenerator-profiles.js';
 import {
   areaTolerance, cleanArea, cleanPoints, containsPoint, intersection, line, lines, localPolygons, nearPoint, point, polygon,
   polygonal, polygons, seam,

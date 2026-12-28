@@ -1,11 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
-import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
+import { expandedDefaults, streetGenerationSettings } from '../src/engine/roads/mapgenerator-profiles.js';
 import { createPedestrianStages, buildPedestrianSemantics } from '../src/engine/pipeline/stages/index.js';
 import { parkPathDefaults } from '../src/engine/parks/large-park-settings.js';
 import { robotDefaults } from '../src/engine/pedestrian/robot.js';
-import { createParkContactSheet } from '../src/city/large-park-diagrams.js';
+import { createParkContactSheet } from '../src/exporters/parks/large-park-diagrams.js';
 import { planLandscapeComposition } from '../src/engine/parks/landscape-composition-planner.js';
 import { compositionDiagnostics } from '../src/engine/parks/landscape-composition-diagnostics.js';
 import { readGeometry, intersection, polygon, subtract } from '../src/engine/geometry/geometry.js';

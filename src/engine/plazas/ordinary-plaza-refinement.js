@@ -1,7 +1,7 @@
 import { cleanArea, empty, intersection, line, lines, point, polygons, subtract, union, write, xy } from '../geometry/geometry.js';
 import { poseOnRun } from './plaza-architecture.js';
 import { retainRoutes } from './plaza-furniture.js';
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 
 const offset = (at, v, d) => at.map((value, i) => value + v[i] * d);
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import {readGeometry, surfaceBand,intersection,polygon,write} from '../src/engine/geometry/geometry.js';
 import {detectCorridors} from '../src/engine/roads/corridor-conflicts.js';
-import {geometryPath} from '../src/city/large-park-diagrams.js';
+import {geometryPath} from '../src/exporters/parks/large-park-diagrams.js';
 
-import {corridorAtlas} from '../src/city/corridor-atlas.js';
+import {corridorAtlas} from '../src/exporters/roads/corridor-atlas.js';
 const source=process.argv[2]??'Exports/Surface';
 const destination=process.argv[3]??'Exports/CorridorBaseline';
 const root=source;

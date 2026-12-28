@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { cleanArea, intersection, polygons, spatialIndex, subtract, union, write } from '../geometry/geometry.js';
 
 // A radial block is buildable only after the actual lane surfaces and sidewalk

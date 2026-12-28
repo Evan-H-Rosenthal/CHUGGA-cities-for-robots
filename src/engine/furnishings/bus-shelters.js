@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { cleanPoints, line, write } from '../geometry/geometry.js';
 
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

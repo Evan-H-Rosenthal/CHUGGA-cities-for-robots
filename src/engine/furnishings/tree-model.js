@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { polygon, point, write } from '../geometry/geometry.js';
 
 export const treeArchetypes = {

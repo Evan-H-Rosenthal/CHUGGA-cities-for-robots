@@ -1,5 +1,5 @@
 import SimplexNoise from 'simplex-noise';
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { cleanArea, empty, edges, intersection, line, lines, nearPoint, point, polygon, polygons, spatialIndex, subtract, union, write, xy } from '../geometry/geometry.js';
 import { routeInside } from '../plazas/plaza-design.js';
 import { furnitureRectangle } from '../furnishings/furniture.js';

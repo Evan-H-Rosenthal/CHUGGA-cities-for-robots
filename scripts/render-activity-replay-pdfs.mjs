@@ -2,8 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as jstsModule from 'jsts';
 import { cleanArea, intersection, line, polygons, subtract, union, write } from '../src/engine/geometry/geometry.js';
-import { architecturalOverlayPrimitives, ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION } from '../src/city/plaza-architectural-overlay.js';
-import { createPlazaPdf } from '../src/city/plaza-contact-sheets.js';
+import { architecturalOverlayPrimitives, ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION } from '../src/viewer/plaza-architectural-overlay.js';
+import { createPlazaPdf } from '../src/exporters/plazas/plaza-contact-sheets.js';
 
 const [sourceFile,replayFile,directory]=process.argv.slice(2);
 if(!directory)throw new Error('Usage: node scripts/render-activity-replay-pdfs.mjs <reference-plazas.json> <replay.json> <output-dir>');

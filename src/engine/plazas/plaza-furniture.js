@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { angularBuffer, cleanArea, edges, intersection, line, point, polygons, spatialIndex, subtract, union, write, xy } from '../geometry/geometry.js';
 import { furnitureRectangle, streetFurnitureStyles } from '../furnishings/furniture.js';
 import { robotDefaults } from '../pedestrian/robot.js';

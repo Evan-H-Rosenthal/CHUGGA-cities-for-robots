@@ -1,4 +1,4 @@
-import { hasMedian, laneWidth, lanesPerDirection, medianWidth, metricRoadWidths } from '../../city/mapgenerator-profiles.js';
+import { hasMedian, laneWidth, lanesPerDirection, medianWidth, metricRoadWidths } from './mapgenerator-profiles.js';
 import { cleanPoints, line, localPolygons, spatialIndex, polygons, point, union } from '../geometry/geometry.js';
 import { approachLaneSection } from './expanded-streets.js';
 

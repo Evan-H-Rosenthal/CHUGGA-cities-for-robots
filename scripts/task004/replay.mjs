@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { geometryPath } from '../../src/city/large-park-diagrams.js';
+import { geometryPath } from '../../src/exporters/parks/large-park-diagrams.js';
 import { replayPair } from './focused.mjs';
 import { replayNeighborhood } from './neighborhood.mjs';
 

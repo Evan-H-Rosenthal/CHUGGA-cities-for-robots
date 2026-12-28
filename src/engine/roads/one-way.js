@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { cleanPoints, intersection, line, spatialIndex, subtract } from '../geometry/geometry.js';
 import { intersectionLegs } from '../pedestrian/links.js';
 

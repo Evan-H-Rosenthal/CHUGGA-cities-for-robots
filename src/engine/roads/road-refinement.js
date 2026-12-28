@@ -3,7 +3,7 @@ import { surfaceBand } from '../geometry/geometry.js';
 import { angle, delta, distance, dot, measureRoad, unit } from './road-topology.js';
 import { intersection, line, nearPoint, point, spatialIndex, subtract, write } from '../geometry/geometry.js';
 import { intersectionLegs } from '../pedestrian/links.js';
-import { metricRoadWidths } from '../../city/mapgenerator-profiles.js';
+import { metricRoadWidths } from './mapgenerator-profiles.js';
 
 const priorities={coastal:6,riverbank:6,main:5,major:4,minor:2,oneway:1};
 const add=(a,b,scale=1)=>a.map((v,i)=>v+b[i]*scale);

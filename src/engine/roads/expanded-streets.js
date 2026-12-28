@@ -1,5 +1,5 @@
-import { seededRandom } from '../../streets/geometry.js';
-import { expandedDefaults, hasMedian, lanesPerDirection, sidewalkWidth } from '../../city/mapgenerator-profiles.js';
+import { seededRandom } from '../geometry/street-vectors.js';
+import { expandedDefaults, hasMedian, lanesPerDirection, sidewalkWidth } from './mapgenerator-profiles.js';
 import { cleanArea, cleanPoints, intersection, line, lines, offsetLine, point, polygon, polygons, readGeometry,
   spatialIndex, surfaceBand, streetBuffer, subtract, union, write } from '../geometry/geometry.js';
 import { compoundRoadJunctions, intersectionLegs } from '../pedestrian/links.js';

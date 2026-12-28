@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { angularBuffer, containsPoint, line, nearPoint, point, polygon, polygons, readGeometry, spatialIndex, union, write, xy } from '../geometry/geometry.js';
 
 import { busLoopCandidates, routePosition, writeBusRoute } from './bus-shelters.js';

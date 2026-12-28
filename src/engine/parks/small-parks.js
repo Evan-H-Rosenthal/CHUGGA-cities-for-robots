@@ -1,5 +1,5 @@
 
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { edges, intersection, line, lines, point, seam, xy } from '../geometry/geometry.js';
 
 export const smallParkPathWidth = 2.1;

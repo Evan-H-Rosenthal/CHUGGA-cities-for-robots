@@ -1,5 +1,5 @@
 import { cleanArea, empty, intersection, line, lines, point, polygon, polygons, subtract, union, write, xy } from '../geometry/geometry.js';
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 
 const tau = 2 * Math.PI;
 const normal = angle => (angle % tau + tau) % tau;

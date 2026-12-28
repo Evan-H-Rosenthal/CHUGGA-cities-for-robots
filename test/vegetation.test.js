@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seededRandom } from '../src/streets/geometry.js';
+import { seededRandom } from '../src/engine/geometry/street-vectors.js';
 import { polygon, line, union, intersection, point } from '../src/engine/geometry/geometry.js';
 import { treeRecord, treeArchetypes, canopyFootprint } from '../src/engine/furnishings/tree-model.js';
 import { plantVegetation, linearPlanting, perimeterPlanting } from '../src/engine/furnishings/vegetation.js';

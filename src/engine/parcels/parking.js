@@ -1,4 +1,4 @@
-import { laneWidth } from '../../city/mapgenerator-profiles.js';
+import { laneWidth } from '../roads/mapgenerator-profiles.js';
 import { cleanArea, edges, intersection, line, lines, nearPoint, point, polygon, polygons, streetBuffer, subtract, union, write, xy } from '../geometry/geometry.js';
 
 const entranceWidth = laneWidth * 2;

@@ -5,7 +5,7 @@ import { resolveCheckpoint } from '../src/engine/pipeline/checkpoints.js';
 import {
   terrainSettings, streetInputs, sessionOptions, buildingInputs, groundInputs, furnitureInputs, clearanceInputs
 } from '../src/engine/pipeline/generation-settings.js';
-import { streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
+import { streetGenerationSettings } from '../src/engine/roads/mapgenerator-profiles.js';
 
 // Captured from the worker at a7ead16 before sharing the runner mapping.
 const cases = JSON.parse(readFileSync(new URL('./fixtures/TASK-002.json', import.meta.url)));

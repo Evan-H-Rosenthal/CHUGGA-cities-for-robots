@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { cleanArea, empty, intersection, point, polygons, subtract, union, write, xy } from '../geometry/geometry.js';
 import { add, clamp, distance, dot } from './plaza-rooms.js';
 import { poseOnRun } from './plaza-architecture.js';

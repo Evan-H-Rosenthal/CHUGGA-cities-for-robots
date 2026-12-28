@@ -7,7 +7,7 @@ import {
   terrainSettings, streetInputs, sessionOptions, buildingInputs, furnitureInputs, clearanceInputs
 } from '../../src/engine/pipeline/generation-settings.js';
 import { createMapCheckpoints, defaults } from '../../public/vendor/mapgenerator/engine.mjs';
-import { streetGenerationSettings, expandedDefaults } from '../../src/city/mapgenerator-profiles.js';
+import { streetGenerationSettings, expandedDefaults } from '../../src/engine/roads/mapgenerator-profiles.js';
 import { createPedestrianStages, buildPedestrianSemantics } from '../../src/engine/pipeline/stages/index.js';
 import { robotDefaults } from '../../src/engine/pedestrian/robot.js';
 import { amenityDefaults } from '../../src/engine/plazas/plaza-activity-settings.js';

@@ -1,7 +1,7 @@
 import { detectCorridors } from '../../roads/corridor-conflicts.js';
 import { repairCorridors } from '../../roads/corridor-repairs.js';
 import { validateSurface } from '../../roads/road-surface.js';
-import { isAvenue, metricRoadWidths, originalRoadWidths } from '../../../city/mapgenerator-profiles.js';
+import { isAvenue, metricRoadWidths, originalRoadWidths } from '../../roads/mapgenerator-profiles.js';
 import {
   cleanArea, empty, cleanPoints, point, edges, intersection, line, lines, polygon, polygonal,
   polygons, seam, spatialIndex, streetBuffer, surfaceBand, subtract, union, write, readGeometry

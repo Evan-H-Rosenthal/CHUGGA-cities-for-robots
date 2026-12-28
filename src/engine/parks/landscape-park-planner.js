@@ -1,4 +1,4 @@
-import { seededRandom } from '../../streets/geometry.js';
+import { seededRandom } from '../geometry/street-vectors.js';
 import { cleanArea, empty, intersection, line, lines, nearPoint, point, polygons, subtract, union, write, xy } from '../geometry/geometry.js';
 import { catalogue, chooseProgram, parkFrame, gateCandidates, candidatesFor, facilityCandidate, connectivityGraph, upgradePromenade } from './large-park-planner.js';
 import { parkPathDefaults, validParkWidths } from './large-park-settings.js';

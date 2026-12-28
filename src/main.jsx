@@ -1,9 +1,9 @@
 import React, { useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import MapGeneratorExperiment from './MapGeneratorExperiment.jsx';
-import LinearGenerationExperiment from './LinearGenerationExperiment.jsx';
-const ParkCirculationLab=lazy(()=>import('./ParkCirculationLab.jsx'));
-import './styles.css';
+import MapGeneratorExperiment from './app/MapGeneratorExperiment.jsx';
+import LinearGenerationExperiment from './app/LinearGenerationExperiment.jsx';
+const ParkCirculationLab=lazy(()=>import('./app/ParkCirculationLab.jsx'));
+import './app/styles.css';
 
 import { checkpoints, defaultCheckpoint, resolveCheckpoint } from './engine/pipeline/checkpoints.js';
 
