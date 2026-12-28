@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { polygon, subtract, write } from '../src/engine/geometry/geometry.js';
-import { createPlazaDataset, PLAZA_SCHEMA, ARCHITECTURAL_PLAZA_SCHEMA } from '../src/exporters/plazas/plaza-dataset.js';
-import { createPlazaPdf } from '../src/exporters/plazas/plaza-contact-sheets.js';
-import { architecturalOverlayPrimitives, architecturalOverlayStyles, ARCHITECTURAL_OVERLAY_VERSION } from '../src/viewer/plaza-architectural-overlay.js';
-import { architecturalTraceRecords } from '../src/exporters/plazas/plaza-export-validation.js';
-import { makePlazaZip } from '../src/exporters/plazas/plaza-export-files.js';
-import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
-import { streetGenerationSettings, expandedDefaults } from '../src/engine/roads/mapgenerator-profiles.js';
-import { createPedestrianStages, buildPedestrianSemantics } from '../src/engine/pipeline/stages/index.js';
+import { polygon, subtract, write } from '../../src/engine/geometry/geometry.js';
+import { createPlazaDataset, PLAZA_SCHEMA, ARCHITECTURAL_PLAZA_SCHEMA } from '../../src/exporters/plazas/plaza-dataset.js';
+import { createPlazaPdf } from '../../src/exporters/plazas/plaza-contact-sheets.js';
+import { architecturalOverlayPrimitives, architecturalOverlayStyles, ARCHITECTURAL_OVERLAY_VERSION } from '../../src/viewer/plaza-architectural-overlay.js';
+import { architecturalTraceRecords } from '../../src/exporters/plazas/plaza-export-validation.js';
+import { makePlazaZip } from '../../src/exporters/plazas/plaza-export-files.js';
+import { createMapCheckpoints, defaults } from '../../public/vendor/mapgenerator/engine.mjs';
+import { streetGenerationSettings, expandedDefaults } from '../../src/engine/roads/mapgenerator-profiles.js';
+import { createPedestrianStages, buildPedestrianSemantics } from '../../src/engine/pipeline/stages/index.js';
 
 test('plaza export preserves holes, original context coordinates, occupancy and a vector page per plaza', async () => {
   const box = (l, t, r, b) => polygon([[l,t],[r,t],[r,b],[l,b]]);

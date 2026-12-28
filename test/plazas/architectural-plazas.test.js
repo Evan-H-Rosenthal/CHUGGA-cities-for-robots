@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as jstsModule from 'jsts';
-import { cleanArea, intersection, line, point, polygon, polygons, subtract, union, write } from '../src/engine/geometry/geometry.js';
-import { placeComposedPlazaFurniture } from '../src/engine/plazas/composed-plaza-furniture.js';
-import { writeFurniture } from '../src/engine/furnishings/furniture.js';
-import { scoreArchitecturalPlan } from '../src/engine/plazas/architectural-plaza-planner.js';
+import { cleanArea, intersection, line, point, polygon, polygons, subtract, union, write } from '../../src/engine/geometry/geometry.js';
+import { placeComposedPlazaFurniture } from '../../src/engine/plazas/composed-plaza-furniture.js';
+import { writeFurniture } from '../../src/engine/furnishings/furniture.js';
+import { scoreArchitecturalPlan } from '../../src/engine/plazas/architectural-plaza-planner.js';
 const jsts=jstsModule.default??jstsModule;
 const reader=new jsts.io.GeoJSONReader();
 const read=g=>reader.read(g);

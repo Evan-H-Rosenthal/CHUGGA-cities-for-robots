@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { replayPair } from '../scripts/replay/local-cases/focused.mjs';
 import { replayNeighborhood } from '../scripts/replay/local-cases/neighborhood.mjs';
 
-const read = name => JSON.parse(readFileSync(new URL('./fixtures/TASK-004/' + name + '.json', import.meta.url)));
+const read = name => JSON.parse(readFileSync(new URL('./fixtures/local-replay/' + name + '.json', import.meta.url)));
 const cases = read('focused');
 
 test('separating the two roads eliminates the single pavement overlap', () => {

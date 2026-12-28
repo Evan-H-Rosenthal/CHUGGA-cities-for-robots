@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createUrbanSimulation, urbanExperiments } from '../experiments/urban/index.js';
-import { roadGraph } from '../experiments/urban/graph.js';
-import { point } from '../src/engine/geometry/street-vectors.js';
+import { createUrbanSimulation, urbanExperiments } from '../../experiments/urban/index.js';
+import { roadGraph } from '../../experiments/urban/graph.js';
+import { point } from '../../src/engine/geometry/street-vectors.js';
 
 test('crossings and overlaps are noded, and filaments do not become blocks', () => {
   const graph = roadGraph({ clear: () => true, masks: [] });

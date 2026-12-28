@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSimulation } from '../experiments/agents/index.js';
-import { normalize, compositionPenalty } from '../experiments/agents/valuation.js';
-import { PATCH } from '../experiments/agents/config.js';
+import { createSimulation } from '../../experiments/agents/index.js';
+import { normalize, compositionPenalty } from '../../experiments/agents/valuation.js';
+import { PATCH } from '../../experiments/agents/config.js';
 
 const world = { width: 780, height: 632, profile: 'mixed' };
 

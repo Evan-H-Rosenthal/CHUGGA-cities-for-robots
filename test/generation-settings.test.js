@@ -8,7 +8,7 @@ import {
 import { streetGenerationSettings } from '../src/engine/roads/mapgenerator-profiles.js';
 
 // Captured from the worker at a7ead16 before sharing the runner mapping.
-const cases = JSON.parse(readFileSync(new URL('./fixtures/TASK-002.json', import.meta.url)));
+const cases = JSON.parse(readFileSync(new URL('./fixtures/pipeline/generation-settings.json', import.meta.url)));
 const session = { refineParcelNetwork() {} };
 
 for (const [id, expected] of Object.entries(cases)) {

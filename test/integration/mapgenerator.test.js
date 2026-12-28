@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createMapCheckpoints, defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
+import { createMapCheckpoints, defaults, generateMap } from '../../public/vendor/mapgenerator/engine.mjs';
 
 test('the upstream engine returns all generation layers and replays a metric seed exactly', async () => {
   const settings = { width: 500, height: 500, smallParks: 1, smooth: true };

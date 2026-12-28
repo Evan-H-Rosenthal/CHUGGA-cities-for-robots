@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { polygon,line,subtract,empty,intersection,union } from '../src/engine/geometry/geometry.js';
-import { furnishNativePark } from '../src/engine/parks/native-park-furniture.js';
+import { polygon,line,subtract,empty,intersection,union } from '../../src/engine/geometry/geometry.js';
+import { furnishNativePark } from '../../src/engine/parks/native-park-furniture.js';
 
 test('native large park furniture preserves paths and avoids entrances and other obstacles',()=>{
   const region=polygon([[0,0],[110,0],[110,90],[0,90]]);

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { readCity, writeCity } from '../src/contracts/city-example/city-file.mjs';
 import { readGeometry, point, polygon } from '../src/engine/geometry/geometry.js';
 
-const example = new URL('./fixtures/TASK-005/city.json', import.meta.url);
+const example = new URL('./fixtures/city-example/city.json', import.meta.url);
 const original = () => JSON.parse(readFileSync(example, 'utf8'));
 mkdirSync('Exports', { recursive: true });
 const run = mkdtempSync('Exports/TASK-005-');
