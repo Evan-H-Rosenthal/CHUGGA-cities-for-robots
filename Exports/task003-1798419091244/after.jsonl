@@ -1,0 +1,3 @@
+{"id":"mapgenerator","roads":50,"footprints":542,"access":424,"flags":["insufficientClearanceCrossings","disconnectedParkEntrances"],"final":"35bcc036ff2d250ae3ac6054de811d7c8b5a1f89cdf1f2ed6ec6ec88a29e2f6f"}
+{"id":"mapgenerator-metric","roads":26,"footprints":580,"access":463,"flags":["insufficientClearanceCrossings","disconnectedParkEntrances","insufficientClearanceParkEntrances","robotInaccessibleParkPathComponents"],"final":"dd68b0dbf8c8e7dfdfa8e8213532014b931fbdb5e3e880288809cce5abf39f46"}
+{"id":"mapgenerator-expanded","roads":26,"footprints":580,"access":447,"flags":["insufficientClearanceCrossings","disconnectedParkEntrances","insufficientClearanceParkEntrances"],"final":"d8e46f3092846bcd50289a2bbb896d7b56ed129ff8139cd40d6affdb4bbab240"}

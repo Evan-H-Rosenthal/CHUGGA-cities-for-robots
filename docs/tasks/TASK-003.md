@@ -1,16 +1,16 @@
 # TASK-003 — Make generation stages easier to follow and test
 
-**Status: In review**
+**Status: Approved and Implemented**
 
 **Owner approval 2026-12-27** - "I now approve you to implement TASK-003. You have permission to commit locally."
 
-**Next action** - Auditor checks local code `5daaa43d2fce1bd2eb42e883b96e5018b9817ea9` and [implementation evidence](../reports/TASK-003.md), runs focused tests and verifies saved outputs. Owner decides acceptance and revisits [TASK-004](TASK-004.md) and [TASK-005](TASK-005.md). No open blockers.
+**Next action** - [Independent review](../audits/TASK-003.md) passed. Owner decides acceptance and revisits [TASK-004](TASK-004.md) and [TASK-005](TASK-005.md).
 
 ## In plain English
 
 When a bench blocks a doorway, a developer needs to trace how the city chose the doorway, placed the bench and checked the route. Those steps used to share data through nested functions, making the effects of a change hard to predict.
 
-Buildings, ground and furniture now have separate starting points and documented inputs. All 13 menu versions reproduced the small test city for their settings, and all 30 reference outputs matched. Independent review and owner acceptance remain open.
+Buildings, ground and furniture now have separate starting points and documented inputs. All 13 menu versions reproduced their earlier results and all 30 reference outputs matched. Owner acceptance remains open.
 
 ## Scope and guidance
 
