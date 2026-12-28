@@ -14,7 +14,7 @@ import parkDocumentation from '../../docs/park-export.md?raw';
 import miniParkDocumentation from '../../docs/mini-park-algorithms.md?raw';
 import vegetationDocumentation from '../../docs/vegetation.md?raw';
 import documentation from '../../docs/plaza-export-algorithm.md?raw';
-import { buildPedestrianSemantics, createPedestrianStages } from './semantics/index.js';
+import { buildPedestrianSemantics, createPedestrianStages } from '../engine/pipeline/stages/index.js';
 
 let engine;
 let completed = 0;

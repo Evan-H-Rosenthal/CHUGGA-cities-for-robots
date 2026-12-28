@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
 import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
-import { createPedestrianStages, buildPedestrianSemantics } from '../src/city/semantics/index.js';
+import { createPedestrianStages, buildPedestrianSemantics } from '../src/engine/pipeline/stages/index.js';
 import { createPlazaDataset } from '../src/city/plaza-dataset.js';
 import { createPlazaPdf } from '../src/city/plaza-contact-sheets.js';
 import { architecturalTraceRecords } from '../src/city/plaza-export-validation.js';

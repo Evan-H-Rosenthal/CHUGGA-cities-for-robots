@@ -10,7 +10,7 @@ import { placeStreetFurniture, writeFurniture } from '../src/engine/furnishings/
 import { placePlazaFurniture } from '../src/engine/plazas/plaza-furniture.js';
 import { placeDesignedPlazaFurniture } from '../src/engine/plazas/designed-plaza-furniture.js';
 import { placeComposedPlazaFurniture } from '../src/engine/plazas/composed-plaza-furniture.js';
-import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/city/semantics/index.js';
+import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/engine/pipeline/stages/index.js';
 import { planExpandedStreets, laneDimensions } from '../src/engine/roads/expanded-streets.js';
 import { radialBuildingSites, fillVacantRadialBlocks } from '../src/engine/parcels/radial-blocks.js';
 import { refineHabitableFootprints, buildingFootprintLimits } from '../src/engine/parcels/habitable-buildings.js';

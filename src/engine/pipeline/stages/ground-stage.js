@@ -1,22 +1,22 @@
 import {
   isAvenue, laneWidth, medianWidth, lanesPerDirection, oneWayWidth, sidewalkWidth
-} from '../mapgenerator-profiles.js';
-import { avenueMedians, metricRoadDisplay } from '../../engine/roads/metric-roads.js';
+} from '../../../city/mapgenerator-profiles.js';
+import { avenueMedians, metricRoadDisplay } from '../../roads/metric-roads.js';
 import {
   areaTolerance, cleanArea, empty, point, intersection, polygonal, polygons, spatialIndex, subtract,
   union, write
-} from '../../engine/geometry/geometry.js';
-import { parkingFeatures } from '../../engine/parcels/parking.js';
-import { parkPathWidth, roadCrossings } from '../../engine/pedestrian/links.js';
-import { pedestrianBridges } from '../../engine/pedestrian/bridges.js';
-import { coastalSidewalkWidth, lotFeatures, shorelineSetback, vacantParkArea } from '../../engine/parcels/land-use.js';
-import { parkSidewalkWidth } from '../../engine/parks/park-perimeter.js';
-import { finalizeExpandedStreets, laneDimensions } from '../../engine/roads/expanded-streets.js';
-import { describeBuildingEntrances, recheckBuildingEntrances } from '../../engine/parcels/buildings.js';
-import { fencedGreenspace } from '../../engine/plazas/plazas.js';
-import { treeRecord } from '../../engine/furnishings/tree-model.js';
-import { describeMiniPark } from '../../engine/parks/mini-park-planner.js';
-import { masked, maskedSequential } from '../../engine/geometry/stage-geometry.js';
+} from '../../geometry/geometry.js';
+import { parkingFeatures } from '../../parcels/parking.js';
+import { parkPathWidth, roadCrossings } from '../../pedestrian/links.js';
+import { pedestrianBridges } from '../../pedestrian/bridges.js';
+import { coastalSidewalkWidth, lotFeatures, shorelineSetback, vacantParkArea } from '../../parcels/land-use.js';
+import { parkSidewalkWidth } from '../../parks/park-perimeter.js';
+import { finalizeExpandedStreets, laneDimensions } from '../../roads/expanded-streets.js';
+import { describeBuildingEntrances, recheckBuildingEntrances } from '../../parcels/buildings.js';
+import { fencedGreenspace } from '../../plazas/plazas.js';
+import { treeRecord } from '../../furnishings/tree-model.js';
+import { describeMiniPark } from '../../parks/mini-park-planner.js';
+import { masked, maskedSequential } from '../../geometry/stage-geometry.js';
 import { furnishGround } from './furniture-stage.js';
 
 function resolveOpenSpace(candidates, buildingPlans, pedestrian, curbs) {

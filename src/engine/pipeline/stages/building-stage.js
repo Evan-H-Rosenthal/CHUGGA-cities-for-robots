@@ -1,20 +1,20 @@
-import { isAvenue, sidewalkWidth } from '../mapgenerator-profiles.js';
-import { reserveStreetCorridors } from '../../engine/roads/metric-roads.js';
+import { isAvenue, sidewalkWidth } from '../../../city/mapgenerator-profiles.js';
+import { reserveStreetCorridors } from '../../roads/metric-roads.js';
 import {
   cleanArea, empty, point, edges, intersection, lines, overlayGuard, polygonal, polygons, seam,
   spatialIndex, subtract, union
-} from '../../engine/geometry/geometry.js';
-import { narrowMiniPark, planParking } from '../../engine/parcels/parking.js';
-import { parkNetwork, roadCrossings } from '../../engine/pedestrian/links.js';
-import { classifyVacantLots, coastalSidewalks, insetLot, waterfrontParcels } from '../../engine/parcels/land-use.js';
-import { fencePark, parkSidewalkWidth } from '../../engine/parks/park-perimeter.js';
-import { fillVacantRadialBlocks } from '../../engine/parcels/radial-blocks.js';
-import { refineHabitableFootprints } from '../../engine/parcels/habitable-buildings.js';
-import { describeBuildingEntrances, planBuildingEntrances } from '../../engine/parcels/buildings.js';
-import { findPlazaCandidates } from '../../engine/plazas/plazas.js';
-import { smallParkPaths, smallParkPathWidth } from '../../engine/parks/small-parks.js';
-import { planMiniParks, openCellsFrontage } from '../../engine/parks/mini-park-planner.js';
-import { areaRegions, masked } from '../../engine/geometry/stage-geometry.js';
+} from '../../geometry/geometry.js';
+import { narrowMiniPark, planParking } from '../../parcels/parking.js';
+import { parkNetwork, roadCrossings } from '../../pedestrian/links.js';
+import { classifyVacantLots, coastalSidewalks, insetLot, waterfrontParcels } from '../../parcels/land-use.js';
+import { fencePark, parkSidewalkWidth } from '../../parks/park-perimeter.js';
+import { fillVacantRadialBlocks } from '../../parcels/radial-blocks.js';
+import { refineHabitableFootprints } from '../../parcels/habitable-buildings.js';
+import { describeBuildingEntrances, planBuildingEntrances } from '../../parcels/buildings.js';
+import { findPlazaCandidates } from '../../plazas/plazas.js';
+import { smallParkPaths, smallParkPathWidth } from '../../parks/small-parks.js';
+import { planMiniParks, openCellsFrontage } from '../../parks/mini-park-planner.js';
+import { areaRegions, masked } from '../../geometry/stage-geometry.js';
 import { prepareGround } from './ground-stage.js';
 
 export function prepareBuildings({

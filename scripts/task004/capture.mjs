@@ -8,7 +8,7 @@ import {
 } from '../../src/engine/pipeline/generation-settings.js';
 import { createMapCheckpoints, defaults } from '../../public/vendor/mapgenerator/engine.mjs';
 import { streetGenerationSettings, expandedDefaults } from '../../src/city/mapgenerator-profiles.js';
-import { createPedestrianStages, buildPedestrianSemantics } from '../../src/city/semantics/index.js';
+import { createPedestrianStages, buildPedestrianSemantics } from '../../src/engine/pipeline/stages/index.js';
 import { robotDefaults } from '../../src/engine/pedestrian/robot.js';
 import { amenityDefaults } from '../../src/engine/plazas/plaza-activity-settings.js';
 import { intersection, polygon, readGeometry, write } from '../../src/engine/geometry/geometry.js';

@@ -9,7 +9,7 @@ import { architecturalTraceRecords } from '../src/city/plaza-export-validation.j
 import { makePlazaZip } from '../src/plaza-export-files.js';
 import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
 import { streetGenerationSettings, expandedDefaults } from '../src/city/mapgenerator-profiles.js';
-import { createPedestrianStages, buildPedestrianSemantics } from '../src/city/semantics/index.js';
+import { createPedestrianStages, buildPedestrianSemantics } from '../src/engine/pipeline/stages/index.js';
 
 test('plaza export preserves holes, original context coordinates, occupancy and a vector page per plaza', async () => {
   const box = (l, t, r, b) => polygon([[l,t],[r,t],[r,b],[l,b]]);

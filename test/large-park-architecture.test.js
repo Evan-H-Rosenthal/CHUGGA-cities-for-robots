@@ -5,7 +5,7 @@ import { planLargePark, tryParkBridge } from '../src/engine/parks/large-park-pla
 import { polygon, point, empty, union, intersection, subtract } from '../src/engine/geometry/geometry.js';
 import { parkPathDefaults } from '../src/engine/parks/large-park-settings.js';
 import { treeRecord, legacyPlazaTree } from '../src/engine/furnishings/tree-model.js';
-import { createPedestrianStages } from '../src/city/semantics/index.js';
+import { createPedestrianStages } from '../src/engine/pipeline/stages/index.js';
 import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
 import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
 

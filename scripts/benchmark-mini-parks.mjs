@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
 import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
-import { createPedestrianStages, buildPedestrianSemantics } from '../src/city/semantics/index.js';
+import { createPedestrianStages, buildPedestrianSemantics } from '../src/engine/pipeline/stages/index.js';
 import { robotDefaults } from '../src/engine/pedestrian/robot.js';
 import { amenityDefaults } from '../src/engine/plazas/plaza-activity-settings.js';
 const [directory,...seeds]=process.argv.slice(2);

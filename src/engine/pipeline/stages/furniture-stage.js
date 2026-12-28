@@ -1,16 +1,16 @@
 import {
   areaTolerance, cleanArea, intersection, lines, polygons, spatialIndex, subtract, union, write
-} from '../../engine/geometry/geometry.js';
-import { parkPathWidth } from '../../engine/pedestrian/links.js';
-import { placeStreetFurniture, writeFurniture } from '../../engine/furnishings/furniture.js';
-import { placePlazaFurniture } from '../../engine/plazas/plaza-furniture.js';
-import { placeDesignedPlazaFurniture } from '../../engine/plazas/designed-plaza-furniture.js';
-import { placeComposedPlazaFurniture } from '../../engine/plazas/composed-plaza-furniture.js';
-import { planIntersectionTraffic } from '../../engine/roads/intersection-traffic.js';
-import { pavedTree } from '../../engine/furnishings/tree-model.js';
-import { furnishNativePark } from '../../engine/parks/native-park-furniture.js';
-import { describeMiniPark } from '../../engine/parks/mini-park-planner.js';
-import { masked } from '../../engine/geometry/stage-geometry.js';
+} from '../../geometry/geometry.js';
+import { parkPathWidth } from '../../pedestrian/links.js';
+import { placeStreetFurniture, writeFurniture } from '../../furnishings/furniture.js';
+import { placePlazaFurniture } from '../../plazas/plaza-furniture.js';
+import { placeDesignedPlazaFurniture } from '../../plazas/designed-plaza-furniture.js';
+import { placeComposedPlazaFurniture } from '../../plazas/composed-plaza-furniture.js';
+import { planIntersectionTraffic } from '../../roads/intersection-traffic.js';
+import { pavedTree } from '../../furnishings/tree-model.js';
+import { furnishNativePark } from '../../parks/native-park-furniture.js';
+import { describeMiniPark } from '../../parks/mini-park-planner.js';
+import { masked } from '../../geometry/stage-geometry.js';
 
 function validateSurfaces(surfaces) {
   const invalidPolygons = [];

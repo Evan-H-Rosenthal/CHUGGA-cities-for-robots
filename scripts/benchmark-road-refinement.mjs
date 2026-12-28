@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createMapCheckpoints} from '../public/vendor/mapgenerator/engine.mjs';
-import {createPedestrianStages} from '../src/city/semantics/index.js';
+import {createPedestrianStages} from '../src/engine/pipeline/stages/index.js';
 import {inspectTrafficApproaches} from '../src/engine/roads/road-refinement.js';
 import {createRoadSvg} from '../src/city/road-export.js';
 const [directory,...args]=process.argv.slice(2);

@@ -1,5 +1,5 @@
 
-import { buildPedestrianSemantics, derivePedestrianGeometry } from '../city/semantics/index.js';
+import { buildPedestrianSemantics, derivePedestrianGeometry } from '../engine/pipeline/stages/index.js';
 
 let model;
 
