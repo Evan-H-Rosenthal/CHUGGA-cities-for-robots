@@ -1,4 +1,4 @@
-import {cleanPoints,intersection,line,nearPoint,point,subtract,surfaceBand,write} from '../../city/semantics/geometry.js';
+import {cleanPoints,intersection,line,nearPoint,point,subtract,surfaceBand,write} from '../geometry/geometry.js';
 import {measureRoad,distance,dot} from './road-topology.js';
 import {sidewalkWidth} from '../../city/mapgenerator-profiles.js';
 

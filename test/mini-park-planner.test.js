@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanArea, empty, intersection, line, point, polygon, polygons, subtract, union } from '../src/city/semantics/geometry.js';
-import { canopyFootprint } from '../src/city/semantics/tree-model.js';
-import { planMiniParks, describeMiniPark, openCellsFrontage } from '../src/city/semantics/mini-park-planner.js';
+import { cleanArea, empty, intersection, line, point, polygon, polygons, subtract, union } from '../src/engine/geometry/geometry.js';
+import { canopyFootprint } from '../src/engine/furnishings/tree-model.js';
+import { planMiniParks, describeMiniPark, openCellsFrontage } from '../src/engine/parks/mini-park-planner.js';
 
 const rectangular=(x,y,w,h)=>polygon([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
 const shape=polygon([[0,0],[35,0],[37,30],[0,32]]);

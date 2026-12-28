@@ -1,7 +1,7 @@
-import { line, polygon, empty, surfaceBand, write } from '../../src/city/semantics/geometry.js';
+import { line, polygon, empty, surfaceBand, write } from '../../src/engine/geometry/geometry.js';
 import { detectCorridors } from '../../src/engine/roads/corridor-conflicts.js';
-import { placeStreetFurniture, writeFurniture } from '../../src/city/semantics/furniture.js';
-import { evaluateClearance } from '../../src/city/semantics/clearance.js';
+import { placeStreetFurniture, writeFurniture } from '../../src/engine/furnishings/furniture.js';
+import { evaluateClearance } from '../../src/engine/validation/clearance.js';
 
 function road({ length, halfWidth }, separation) {
   const profiles = [0, separation].map((y, i) => {

@@ -1,6 +1,6 @@
 import { seededRandom } from '../streets/geometry.js';
-import { polygon, point, readGeometry as read, write, cleanArea, union, intersection, subtract, polygons, lines, line, nearPoint, xy } from './semantics/geometry.js';
-import { routeInside } from './semantics/plaza-design.js';
+import { polygon, point, readGeometry as read, write, cleanArea, union, intersection, subtract, polygons, lines, line, nearPoint, xy } from '../engine/geometry/geometry.js';
+import { routeInside } from '../engine/plazas/plaza-design.js';
 
 export const algorithms=['ProbableTrain','Cells','Green Spaces','PlaceMaker','ParkManager'];
 export const NativeSettings={noiseSize:20,noiseAngle:90,rotation:0,spacing:20};

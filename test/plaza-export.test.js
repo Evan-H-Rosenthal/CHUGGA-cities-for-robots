@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { polygon, subtract, write } from '../src/city/semantics/geometry.js';
+import { polygon, subtract, write } from '../src/engine/geometry/geometry.js';
 import { createPlazaDataset, PLAZA_SCHEMA, ARCHITECTURAL_PLAZA_SCHEMA } from '../src/city/plaza-dataset.js';
 import { createPlazaPdf } from '../src/city/plaza-contact-sheets.js';
 import { architecturalOverlayPrimitives, architecturalOverlayStyles, ARCHITECTURAL_OVERLAY_VERSION } from '../src/city/plaza-architectural-overlay.js';

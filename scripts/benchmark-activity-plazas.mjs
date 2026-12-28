@@ -6,8 +6,8 @@ import { createPedestrianStages, buildPedestrianSemantics } from '../src/city/se
 import { createPlazaDataset } from '../src/city/plaza-dataset.js';
 import { createPlazaPdf } from '../src/city/plaza-contact-sheets.js';
 import { architecturalTraceRecords } from '../src/city/plaza-export-validation.js';
-import { amenityDefaults } from '../src/city/semantics/plaza-activity-settings.js';
-import { robotDefaults } from '../src/city/semantics/robot.js';
+import { amenityDefaults } from '../src/engine/plazas/plaza-activity-settings.js';
+import { robotDefaults } from '../src/engine/pedestrian/robot.js';
 
 const [output, reference, ...seeds] = process.argv.slice(2);
 if (!output || !reference || !seeds.length) throw new Error('Usage: node scripts/benchmark-activity-plazas.mjs <output-dir> <reference-plazas.json> <seed> [seed...]');

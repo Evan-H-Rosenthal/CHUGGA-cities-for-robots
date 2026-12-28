@@ -3,12 +3,12 @@ import path from 'node:path';
 import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
 import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
 import { createPedestrianStages, buildPedestrianSemantics } from '../src/city/semantics/index.js';
-import { parkPathDefaults } from '../src/city/semantics/large-park-settings.js';
-import { robotDefaults } from '../src/city/semantics/robot.js';
+import { parkPathDefaults } from '../src/engine/parks/large-park-settings.js';
+import { robotDefaults } from '../src/engine/pedestrian/robot.js';
 import { createParkContactSheet } from '../src/city/large-park-diagrams.js';
-import { planLandscapeComposition } from '../src/city/semantics/landscape-composition-planner.js';
-import { compositionDiagnostics } from '../src/city/semantics/landscape-composition-diagnostics.js';
-import { readGeometry, intersection, polygon, subtract } from '../src/city/semantics/geometry.js';
+import { planLandscapeComposition } from '../src/engine/parks/landscape-composition-planner.js';
+import { compositionDiagnostics } from '../src/engine/parks/landscape-composition-diagnostics.js';
+import { readGeometry, intersection, polygon, subtract } from '../src/engine/geometry/geometry.js';
 
 const [destination,seedFilter='all',mode='reference']=process.argv.slice(2);
 if(!destination)throw new Error('Usage: node scripts/benchmark-landscape-composition.mjs <output> <seed|all> [reference|unseen|unseen-full|baseline-only|summary|synthetic]');

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as jstsModule from 'jsts';
-import { planLargePark, tryParkBridge } from '../src/city/semantics/large-park-planner.js';
-import { polygon, point, empty, union, intersection, subtract } from '../src/city/semantics/geometry.js';
-import { parkPathDefaults } from '../src/city/semantics/large-park-settings.js';
-import { treeRecord, legacyPlazaTree } from '../src/city/semantics/tree-model.js';
+import { planLargePark, tryParkBridge } from '../src/engine/parks/large-park-planner.js';
+import { polygon, point, empty, union, intersection, subtract } from '../src/engine/geometry/geometry.js';
+import { parkPathDefaults } from '../src/engine/parks/large-park-settings.js';
+import { treeRecord, legacyPlazaTree } from '../src/engine/furnishings/tree-model.js';
 import { createPedestrianStages } from '../src/city/semantics/index.js';
 import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
 import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';

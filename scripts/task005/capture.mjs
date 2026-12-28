@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
-import { readGeometry, write, point, polygon, intersection, polygons } from '../../src/city/semantics/geometry.js';
+import { readGeometry, write, point, polygon, intersection, polygons } from '../../src/engine/geometry/geometry.js';
 
 export function captureSample(directory) {
   const manifest = JSON.parse(readFileSync(directory + '/manifest.json'));

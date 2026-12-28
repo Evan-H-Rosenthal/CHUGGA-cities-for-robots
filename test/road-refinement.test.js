@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { line,polygon,empty,write,union } from '../src/city/semantics/geometry.js';
+import { line,polygon,empty,write,union } from '../src/engine/geometry/geometry.js';
 import { refineRoadNetwork, inspectTrafficApproaches } from '../src/engine/roads/road-refinement.js';
-import { intersectionLegs } from '../src/city/semantics/links.js';
+import { intersectionLegs } from '../src/engine/pedestrian/links.js';
 import { planExpandedStreets, finalizeExpandedStreets } from '../src/engine/roads/expanded-streets.js';
 import { planIntersectionTraffic } from '../src/engine/roads/intersection-traffic.js';
 const bounds=polygon([[0,0],[100,0],[100,100],[0,100]]);

@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { settingStage, stageSignature } from './engine/pipeline/stage-signatures.js';
 import { expandedDefaults, streetGenerationSettings } from './city/mapgenerator-profiles.js';
-import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
+import { robotDefaults, robotFields, validRobot } from './engine/pedestrian/robot.js';
 import { MapGeneratorMap, SettingField } from './MapGeneratorExperiment.jsx';
 import { PedestrianDiagnostics, semanticOverlays, StreetFurnitureLegend, PlazaDesignLegend } from './PedestrianSemanticsMap.jsx';
 import { TrafficInspector } from './IntersectionTrafficOverlay.jsx';
 import { selectPlazaDestination, savePlazaFiles } from './plaza-export-files.js';
 import { contains } from './city/urban/geometry.js';
-import { amenityDefaults } from './city/semantics/plaza-activity-settings.js';
-import { parkPathDefaults, parkPathFields, validParkWidths } from './city/semantics/large-park-settings.js';
+import { amenityDefaults } from './engine/plazas/plaza-activity-settings.js';
+import { parkPathDefaults, parkPathFields, validParkWidths } from './engine/parks/large-park-settings.js';
 import { createParkContactSheet } from './city/large-park-diagrams.js';
 
 const legacyStages = [

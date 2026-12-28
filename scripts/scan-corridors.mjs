@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import {readGeometry, surfaceBand,intersection,polygon,write} from '../src/city/semantics/geometry.js';
+import {readGeometry, surfaceBand,intersection,polygon,write} from '../src/engine/geometry/geometry.js';
 import {detectCorridors} from '../src/engine/roads/corridor-conflicts.js';
 import {geometryPath} from '../src/city/large-park-diagrams.js';
 

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import * as jstsModule from 'jsts';
-import { cleanArea, intersection, polygons, point, union, write, subtract, spatialIndex } from '../src/city/semantics/geometry.js';
-import { placeComposedPlazaFurniture } from '../src/city/semantics/composed-plaza-furniture.js';
-import { allocatePlazaAmenities, describeAmenityAllocation } from '../src/city/semantics/plaza-activity-program.js';
+import { cleanArea, intersection, polygons, point, union, write, subtract, spatialIndex } from '../src/engine/geometry/geometry.js';
+import { placeComposedPlazaFurniture } from '../src/engine/plazas/composed-plaza-furniture.js';
+import { allocatePlazaAmenities, describeAmenityAllocation } from '../src/engine/plazas/plaza-activity-program.js';
 
 const jsts = jstsModule.default ?? jstsModule;
 const reader = new jsts.io.GeoJSONReader();

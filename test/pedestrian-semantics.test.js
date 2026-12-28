@@ -2,18 +2,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import jsts from 'jsts';
-import { angularBuffer, edges, intersection, line, lines, point, polygon, polygons, subtract, union } from '../src/city/semantics/geometry.js';
+import { angularBuffer, edges, intersection, line, lines, point, polygon, polygons, subtract, union } from '../src/engine/geometry/geometry.js';
 import { createRoadSvg } from '../src/city/road-export.js';
 import { streetGenerationSettings, expandedDefaults } from '../src/city/mapgenerator-profiles.js';
-import { roadCrossings } from '../src/city/semantics/links.js';
-import { placeStreetFurniture, writeFurniture } from '../src/city/semantics/furniture.js';
-import { placePlazaFurniture } from '../src/city/semantics/plaza-furniture.js';
-import { placeDesignedPlazaFurniture } from '../src/city/semantics/designed-plaza-furniture.js';
-import { placeComposedPlazaFurniture } from '../src/city/semantics/composed-plaza-furniture.js';
+import { roadCrossings } from '../src/engine/pedestrian/links.js';
+import { placeStreetFurniture, writeFurniture } from '../src/engine/furnishings/furniture.js';
+import { placePlazaFurniture } from '../src/engine/plazas/plaza-furniture.js';
+import { placeDesignedPlazaFurniture } from '../src/engine/plazas/designed-plaza-furniture.js';
+import { placeComposedPlazaFurniture } from '../src/engine/plazas/composed-plaza-furniture.js';
 import { buildPedestrianSemantics, createPedestrianStages, derivePedestrianGeometry } from '../src/city/semantics/index.js';
 import { planExpandedStreets, laneDimensions } from '../src/engine/roads/expanded-streets.js';
-import { radialBuildingSites, fillVacantRadialBlocks } from '../src/city/semantics/radial-blocks.js';
-import { refineHabitableFootprints, buildingFootprintLimits } from '../src/city/semantics/habitable-buildings.js';
+import { radialBuildingSites, fillVacantRadialBlocks } from '../src/engine/parcels/radial-blocks.js';
+import { refineHabitableFootprints, buildingFootprintLimits } from '../src/engine/parcels/habitable-buildings.js';
 import { createMapCheckpoints, defaults, generateMap } from '../public/vendor/mapgenerator/engine.mjs';
 
 const coords = (...points) => points.map(([x, y]) => ({ x, y }));

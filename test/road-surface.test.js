@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { line, polygon, point, empty, subtract, union, offsetLine, surfaceBand } from '../src/city/semantics/geometry.js';
+import { line, polygon, point, empty, subtract, union, offsetLine, surfaceBand } from '../src/engine/geometry/geometry.js';
 import { validateSurface, exposedTail, redundantBranch } from '../src/engine/roads/road-surface.js';
 import { refineRoadNetwork } from '../src/engine/roads/road-refinement.js';
 import { planExpandedStreets, finalizeExpandedStreets } from '../src/engine/roads/expanded-streets.js';

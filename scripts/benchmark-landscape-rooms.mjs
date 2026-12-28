@@ -3,11 +3,11 @@ import path from 'node:path';
 import { createMapCheckpoints, defaults } from '../public/vendor/mapgenerator/engine.mjs';
 import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
 import { createPedestrianStages, buildPedestrianSemantics } from '../src/city/semantics/index.js';
-import { parkPathDefaults } from '../src/city/semantics/large-park-settings.js';
-import { robotDefaults } from '../src/city/semantics/robot.js';
+import { parkPathDefaults } from '../src/engine/parks/large-park-settings.js';
+import { robotDefaults } from '../src/engine/pedestrian/robot.js';
 import { createParkContactSheet } from '../src/city/large-park-diagrams.js';
-import { parkLayoutDiagnostics } from '../src/city/semantics/park-layout-diagnostics.js';
-import { readGeometry, intersection } from '../src/city/semantics/geometry.js';
+import { parkLayoutDiagnostics } from '../src/engine/parks/park-layout-diagnostics.js';
+import { readGeometry, intersection } from '../src/engine/geometry/geometry.js';
 
 const [destination,seedFilter='all',mode='reference']=process.argv.slice(2);
 if(!destination)throw new Error('Usage: node scripts/benchmark-landscape-rooms.mjs <output> <seed|all> [reference|unseen|unseen-full|baseline-only]');

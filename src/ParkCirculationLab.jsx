@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import { algorithms, newSeed, generateShape, generateEntrances, initialSite } from './city/park-circulation-lab.js';
 import { normalizeUpstream } from './city/park-upstream-format.js';
 import {geometryPath} from './city/large-park-diagrams.js';
-import {readGeometry,write,union,polygon} from './city/semantics/geometry.js';
+import {readGeometry,write,union,polygon} from './engine/geometry/geometry.js';
 
 const terrainColor=type=>/water|pond|lake/.test(type)?'#a5d6ef':/garden|flower|plant/.test(type)?'#9ab886':/sand|earth|gravel/.test(type)?'#dac7a8':/pav|concrete|plaza|tile/.test(type)?'#e9e2d5':'#b9d6a1';
 function Feature({item}){

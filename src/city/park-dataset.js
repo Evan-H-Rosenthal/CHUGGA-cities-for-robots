@@ -1,4 +1,4 @@
-import { cleanArea, intersection, point, polygon, polygons, readGeometry, spatialIndex, subtract, union, write } from './semantics/geometry.js';
+import { cleanArea, intersection, point, polygon, polygons, readGeometry, spatialIndex, subtract, union, write } from '../engine/geometry/geometry.js';
 
 const area=(a,b)=>cleanArea(intersection(a,b));
 const shapes=geometry=>geometry?polygons(readGeometry(geometry)):[];

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRandom } from '../src/streets/geometry.js';
-import { polygon, line, union, intersection, point } from '../src/city/semantics/geometry.js';
-import { treeRecord, treeArchetypes, canopyFootprint } from '../src/city/semantics/tree-model.js';
-import { plantVegetation, linearPlanting, perimeterPlanting } from '../src/city/semantics/vegetation.js';
+import { polygon, line, union, intersection, point } from '../src/engine/geometry/geometry.js';
+import { treeRecord, treeArchetypes, canopyFootprint } from '../src/engine/furnishings/tree-model.js';
+import { plantVegetation, linearPlanting, perimeterPlanting } from '../src/engine/furnishings/vegetation.js';
 const region=polygon([[0,0],[60,0],[60,40],[0,40]]);
 test('five tree archetypes mature proportionally and retain separate geometry',()=>{
   for(const [archetype,ranges] of Object.entries(treeArchetypes)){

@@ -5,25 +5,25 @@ import { isAvenue, metricRoadWidths, originalRoadWidths } from '../mapgenerator-
 import {
   cleanArea, empty, cleanPoints, point, edges, intersection, line, lines, polygon, polygonal,
   polygons, seam, spatialIndex, streetBuffer, surfaceBand, subtract, union, write, readGeometry
-} from './geometry.js';
-import { compoundRoadJunctions, intersectionLegs, parkPathWidth, roadCrossings } from './links.js';
-import { evaluateClearance } from './clearance.js';
-import { insetLot, shorelineSetback } from './land-use.js';
-import { parkSidewalkWidth } from './park-perimeter.js';
-import { placeStreetFurniture, writeFurniture } from './furniture.js';
+} from '../../engine/geometry/geometry.js';
+import { compoundRoadJunctions, intersectionLegs, parkPathWidth, roadCrossings } from '../../engine/pedestrian/links.js';
+import { evaluateClearance } from '../../engine/validation/clearance.js';
+import { insetLot, shorelineSetback } from '../../engine/parcels/land-use.js';
+import { parkSidewalkWidth } from '../../engine/parks/park-perimeter.js';
+import { placeStreetFurniture, writeFurniture } from '../../engine/furnishings/furniture.js';
 import { planIntersectionTraffic } from '../../engine/roads/intersection-traffic.js';
 import { neighborhoodOneWays } from '../../engine/roads/one-way.js';
 import { normalizeRadialStreets } from '../../engine/roads/radial-streets.js';
-import { radialBuildingSites, describeRadialSites } from './radial-blocks.js';
-import { inspectCivicSurfaces } from './civic-diagnostics.js';
+import { radialBuildingSites, describeRadialSites } from '../../engine/parcels/radial-blocks.js';
+import { inspectCivicSurfaces } from '../../engine/validation/civic-diagnostics.js';
 import { refineRoadNetwork, inspectRoadNetwork, inspectTrafficApproaches } from '../../engine/roads/road-refinement.js';
 import { finalizeExpandedStreets, planExpandedStreets, prepareStreetProfiles } from '../../engine/roads/expanded-streets.js';
-import { planLargePark } from './large-park-planner.js';
-import { planLandscapePark } from './landscape-park-planner.js';
-import { planLandscapeComposition } from './landscape-composition-planner.js';
-import { compositionDiagnostics } from './landscape-composition-diagnostics.js';
-import { parkLayoutDiagnostics } from './park-layout-diagnostics.js';
-import { areaRegions, masked } from './stage-geometry.js';
+import { planLargePark } from '../../engine/parks/large-park-planner.js';
+import { planLandscapePark } from '../../engine/parks/landscape-park-planner.js';
+import { planLandscapeComposition } from '../../engine/parks/landscape-composition-planner.js';
+import { compositionDiagnostics } from '../../engine/parks/landscape-composition-diagnostics.js';
+import { parkLayoutDiagnostics } from '../../engine/parks/park-layout-diagnostics.js';
+import { areaRegions, masked } from '../../engine/geometry/stage-geometry.js';
 import { prepareBuildings } from './building-stage.js';
 
 // The map's original visible carriageway widths, without display outlines.

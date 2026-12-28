@@ -1,7 +1,7 @@
 import * as jstsModule from 'jsts';
 import { architecturalOverlayPrimitives, architecturalOverlayStyles, ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION } from './plaza-architectural-overlay.js';
 import { validateArchitecturalExport } from './plaza-export-validation.js';
-import { angularBuffer, edges, intersection, line, lines, point, polygon, polygons, spatialIndex, union, write } from './semantics/geometry.js';
+import { angularBuffer, edges, intersection, line, lines, point, polygon, polygons, spatialIndex, union, write } from '../engine/geometry/geometry.js';
 
 const jsts = jstsModule.default ?? jstsModule;
 const reader = new jsts.io.GeoJSONReader();

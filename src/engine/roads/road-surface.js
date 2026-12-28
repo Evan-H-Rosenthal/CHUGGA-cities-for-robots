@@ -1,5 +1,5 @@
 import { cleanPoints, containsPoint, edges, intersection, lines, point, polygon, polygons,
-  spatialIndex, subtract, surfaceBand, union, write, xy } from '../../city/semantics/geometry.js';
+  spatialIndex, subtract, surfaceBand, union, write, xy } from '../geometry/geometry.js';
 
 // Only remove a redundant connection if its two ends already lie on the
 // same uninterrupted higher-priority receiver and no side street depends on it.

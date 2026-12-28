@@ -5,18 +5,18 @@ import { avenueMedians, metricRoadDisplay } from '../../engine/roads/metric-road
 import {
   areaTolerance, cleanArea, empty, point, intersection, polygonal, polygons, spatialIndex, subtract,
   union, write
-} from './geometry.js';
-import { parkingFeatures } from './parking.js';
-import { parkPathWidth, roadCrossings } from './links.js';
-import { pedestrianBridges } from './bridges.js';
-import { coastalSidewalkWidth, lotFeatures, shorelineSetback, vacantParkArea } from './land-use.js';
-import { parkSidewalkWidth } from './park-perimeter.js';
+} from '../../engine/geometry/geometry.js';
+import { parkingFeatures } from '../../engine/parcels/parking.js';
+import { parkPathWidth, roadCrossings } from '../../engine/pedestrian/links.js';
+import { pedestrianBridges } from '../../engine/pedestrian/bridges.js';
+import { coastalSidewalkWidth, lotFeatures, shorelineSetback, vacantParkArea } from '../../engine/parcels/land-use.js';
+import { parkSidewalkWidth } from '../../engine/parks/park-perimeter.js';
 import { finalizeExpandedStreets, laneDimensions } from '../../engine/roads/expanded-streets.js';
-import { describeBuildingEntrances, recheckBuildingEntrances } from './buildings.js';
-import { fencedGreenspace } from './plazas.js';
-import { treeRecord } from './tree-model.js';
-import { describeMiniPark } from './mini-park-planner.js';
-import { masked, maskedSequential } from './stage-geometry.js';
+import { describeBuildingEntrances, recheckBuildingEntrances } from '../../engine/parcels/buildings.js';
+import { fencedGreenspace } from '../../engine/plazas/plazas.js';
+import { treeRecord } from '../../engine/furnishings/tree-model.js';
+import { describeMiniPark } from '../../engine/parks/mini-park-planner.js';
+import { masked, maskedSequential } from '../../engine/geometry/stage-geometry.js';
 import { furnishGround } from './furniture-stage.js';
 
 function resolveOpenSpace(candidates, buildingPlans, pedestrian, curbs) {

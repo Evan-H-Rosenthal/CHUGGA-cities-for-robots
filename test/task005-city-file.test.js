@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { readCity, writeCity } from '../scripts/task005/city-file.mjs';
-import { readGeometry, point, polygon } from '../src/city/semantics/geometry.js';
+import { readGeometry, point, polygon } from '../src/engine/geometry/geometry.js';
 
 const example = new URL('./fixtures/TASK-005/city.json', import.meta.url);
 const original = () => JSON.parse(readFileSync(example, 'utf8'));

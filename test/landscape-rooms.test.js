@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { polygon, point, line, union, intersection, subtract, readGeometry as read } from '../src/city/semantics/geometry.js';
-import { planLandscapePark } from '../src/city/semantics/landscape-park-planner.js';
-import { constrainedLandscapeSpline } from '../src/city/semantics/landscape-paths.js';
+import { polygon, point, line, union, intersection, subtract, readGeometry as read } from '../src/engine/geometry/geometry.js';
+import { planLandscapePark } from '../src/engine/parks/landscape-park-planner.js';
+import { constrainedLandscapeSpline } from '../src/engine/parks/landscape-paths.js';
 
 const box=(x,y,w,h)=>polygon([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
 const fixture=(shape,seed)=>{const land=shape.buffer(2.4);return {id:'synthetic',shape,land,pavement:subtract(land.buffer(8),land),seed};};

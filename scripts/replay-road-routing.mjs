@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRoadSvg } from '../src/city/road-export.js';
-import { readGeometry, polygon, subtract, spatialIndex, union, point } from '../src/city/semantics/geometry.js';
+import { readGeometry, polygon, subtract, spatialIndex, union, point } from '../src/engine/geometry/geometry.js';
 import { planExpandedStreets, finalizeExpandedStreets } from '../src/engine/roads/expanded-streets.js';
 import { planIntersectionTraffic } from '../src/engine/roads/intersection-traffic.js';
 import { inspectTrafficApproaches } from '../src/engine/roads/road-refinement.js';
-import { roadCrossings } from '../src/city/semantics/links.js';
+import { roadCrossings } from '../src/engine/pedestrian/links.js';
 import { seededRandom } from '../src/streets/geometry.js';
 import { expandedDefaults } from '../src/city/mapgenerator-profiles.js';
 

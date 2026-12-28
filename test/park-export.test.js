@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateSync } from 'node:zlib';
-import { polygon,write } from '../src/city/semantics/geometry.js';
+import { polygon,write } from '../src/engine/geometry/geometry.js';
 import { createParkDataset,parkDiagnostics } from '../src/city/park-dataset.js';
 import { createParkPdf,createParkSvg } from '../src/city/park-contact-sheets.js';
 const box=(x,y,w,h)=>write(polygon([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]));

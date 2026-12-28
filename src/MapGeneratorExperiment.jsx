@@ -7,7 +7,7 @@ import { IntersectionTrafficOverlay, TrafficInspector } from './IntersectionTraf
 import { expandedDefaults, lanesPerDirection, metricRoadWidths, originalRoadWidths, streetGenerationSettings } from './city/mapgenerator-profiles.js';
 import { ScaleReferences } from './ScaleReferences.jsx';
 import { contains } from './city/urban/geometry.js';
-import { robotDefaults, robotFields, validRobot } from './city/semantics/robot.js';
+import { robotDefaults, robotFields, validRobot } from './engine/pedestrian/robot.js';
 
 const primary = [
   ['width', 'Width (m)'], ['height', 'Height (m)'], ['minorSpacing', 'Local street spacing (m)'],
@@ -313,7 +313,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
     setTrafficSelection(null);
     setSemanticBusy(true);
     setSemanticError('');
-    const analysis = new Worker(new URL('./city/semantics/semantics.worker.js', import.meta.url), { type: 'module' });
+    const analysis = new Worker(new URL('./workers/semantics.worker.js', import.meta.url), { type: 'module' });
     semanticWorker.current = analysis;
     analysis.onmessage = ({ data }) => {
       if (semanticWorker.current !== analysis) return;

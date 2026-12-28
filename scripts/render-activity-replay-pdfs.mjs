@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as jstsModule from 'jsts';
-import { cleanArea, intersection, line, polygons, subtract, union, write } from '../src/city/semantics/geometry.js';
+import { cleanArea, intersection, line, polygons, subtract, union, write } from '../src/engine/geometry/geometry.js';
 import { architecturalOverlayPrimitives, ARCHITECTURAL_OVERLAY_VERSION, ACTIVITY_OVERLAY_VERSION } from '../src/city/plaza-architectural-overlay.js';
 import { createPlazaPdf } from '../src/city/plaza-contact-sheets.js';
 

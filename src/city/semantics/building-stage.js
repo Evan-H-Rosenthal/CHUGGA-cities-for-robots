@@ -3,18 +3,18 @@ import { reserveStreetCorridors } from '../../engine/roads/metric-roads.js';
 import {
   cleanArea, empty, point, edges, intersection, lines, overlayGuard, polygonal, polygons, seam,
   spatialIndex, subtract, union
-} from './geometry.js';
-import { narrowMiniPark, planParking } from './parking.js';
-import { parkNetwork, roadCrossings } from './links.js';
-import { classifyVacantLots, coastalSidewalks, insetLot, waterfrontParcels } from './land-use.js';
-import { fencePark, parkSidewalkWidth } from './park-perimeter.js';
-import { fillVacantRadialBlocks } from './radial-blocks.js';
-import { refineHabitableFootprints } from './habitable-buildings.js';
-import { describeBuildingEntrances, planBuildingEntrances } from './buildings.js';
-import { findPlazaCandidates } from './plazas.js';
-import { smallParkPaths, smallParkPathWidth } from './small-parks.js';
-import { planMiniParks, openCellsFrontage } from './mini-park-planner.js';
-import { areaRegions, masked } from './stage-geometry.js';
+} from '../../engine/geometry/geometry.js';
+import { narrowMiniPark, planParking } from '../../engine/parcels/parking.js';
+import { parkNetwork, roadCrossings } from '../../engine/pedestrian/links.js';
+import { classifyVacantLots, coastalSidewalks, insetLot, waterfrontParcels } from '../../engine/parcels/land-use.js';
+import { fencePark, parkSidewalkWidth } from '../../engine/parks/park-perimeter.js';
+import { fillVacantRadialBlocks } from '../../engine/parcels/radial-blocks.js';
+import { refineHabitableFootprints } from '../../engine/parcels/habitable-buildings.js';
+import { describeBuildingEntrances, planBuildingEntrances } from '../../engine/parcels/buildings.js';
+import { findPlazaCandidates } from '../../engine/plazas/plazas.js';
+import { smallParkPaths, smallParkPathWidth } from '../../engine/parks/small-parks.js';
+import { planMiniParks, openCellsFrontage } from '../../engine/parks/mini-park-planner.js';
+import { areaRegions, masked } from '../../engine/geometry/stage-geometry.js';
 import { prepareGround } from './ground-stage.js';
 
 export function prepareBuildings({

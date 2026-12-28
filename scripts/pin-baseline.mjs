@@ -8,8 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import { buildEngine } from '../vendor/mapgenerator/build.mjs';
 import { expandedDefaults, streetGenerationSettings } from '../src/city/mapgenerator-profiles.js';
-import { robotDefaults } from '../src/city/semantics/robot.js';
-import { amenityDefaults } from '../src/city/semantics/plaza-activity-settings.js';
+import { robotDefaults } from '../src/engine/pedestrian/robot.js';
+import { amenityDefaults } from '../src/engine/plazas/plaza-activity-settings.js';
 import { createPedestrianStages, buildPedestrianSemantics } from '../src/city/semantics/index.js';
 import { inspectTrafficApproaches } from '../src/engine/roads/road-refinement.js';
 

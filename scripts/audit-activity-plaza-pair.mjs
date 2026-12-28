@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as jstsModule from 'jsts';
-import { point, polygons, spatialIndex, union } from '../src/city/semantics/geometry.js';
+import { point, polygons, spatialIndex, union } from '../src/engine/geometry/geometry.js';
 
 const directory=process.argv[2];
 if(!directory)throw new Error('Usage: node scripts/audit-activity-plaza-pair.mjs <seed comparison directory>');

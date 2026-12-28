@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { polygon, point, intersection, subtract, readGeometry as read } from '../src/city/semantics/geometry.js';
-import { planLandscapeComposition } from '../src/city/semantics/landscape-composition-planner.js';
+import { polygon, point, intersection, subtract, readGeometry as read } from '../src/engine/geometry/geometry.js';
+import { planLandscapeComposition } from '../src/engine/parks/landscape-composition-planner.js';
 
 function plan(shape,seed){const land=shape.buffer(2.4);return planLandscapeComposition({id:'synthetic',shape,land,pavement:subtract(land.buffer(8),land),seed});}
 function validate(result){

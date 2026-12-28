@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { line, point, polygon, polygons, subtract, union, write } from '../src/city/semantics/geometry.js';
-import { placeComposedPlazaFurniture } from '../src/city/semantics/composed-plaza-furniture.js';
-import { allocatePlazaAmenities } from '../src/city/semantics/plaza-activity-program.js';
-import { amenityDefaults, vendorVariants } from '../src/city/semantics/plaza-activity-settings.js';
+import { line, point, polygon, polygons, subtract, union, write } from '../src/engine/geometry/geometry.js';
+import { placeComposedPlazaFurniture } from '../src/engine/plazas/composed-plaza-furniture.js';
+import { allocatePlazaAmenities } from '../src/engine/plazas/plaza-activity-program.js';
+import { amenityDefaults, vendorVariants } from '../src/engine/plazas/plaza-activity-settings.js';
 import { architecturalOverlayPrimitives, ACTIVITY_OVERLAY_VERSION } from '../src/city/plaza-architectural-overlay.js';
 import { createPlazaDataset, ACTIVITY_PLAZA_SCHEMA } from '../src/city/plaza-dataset.js';
 import { createPlazaPdf } from '../src/city/plaza-contact-sheets.js';
 import { architecturalTraceRecords } from '../src/city/plaza-export-validation.js';
-import { writeFurniture } from '../src/city/semantics/furniture.js';
-import { robotDefaults } from '../src/city/semantics/robot.js';
+import { writeFurniture } from '../src/engine/furnishings/furniture.js';
+import { robotDefaults } from '../src/engine/pedestrian/robot.js';
 
 const box=(l,t,r,b)=>polygon([[l,t],[r,t],[r,b],[l,b]]);
 const goals=(...kinds)=>Object.fromEntries(Object.keys(amenityDefaults).map(key=>[key,kinds.includes(key)?100:0]));

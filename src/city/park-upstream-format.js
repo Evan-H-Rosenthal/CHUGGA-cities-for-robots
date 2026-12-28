@@ -1,4 +1,4 @@
-import { readGeometry as read, write, polygon, polygons, line, union, intersection, subtract, cleanArea } from './semantics/geometry.js';
+import { readGeometry as read, write, polygon, polygons, line, union, intersection, subtract, cleanArea } from '../engine/geometry/geometry.js';
 
 function bezier(points){
   if(points.length!==4)return points;

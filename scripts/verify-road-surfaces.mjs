@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-import { readGeometry, polygon, intersection, point, subtract, localPolygons, union, spatialIndex } from '../src/city/semantics/geometry.js';
+import { readGeometry, polygon, intersection, point, subtract, localPolygons, union, spatialIndex } from '../src/engine/geometry/geometry.js';
 import { validateSurface } from '../src/engine/roads/road-surface.js';
 import { createRoadSvg } from '../src/city/road-export.js';
-import { surfaceBand } from '../src/city/semantics/geometry.js';
+import { surfaceBand } from '../src/engine/geometry/geometry.js';
 
 const root=process.argv[2];
 for(const seed of fs.readdirSync(root)){
