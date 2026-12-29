@@ -17,7 +17,7 @@ Junction movement classification still uses relative approach bearings and exist
 Road export diagnostics distinguish lane-less junctions from junctions without a geometrically valid movement, and include the empty approaches with their reasons, valid movement counts and directed lane-graph metrics. Graph nodes represent exposed lane centerline pieces. Edges represent matching section continuations or valid intersection movements. Strongly connected components measure mutual reachability under that directed model.
 
 ```sh
-node scripts/replay/replay-road-routing.mjs Exports/RoadRoutingEvaluation
+node scripts/replay/replay-road-routing.mjs Workspace/RoadRoutingEvaluation
 ```
 
 The replay compares all six recent stage-two exports on their exact saved roads and lane cross-sections, and reconstructs the traffic layout, masks and provisional crossings. This isolates routing and junction organization from city regeneration. It does not replay the furniture or physical signal-pole planner. Each seed's diagnostic JSON records the source export and maps the two cited reference junctions back to the resulting controller by coordinates. The SVG traces the compound envelopes over the street network. A small outward-angle difference is still counted in the legacy bearing-pair metric even when the roads are distinct, as can happen at two external portals of a compound junction.

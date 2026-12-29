@@ -18,7 +18,7 @@ foreach ($seed in $pin.cases.PSObject.Properties.Name) {
     node scripts/baseline/pin-baseline.mjs $seed $runName
     if ($LASTEXITCODE) { throw "Generation failed for $seed" }
 }
-node scripts/baseline/check-baseline.mjs docs/baseline-v1.json "Exports/baselines/$runName"
+node scripts/baseline/check-baseline.mjs docs/baseline-v1.json "Workspace/baselines/$runName"
 ```
 
 The runner starts a new process per city and uses the current application defaults
@@ -30,7 +30,7 @@ after the generator revision and is identified separately by its hash.
 
 The small JSON pin records shared provenance, resolved stage inputs and SHA-256
 hashes of uncompressed JSON. The complete local files are in
-`Exports/baselines/{first,repeat}/<seed>/`. Each folder contains its own engine,
+`Workspace/baselines/{first,repeat}/<seed>/`. Each folder contains its own engine,
 manifest, stage snapshots and road data. Existing seed folders are protected
 against overwrite. A missing completion marker indicates an interrupted run.
 Earlier exports remain historical examples with varying settings. [Local run policy](TASK-004.md#local-evidence)
@@ -61,7 +61,7 @@ and several flags can have the same underlying cause.
 To verify the two local recording runs against each other:
 
 ```powershell
-node scripts/baseline/check-baseline.mjs Exports/baselines/first Exports/baselines/repeat
+node scripts/baseline/check-baseline.mjs Workspace/baselines/first Workspace/baselines/repeat
 ```
 
 Run times are stored separately. The original recordings ran concurrently.

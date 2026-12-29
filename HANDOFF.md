@@ -76,10 +76,10 @@ The npm pretest hook rebuilds public/vendor/mapgenerator/engine.mjs. Predev and 
 First run the isolated detector fixtures. Then scan original saved geometry without edits. Rebuild Stage 2 into a separate directory for a controlled before/after comparison. Allow several minutes. Check for duplicate dated reference folders because the benchmark selects the first matching extracted directory under Exports. Verify baselineSource in each output. The benchmark needs the original extracted road folders, including roads.json. ZIP files alone are insufficient.
 
 ~~~powershell
-node scripts/scan-corridors.mjs Exports/Surface Exports/Audit01/Original
-node scripts/benchmark-road-refinement.mjs Exports/Audit01/Generated --corridors 540810844 1622297815 2378081591 2830733702 2869955579
-node scripts/scan-corridors.mjs Exports/Audit01/Generated Exports/Audit01/Views
-node scripts/verify-road-surfaces.mjs Exports/Audit01/Generated
+node scripts/scan-corridors.mjs Workspace/Surface Workspace/Audit01/Original
+node scripts/benchmark-road-refinement.mjs Workspace/Audit01/Generated --corridors 540810844 1622297815 2378081591 2830733702 2869955579
+node scripts/scan-corridors.mjs Workspace/Audit01/Generated Workspace/Audit01/Views
+node scripts/verify-road-surfaces.mjs Workspace/Audit01/Generated
 ~~~
 
 The last command updates the generated reports in place. Run it on a working copy. For a surface-only comparison use --surface in place of --corridors and another output directory. Earlier routing examples have a separate suite in road-routing-refinement.md. The original scan and the regenerated baseline differed by one patch on 2378081591. Compare the same-run before/after for repair effects. Do not mix the two baselines.

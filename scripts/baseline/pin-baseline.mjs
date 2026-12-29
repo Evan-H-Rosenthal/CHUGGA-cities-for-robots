@@ -19,8 +19,8 @@ if (!cases.includes(seed) || !/^[\w-]+$/.test(run ?? '')) throw Error('Expected 
 const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim();
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const readHash = file => sha(fs.readFileSync(file));
-const dir = 'Exports/baselines/'+run+'/'+seed;
-fs.mkdirSync('Exports/baselines/'+run,{recursive:true});
+const dir = 'Workspace/baselines/'+run+'/'+seed;
+fs.mkdirSync('Workspace/baselines/'+run,{recursive:true});
 fs.mkdirSync(dir);
 const revision = git('rev-parse','HEAD');
 const changes = git('status','--porcelain','-uno');

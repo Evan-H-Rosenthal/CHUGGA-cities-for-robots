@@ -17,9 +17,9 @@ The pass runs after existing road refinement and before the parcel graph, pocket
 ## Reproduction
 
     node --test test/corridor-conflicts.test.js
-    node scripts/audit/scan-corridors.mjs Exports/Surface Exports/CorridorOriginal
-    node scripts/benchmark/benchmark-road-refinement.mjs Exports/CorridorVerified --corridors 540810844 1622297815 2378081591 2830733702 2869955579
-    node scripts/audit/scan-corridors.mjs Exports/CorridorVerified Exports/CorridorViews
+    node scripts/audit/scan-corridors.mjs Workspace/Surface Workspace/CorridorOriginal
+    node scripts/benchmark/benchmark-road-refinement.mjs Workspace/CorridorVerified --corridors 540810844 1622297815 2378081591 2830733702 2869955579
+    node scripts/audit/scan-corridors.mjs Workspace/CorridorVerified Workspace/CorridorViews
 
 The first scan reads the saved road exports directly. The benchmark regenerates Stage 2 using saved settings and seed. The last scan generates an SVG per remaining patch plus the before/after atlas. Counts below compare the two passes on the same regenerated input. The saved-file scan differed by one additional overlap on 2378081591. Counts include self-overlap in the pavement column.
 

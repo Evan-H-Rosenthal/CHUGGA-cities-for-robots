@@ -12,7 +12,7 @@ Start each thread here. The Developer and Auditor share Git history and may shar
 
 ## Working together
 
-Coordinate ownership through the task. Avoid concurrent edits to the same files. Use a separate worktree for independent generation if the shared checkout is changing. Preserve other work, prior checkpoints, upstream notices and original exports. Stage only intended paths. Commit and push when authorized by the owner. Use fresh output folders under `Exports/` and keep bulk artifacts out of source commits.
+Coordinate ownership through the task. Avoid concurrent edits to the same files. Use a separate worktree for independent generation if the shared checkout is changing. Preserve other work, prior checkpoints, upstream notices and original exports. Stage only intended paths. Commit and push when authorized by the owner. Use fresh output folders under `Workspace/` and keep bulk artifacts out of source commits.
 
 Keep seed order, feature inheritance, metric units, geometry precision and downstream invalidation explicit. Distinguish visible pavement, walking surfaces, robot clearance and directed lanes. Follow [architecture](docs/architecture.md) for code ownership.
 

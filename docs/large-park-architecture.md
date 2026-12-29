@@ -54,13 +54,13 @@ The benchmark generates the established 1000 × 750 m development seed through S
 
 All seven plans replayed identically, had zero incompatible facility/path overlaps and zero uncovered graph edges. Across the three complete cities, all 33 newly planned park entrances retain pedestrian and robot access, and all 35 facility destinations and building delivery targets retain robot access. The final physical path mask covers all 186 graph edges across these five parks. Citywide surface validation reports zero invalid or overlapping semantic polygons in these three cities. The existing citywide diagnostics still include some legacy park entrance or crossing issues. The largest lawn component represents roughly 22–91% of lawn area, depending on park geometry and network. Average park-stage runtime, measured across two replays per city, ranged from about 0.46 to 2.69 seconds. The new programs include gathering, balanced, cultural and recreational parks. Landscape programs are also available. No rare pond bridge occurred in these four seeds; a controlled synthetic bridge test verifies the deck and landing construction and rejection of obstructed or unnecessary spans. The largest development seed was validated at the new park checkpoint, with final clearance tested on the three smaller complete cities.
 
-Benchmark outputs include full park plans, validation and SVG contact sheets in `Exports/Large-Park-Architecture-Evaluation`. To reproduce:
+Benchmark outputs include full park plans, validation and SVG contact sheets in `Workspace/Large-Park-Architecture-Evaluation`. To reproduce:
 
 ```sh
-node scripts/benchmark/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 1220169039 1000 750 park-only
-node scripts/benchmark/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 42 500 500 full
-node scripts/benchmark/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 100 500 500 full
-node scripts/benchmark/benchmark-large-parks.mjs "Exports/Large-Park-Architecture-Evaluation" 300 500 500 full
+node scripts/benchmark/benchmark-large-parks.mjs "Workspace/Large-Park-Architecture-Evaluation" 1220169039 1000 750 park-only
+node scripts/benchmark/benchmark-large-parks.mjs "Workspace/Large-Park-Architecture-Evaluation" 42 500 500 full
+node scripts/benchmark/benchmark-large-parks.mjs "Workspace/Large-Park-Architecture-Evaluation" 100 500 500 full
+node scripts/benchmark/benchmark-large-parks.mjs "Workspace/Large-Park-Architecture-Evaluation" 300 500 500 full
 ```
 
 Synthetic tests exercise rectangular and irregular parks, narrow sites, determinism, facility collisions, graph topology, metric bridge landings, tree metadata and the independent generation dependency. Detailed furniture, tree distribution, terrain elevation, simulation behavior and architectural meshes are outside this checkpoint's scope.

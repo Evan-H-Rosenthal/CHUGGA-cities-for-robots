@@ -10,7 +10,7 @@ From the repository root with Node 22.14.0 and dependencies installed (`npm ci` 
 node --test test/task005-city-file.test.js
 ```
 
-The [checks](../test/task005-city-file.test.js) print a fresh `Exports/TASK-005-*/city.json` path. Open that file to inspect the saved records. Look for 19 passing checks. The command copies the example through the writer, reads the copy, checks landmarks and links against fixed expectations and tries malformed inputs. It runs without the browser, a city rebuild or a live server.
+The [checks](../test/task005-city-file.test.js) print a fresh `Workspace/TASK-005-*/city.json` path. Open that file to inspect the saved records. Look for 19 passing checks. The command copies the example through the writer, reads the copy, checks landmarks and links against fixed expectations and tries malformed inputs. It runs without the browser, a city rebuild or a live server.
 
 The [reader and writer](../src/contracts/city-example/city-file.mjs) use Node's file system and accept paths or file URLs. `readCity(path)` returns the parsed document. `writeCity(path, city)` validates first and creates a new UTF-8 JSON file. An existing destination raises an error. Supply ordinary JSON values.
 
@@ -55,14 +55,14 @@ Feature geometry uses Polygon for areas, LineString for streets, lanes and movem
 
 ## Source and independent reproduction
 
-The [source manifest](../Exports/baselines/task002-3aa23cc/540810844/manifest.json) records seed `540810844`, checkpoint `mapgenerator-corridors`, the full generation revision and six effective stage arguments in [generation order](architecture.md#generation-checkpoints). Preserve the settings as a record of the run. The two SHA-256 values fingerprint the decompressed roads and clearance JSON bytes. The metadata records the original generation commit. The code candidate and handoff are recorded separately in the [task](tasks/TASK-005.md).
+The [source manifest](../Workspace/baselines/task002-3aa23cc/540810844/manifest.json) records seed `540810844`, checkpoint `mapgenerator-corridors`, the full generation revision and six effective stage arguments in [generation order](architecture.md#generation-checkpoints). Preserve the settings as a record of the run. The two SHA-256 values fingerprint the decompressed roads and clearance JSON bytes. The metadata records the original generation commit. The code candidate and handoff are recorded separately in the [task](tasks/TASK-005.md).
 
 [Capture](../scripts/examples/capture-city-example.mjs) checks both fingerprints, reads provisional vehicle records from the [stage 2 road snapshot](road-export.md) and takes the furnished city and access results from stage 6, following the [park export](park-export.md). For robot width 0.569 m, length 0.678 m and margin 0.15 m on each side, the [clearance check](../src/engine/validation/clearance.js) fits a disk of diameter `hypot(width,length) + 2 * margin`. It reads the final connected region containing the delivery point. The approach width is a useful check. Reaching the correct component also matters.
 
 For a one-time comparison with the original tracked evidence, run this additional command from the root. It compares the projection with the sample after parsing. Both original snapshots and the example stay in place.
 
 ```sh
-node --input-type=module -e "import assert from 'node:assert/strict'; import {captureSample} from './scripts/examples/capture-city-example.mjs'; import {readCity} from './src/contracts/city-example/city-file.mjs'; assert.deepEqual(captureSample('Exports/baselines/task002-3aa23cc/540810844'),readCity('test/fixtures/city-example/city.json'))"
+node --input-type=module -e "import assert from 'node:assert/strict'; import {captureSample} from './scripts/examples/capture-city-example.mjs'; import {readCity} from './src/contracts/city-example/city-file.mjs'; assert.deepEqual(captureSample('Workspace/baselines/task002-3aa23cc/540810844'),readCity('test/fixtures/city-example/city.json'))"
 ```
 
 This is an isolated example for a reader. Existing export buttons, pins, the stage worker and downstream tools keep their existing behavior. See [ADR-002](decisions/ADR-002.md) for scope and tradeoffs.

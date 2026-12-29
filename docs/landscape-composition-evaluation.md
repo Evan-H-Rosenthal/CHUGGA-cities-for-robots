@@ -82,11 +82,11 @@ The diagnostic harness computes length and density by hierarchy, unioned surface
 Run from the repository root with the seven original exports available.
 
 ```sh
-node scripts/benchmark/benchmark-landscape-composition.mjs Exports/Landscape-Composition-Evaluation all baseline-only
-node scripts/benchmark/benchmark-landscape-composition.mjs Exports/Landscape-Composition-Evaluation all reference
-node scripts/benchmark/benchmark-landscape-composition.mjs Exports/Landscape-Composition-Evaluation all unseen-full
-node scripts/benchmark/benchmark-landscape-composition.mjs Exports/Landscape-Composition-Evaluation all synthetic
-node scripts/benchmark/benchmark-landscape-composition.mjs Exports/Landscape-Composition-Evaluation all summary
+node scripts/benchmark/benchmark-landscape-composition.mjs Workspace/Landscape-Composition-Evaluation all baseline-only
+node scripts/benchmark/benchmark-landscape-composition.mjs Workspace/Landscape-Composition-Evaluation all reference
+node scripts/benchmark/benchmark-landscape-composition.mjs Workspace/Landscape-Composition-Evaluation all unseen-full
+node scripts/benchmark/benchmark-landscape-composition.mjs Workspace/Landscape-Composition-Evaluation all synthetic
+node scripts/benchmark/benchmark-landscape-composition.mjs Workspace/Landscape-Composition-Evaluation all summary
 ```
 
 The benchmark regenerates both planners on common streets, compares an independent second run of the new park stage, and writes programmatic plans and SVG contact sheets by seed. Additional seeds proceed through final city clearance. Synthetic narrow, triangular, concave and large park layouts are also exported.

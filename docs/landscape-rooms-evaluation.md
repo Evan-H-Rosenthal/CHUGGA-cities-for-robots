@@ -4,7 +4,7 @@ The new default checkpoint, **Upstream Civic Centers · Landscape Rooms**, repla
 
 ## Regression evidence
 
-Five browser exports in `Exports/CHUGGA-large-parks-*` contain eleven parks at 1000 × 750 m. The seeds are 2491458252, 2984294238, 3885250531, 3927137062 and 4182789191. Four exports were made after Step 3 and one after Step 7. `scripts/benchmark/benchmark-landscape-rooms.mjs` reads the actual exported structured geometry and recomputes comparable metrics. It also regenerates both planners using identical street geometry, settings and seeds. The regenerated boundaries overlap the original export boundaries by 98.7–100% by area; paired regenerated boundaries and pavement match exactly. A second invocation of the new park stage matches its first serialized result for each seed.
+Five browser exports in `Workspace/CHUGGA-large-parks-*` contain eleven parks at 1000 × 750 m. The seeds are 2491458252, 2984294238, 3885250531, 3927137062 and 4182789191. Four exports were made after Step 3 and one after Step 7. `scripts/benchmark/benchmark-landscape-rooms.mjs` reads the actual exported structured geometry and recomputes comparable metrics. It also regenerates both planners using identical street geometry, settings and seeds. The regenerated boundaries overlap the original export boundaries by 98.7–100% by area; paired regenerated boundaries and pavement match exactly. A second invocation of the new park stage matches its first serialized result for each seed.
 
 | Metric (per-park mean unless stated) | Original exports | Regenerated legacy | Landscape Rooms |
 | --- | ---: | ---: | ---: |
@@ -59,9 +59,9 @@ The map provides a Landscape room boundaries toggle, alongside the existing rout
 From the project root, with the five original exports available:
 
 ```sh
-node scripts/benchmark/benchmark-landscape-rooms.mjs Exports/Landscape-Rooms-Evaluation all baseline-only
-node scripts/benchmark/benchmark-landscape-rooms.mjs Exports/Landscape-Rooms-Evaluation all reference
-node scripts/benchmark/benchmark-landscape-rooms.mjs Exports/Landscape-Rooms-Evaluation all unseen-full
+node scripts/benchmark/benchmark-landscape-rooms.mjs Workspace/Landscape-Rooms-Evaluation all baseline-only
+node scripts/benchmark/benchmark-landscape-rooms.mjs Workspace/Landscape-Rooms-Evaluation all reference
+node scripts/benchmark/benchmark-landscape-rooms.mjs Workspace/Landscape-Rooms-Evaluation all unseen-full
 ```
 
 Each comparison includes the original source metrics where available, paired regenerated layouts, geometry and diagnostics, settings, exact seed, deterministic replay and separate vector contact sheets. Reference comparisons run through the dedicated large park stage. Unseen cases run through full clearance and check mini-park path equality. Browser-generated exports may differ slightly from independently regenerated Node street geometry; the comparison includes each original boundary overlap. The benchmark includes seeds which can have no ordinary park reserves, a valid outcome of the unchanged city generator.

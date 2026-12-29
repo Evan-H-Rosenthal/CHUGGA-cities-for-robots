@@ -93,8 +93,8 @@ const fixture = {
   }
 };
 // Keep the recorded city and the checked-in fixture independent during review.
-mkdirSync('Exports', { recursive: true });
-const dir = mkdtempSync('Exports/TASK-004-capture-');
+mkdirSync('Workspace', { recursive: true });
+const dir = mkdtempSync('Workspace/TASK-004-capture-');
 const output = dir + '/block.json';
 // Group records by layer for review. Keep every original coordinate digit.
 const layers = Object.entries(fixture).map(([name, value]) => {

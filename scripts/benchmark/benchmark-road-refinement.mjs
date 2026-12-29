@@ -9,11 +9,11 @@ const corridorCheck=args.includes('--corridors');
 const surfaceIntegrity=corridorCheck||args.includes('--surface');
 const seeds=args.filter(arg=>arg!=='--surface'&&arg!=='--corridors');
 await fs.mkdir(directory,{recursive:true});
-const names=await fs.readdir('Exports');
+const names=await fs.readdir('Workspace');
 for(const seed of seeds){
   const reference=names.find(n=>n.startsWith('CHUGGA-roads-'+seed+'-')&&!n.endsWith('.zip'));
   if(!reference)throw new Error('Missing exported regression seed '+seed);
-  const baseline=JSON.parse(await fs.readFile(path.join('Exports',reference,'roads.json'),'utf8')),settings=baseline.stageInputs[1].settings,streetSettings=baseline.stageInputs[1].streetSettings;
+  const baseline=JSON.parse(await fs.readFile(path.join('Workspace',reference,'roads.json'),'utf8')),settings=baseline.stageInputs[1].settings,streetSettings=baseline.stageInputs[1].streetSettings;
   const start=performance.now(),session=await createMapCheckpoints(seed,{...baseline.stageInputs[0].settings,designRadialCenters:true,repairCircularRings:true,rebuildRadialGraph:true,upstreamCivicCenters:true}),street=await session.streets({...settings,designRadialCenters:true,repairCircularRings:true,rebuildRadialGraph:true,upstreamCivicCenters:true});
   console.log(seed,'native roads ready',street.blocks.length);
   const stages=createPedestrianStages(street,{metricStreets:true,expandedSettings:streetSettings,designedPlazas:true,composedPlazas:true,refinedUrban:true,roadRefinement:true,corridorCheck,surfaceIntegrity,refineParcelNetwork:session.refineParcelNetwork});

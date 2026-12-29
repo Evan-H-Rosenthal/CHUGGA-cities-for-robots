@@ -10,11 +10,11 @@ import { seededRandom } from '../../src/engine/geometry/street-vectors.js';
 import { expandedDefaults } from '../../src/engine/roads/mapgenerator-profiles.js';
 
 const cases={152630715:[362,371],1788529936:[6,283],2765743710:[56,248],2373505765:[1,208],2966184137:[31,32],681448586:[6,282]};
-const [destination='Exports/RoadRoutingEvaluation',...seeds]=process.argv.slice(2);
-for(const entry of fs.readdirSync('Exports',{withFileTypes:true})){
+const [destination='Workspace/RoadRoutingEvaluation',...seeds]=process.argv.slice(2);
+for(const entry of fs.readdirSync('Workspace',{withFileTypes:true})){
   const seed=entry.name.match(/^CHUGGA-roads-(\d+)-/)?.[1];
   if(!entry.isDirectory()||!Object.hasOwn(cases,seed)||seeds.length&&!seeds.includes(seed))continue;
-  const prior=JSON.parse(fs.readFileSync(path.join('Exports',entry.name,'roads.json')));
+  const prior=JSON.parse(fs.readFileSync(path.join('Workspace',entry.name,'roads.json')));
   const bounds=polygon([[0,0],[prior.width,0],[prior.width,prior.height],[0,prior.height]]);
   const water=readGeometry(prior.water),pavement=readGeometry(prior.pavement),dryRoad=subtract(pavement,water);
   const streets=Object.fromEntries(Object.entries(prior.roadTypes).map(([kind,items])=>

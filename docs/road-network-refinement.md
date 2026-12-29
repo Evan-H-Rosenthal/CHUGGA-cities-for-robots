@@ -33,7 +33,7 @@ The pass is deliberately limited to local repairs. It cannot guarantee that ever
 
 ## Regression evaluation
 
-The original Stage 2 exports supplied the seeds and settings. The new network was independently regenerated with the same settings for each seed. Each folder within `Exports/RoadRefinementFinal` contains the final plan, diagnostic plan, road network JSON and regression report.
+The original Stage 2 exports supplied the seeds and settings. The new network was independently regenerated with the same settings for each seed. Each folder within `Workspace/RoadRefinementFinal` contains the final plan, diagnostic plan, road network JSON and regression report.
 
 | Seed | Repairs | Close pairs (legacy → refined) | Envelope overlaps (legacy → refined) | Residual pieces (legacy → refined) | Components |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -55,11 +55,11 @@ Specific cases from the supplied exports:
 - 2765743710, junction 65 was formed from two short terminal hairpins. The false multi-arm traffic junction is gone.
 - 2966184137, junction 219 now has three distinct approaches, including the genuine coastal directions. Junction 1 now also has three approaches at its original coordinates, down from seven.
 
-Reproduce these comparisons after building the engine, using the original city road export directories in `Exports`:
+Reproduce these comparisons after building the engine, using the original city road export directories in `Workspace`:
 
 ```sh
 npm run prebuild
-node scripts/benchmark/benchmark-road-refinement.mjs Exports/RoadRefinementFinal 1788529936 2765743710 2966184137
+node scripts/benchmark/benchmark-road-refinement.mjs Workspace/RoadRefinementFinal 1788529936 2765743710 2966184137
 ```
 
 The benchmark uses the original exported traffic records for the before comparison. The interactive checkpoint independently measures its pre-refinement network during export. The source files governing the repair and the resulting traffic are [road-refinement.js](../src/engine/roads/road-refinement.js), [road-topology.js](../src/engine/roads/road-topology.js), [links.js](../src/engine/pedestrian/links.js), [expanded-streets.js](../src/engine/roads/expanded-streets.js), [intersection-traffic.js](../src/engine/roads/intersection-traffic.js) and [headless.ts](../vendor/mapgenerator/src/headless.ts).

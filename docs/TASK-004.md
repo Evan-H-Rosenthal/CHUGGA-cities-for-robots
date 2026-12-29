@@ -13,7 +13,7 @@ Use Node 22.14.0 at the project root. Install the locked dependencies once with 
 | `node scripts/replay/local-cases/replay.mjs opening` | Widen a doorway from 1 to 1.5 m | A pedestrian can pass in both cases. The robot's two separate usable regions join and it can pass. |
 | `node scripts/replay/local-cases/replay.mjs neighborhood` | Hold the source geometry fixed | Four overlap patches, 14 roadside clearance findings, all 15 crossings accessible and park entrance 14 disconnected. Entrances 15 through 17 pass. |
 
-`FAIL` is the expected first result in each pair. A zero exit code means the pair flipped as expected or the neighborhood matched the source. Each invocation prints its new folder in `Exports/`. Open `diagnostics.json` for polygon coordinates, conflict reports, furniture positions or access measurements. The neighborhood also writes `map.svg`. Hover over orange markers for the road IDs. The red marker at entrance 14 has enough measured width but fails the connection check. This records an existing finding, whose root cause is open.
+`FAIL` is the expected first result in each pair. A zero exit code means the pair flipped as expected or the neighborhood matched the source. Each invocation prints its new folder in `Workspace/`. Open `diagnostics.json` for polygon coordinates, conflict reports, furniture positions or access measurements. The neighborhood also writes `map.svg`. Hover over orange markers for the road IDs. The red marker at entrance 14 has enough measured width but fails the connection check. This records an existing finding, whose root cause is open.
 
 [Case inputs and origins](../test/fixtures/local-replay/focused.json) adapt the [corridor](../test/corridor-conflicts.test.js) and [sidewalk tests](../test/pedestrian-semantics.test.js). Each pair fixes the seed and all remaining dimensions. Two 20 m streets are each 6 m wide. The bench uses an 8 m curb. The opening joins two rooms across a 2 m passage. The [robot](../src/engine/pedestrian/robot.js) needs about 1.185 m, the diagonal of its 0.569 by 0.678 m body plus 0.15 m per side. Run `node --test test/task004-replay.test.js` for the detailed assertions.
 
@@ -40,4 +40,4 @@ Compare the new `block.json` with the checked-in file. The source revision recor
 
 ## Local evidence
 
-[Git exclusions](../.gitignore) keep future untracked `Exports/` runs local. Preserve the [TASK-002 evidence](reports/TASK-002.md) and all previously tracked files. Use fresh directories and stage named files only. A local case checks one neighborhood. Changes to production generation still require [baseline replay](baseline.md).
+[Git exclusions](../.gitignore) keep future untracked `Workspace/` runs local. Preserve the [TASK-002 evidence](reports/TASK-002.md) and all previously tracked files. Use fresh directories and stage named files only. A local case checks one neighborhood. Changes to production generation still require [baseline replay](baseline.md).

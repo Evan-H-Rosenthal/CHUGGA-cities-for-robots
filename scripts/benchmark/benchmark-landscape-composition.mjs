@@ -14,8 +14,8 @@ const [destination,seedFilter='all',mode='reference']=process.argv.slice(2);
 if(!destination)throw new Error('Usage: node scripts/benchmark/benchmark-landscape-composition.mjs <output> <seed|all> [reference|unseen|unseen-full|baseline-only|summary|synthetic]');
 const options={metricStreets:true,designedPlazas:true,composedPlazas:true,refinedUrban:true,architecturalPlazas:true,activityPlazas:true,largeParkArchitecture:true};
 const reference=[];
-for(const entry of await fs.readdir('Exports',{withFileTypes:true}))if(entry.isDirectory()&&entry.name.startsWith('CHUGGA-large-parks-')){
-  const file=path.join('Exports',entry.name,'large-park-architecture.json');
+for(const entry of await fs.readdir('Workspace',{withFileTypes:true}))if(entry.isDirectory()&&entry.name.startsWith('CHUGGA-large-parks-')){
+  const file=path.join('Workspace',entry.name,'large-park-architecture.json');
   const data=JSON.parse(await fs.readFile(file,'utf8'));
   if(data.experimentVersion==='landscape-rooms-v1'&&['1497451307','1727481571','1831541653','2024900355','208120727','2395759561','2438851758'].includes(String(data.seed)))reference.push({...data,source:file});
 }

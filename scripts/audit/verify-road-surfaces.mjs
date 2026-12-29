@@ -10,7 +10,7 @@ for(const seed of fs.readdirSync(root)){
   if(!fs.existsSync(path+'road-refinement-diagnostics.json'))continue;
   const info=JSON.parse(fs.readFileSync(path+'road-refinement-diagnostics.json'));
   const road=JSON.parse(fs.readFileSync(path+'roads.json'));
-  const original=JSON.parse(fs.readFileSync('Exports/'+info.baselineSource+'/roads.json'));
+  const original=JSON.parse(fs.readFileSync('Workspace/'+info.baselineSource+'/roads.json'));
   const bounds=polygon([[0,0],[road.width,0],[road.width,road.height],[0,road.height]]);
   const profiles=road.laneLayout.configurations.map(({id,left,right,width,centerline})=>{
     const shape=readGeometry(centerline);

@@ -6,8 +6,8 @@ import { readGeometry, point, polygon } from '../src/engine/geometry/geometry.js
 
 const example = new URL('./fixtures/city-example/city.json', import.meta.url);
 const original = () => JSON.parse(readFileSync(example, 'utf8'));
-mkdirSync('Exports', { recursive: true });
-const run = mkdtempSync('Exports/TASK-005-');
+mkdirSync('Workspace', { recursive: true });
+const run = mkdtempSync('Workspace/TASK-005-');
 const saved = run + '/city.json';
 writeCity(saved, readCity(example));
 const find = (city, id) => city.features.find(f => f.id === id);

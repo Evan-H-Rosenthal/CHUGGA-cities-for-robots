@@ -38,7 +38,7 @@ The repeatable benchmark is `node scripts/benchmark-mini-parks.mjs <output-direc
 | 1220169039 | 4 | Woodland retreat, Cells | 12/12 | 23/23 | 0 |
 | 13 | 1 | Neighborhood green | 4/4 | 2/2 | 0 |
 
-All four cities reported zero invalid semantic polygons and zero overlapping semantic surfaces. The adjacent woodland parks in seed 1220169039 shared their style and both linked to validated crossing 181. The sampled parks ranged from approximately 549 to 1,836 m². The SVG plans and structured data are available in the local `Exports/MiniParkAlgorithmsFinal` directory. The tests cover these sampled configurations; further seeds and manually edited geometries may uncover additional edge cases.
+All four cities reported zero invalid semantic polygons and zero overlapping semantic surfaces. The adjacent woodland parks in seed 1220169039 shared their style and both linked to validated crossing 181. The sampled parks ranged from approximately 549 to 1,836 m². The SVG plans and structured data are available in the local `Workspace/MiniParkAlgorithmsFinal` directory. The tests cover these sampled configurations; further seeds and manually edited geometries may uncover additional edge cases.
 
 ### Limitations
 

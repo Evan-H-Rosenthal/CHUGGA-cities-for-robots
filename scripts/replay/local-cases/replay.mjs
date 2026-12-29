@@ -10,8 +10,8 @@ const cases = load('focused.json');
 if (!Object.hasOwn(cases, name) && name !== 'neighborhood') {
   throw Error('Usage: node scripts/replay/local-cases/replay.mjs road|bench|opening|neighborhood');
 }
-mkdirSync('Exports', { recursive: true });
-const dir = mkdtempSync('Exports/TASK-004-' + name + '-');
+mkdirSync('Workspace', { recursive: true });
+const dir = mkdtempSync('Workspace/TASK-004-' + name + '-');
 const save = result => writeFileSync(dir + '/diagnostics.json', JSON.stringify(result, null, 2) + '\n');
 
 if (name === 'neighborhood') {

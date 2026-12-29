@@ -4,8 +4,8 @@ import {detectCorridors} from '../../src/engine/roads/corridor-conflicts.js';
 import {geometryPath} from '../../src/exporters/parks/large-park-diagrams.js';
 
 import {corridorAtlas} from '../../src/exporters/roads/corridor-atlas.js';
-const source=process.argv[2]??'Exports/Surface';
-const destination=process.argv[3]??'Exports/CorridorBaseline';
+const source=process.argv[2]??'Workspace/Surface';
+const destination=process.argv[3]??'Workspace/CorridorBaseline';
 const root=source;
 for(const seed of fs.readdirSync(root).filter(n=>/^\d+$/.test(n))){
   const network=JSON.parse(fs.readFileSync(root+'/'+seed+'/roads.json'));
