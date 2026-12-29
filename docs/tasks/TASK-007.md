@@ -1,10 +1,10 @@
 # TASK-007 — Visual trial, round two: modular sidewalk furniture
 
-**Status: In progress**
+**Status: In review**
 
 **Round two approval 2026-12-28** - "Task 007 has been revised. Please refer to it and go ahead with implementation."
 
-**Next action** - Developer builds the revised standalone trial. No blockers.
+**Next action** - Auditor independently checks [the second trial](../reports/TASK-007-round-two.md) at local revision `0725c599f44ee2de565f6eb985da3609d177bd9d`, including interactive orbit. Owner judges the style and whether to continue. No blockers.
 
 ## In plain English
 
