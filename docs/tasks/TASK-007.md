@@ -1,10 +1,10 @@
 # TASK-007 — Visual trial of five low-poly sidewalk models
 
-**Status: In progress**
+**Status: In review**
 
 **Owner approval 2026-12-28** - "Please implement TASK-007."
 
-**Next action** - Developer builds and checks the five models against revision `5052d31269831505f2f5f1234dfe5fcaefa262bb`. Blender is unavailable locally, so use the mesh and preview option.
+**Next action** - Auditor independently reviews [the trial and saved angles](../reports/TASK-007.md) at local candidate `bd7c72d161b0fb1c43184aa34bddba0538e1f0d0`. Blender import and camera checks are open. The owner decides acceptance or revisions after review.
 
 
 ## In plain English
