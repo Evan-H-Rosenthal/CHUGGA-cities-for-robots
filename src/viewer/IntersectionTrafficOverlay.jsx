@@ -124,7 +124,7 @@ export function TrafficInspector({ junctions, selection, plan }) {
         <summary>Unresolved placements</summary>
         {plan.diagnostics.map((d,i)=><div key={i}>{d.reason} / {d.approachId ?? ('crossing '+d.crossingId+' end '+(d.endIndex??'all'))} / {d.at?.map(v=>v.toFixed(2)).join(', ')}</div>)}
       </details>}
-      <span>{plan.stage} / {plan.posts.length} posts / {plan.pedestrianHeads.length} pedestrian heads / {plan.diagnostics.length} unresolved</span>
+      <span>{plan.coverage?.complete ? "Coverage complete" : "Placement review required"} / {plan.stage} / {plan.posts.length} posts / {plan.pedestrianHeads.length} pedestrian heads / {plan.diagnostics.length} unresolved</span>
       {plan.pedestrianHeads.filter(h=>h.poleId===selection?.poleId).map(h=>
         <span key={h.crossingId+':'+h.endIndex}>Crossing {h.crossingId}, end {h.endIndex} to {h.target.map(v=>v.toFixed(2)).join(', ')}</span>)}
     </div>}

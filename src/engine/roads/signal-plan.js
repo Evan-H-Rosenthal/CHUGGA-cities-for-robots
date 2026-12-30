@@ -41,7 +41,8 @@ function boundary(j,axis) {
   return Math.max(...points.map(p=>dot(delta(p,j.at),axis)));
 }
 
-function vehicleOptions(j,leg,sites) {
+function vehicleOptions(j,leg,sites,detailed=false,failures={}) {
+  const reject = reason => { failures[reason]=(failures[reason]??0)+1; };
   const forward=leg.outward.map(v=>-v);
   const across=normal(forward);
   const limit=boundary(j,forward);
@@ -50,21 +51,22 @@ function vehicleOptions(j,leg,sites) {
   // onto the common arm instead of indexing the receiving lane composition.
   const offsets=lanes.map(l=>dot(delta(l.at,j.at),across));
   const candidates=[];
-  for (const site of sites(j.at,Math.max(18,limit+14))) {
+  for (const site of sites(j.at,Math.max(18,limit+14),detailed)) {
     const rel=delta(site.center,j.at);
     const advance=dot(rel,forward);
-    if (advance<limit+.15 || advance>limit+9) continue;
+    if (advance<limit+.15 || advance>limit+9) {reject('outside-far-side-range');continue;}
     const lateral=dot(rel,across);
     const gaps=offsets.map(x=>x-lateral);
     const sign=Math.sign(gaps[0]);
     const reach=Math.max(...gaps.map(Math.abs))+.30;
-    if (reach>12 || gaps.some(g=>g*sign<.50)) continue;
+    if (reach>12) {reject('arm-exceeds-12m');continue;}
+    if (gaps.some(g=>g*sign<.50)) {reject('pole-between-lanes');continue;}
     const direction=across.map(v=>v*sign);
     const heads=lanes.map((lane,i)=>({
       index:lane.index,laneIds:[lane.id],sourceLaneId:lane.laneId,
       at:add(site.center,across,gaps[i]),facing:leg.outward,target:lane.at,height:4.87
     }));
-    if (heads.some((h,i)=>heads.slice(0,i).some(k=>distance(h.at,k.at)<.60))) continue;
+    if (heads.some((h,i)=>heads.slice(0,i).some(k=>distance(h.at,k.at)<.60))) {reject('lane-head-spacing');continue;}
     candidates.push({site,score:advance+reach*.22,direction,reach,heads});
   }
   return candidates.sort((a,b)=>a.score-b.score);
@@ -97,27 +99,31 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
     j.signals=[];
     for (const leg of j.approaches) {
       if (!leg.incoming.length) continue;
-      const options=vehicleOptions(j,leg,sites);
-      // Prefer a corner that also has a crossing demand.
-      const nearby=targets.filter(t=>distance(t.curb,j.at)<25);
-      for (const option of options) {
-        if (nearby.some(t=>distance(t.curb,option.site.center)<2.45)) option.score-=1;
-      }
       let assigned=false;
-      for (const option of options.sort((a,b)=>a.score-b.score)) {
-        const {site,heads,direction,reach}=option;
-        const tip=add(site.center,direction,reach);
-        if (vehicleArms.some(p=>clashes([site.center,tip],heads,p))) continue;
-        const post=commit(site,j.at,'vehicle');
-        if (!post) continue;
-        Object.assign(post,{arm:[post.pole,tip],armDirection:direction,reach,
-          status:'candidate',approachId:leg.id,placement:'far-side',heads});
-        vehicleArms.push(post);
-        j.signals.push(post);
-        assigned=true;
-        break;
+      const failures={};
+      for (const detailed of [false,true]) {
+        const options=vehicleOptions(j,leg,sites,detailed,failures);
+        // Prefer a corner that also has a crossing demand.
+        const nearby=targets.filter(t=>distance(t.curb,j.at)<25);
+        for (const option of options) {
+          if (nearby.some(t=>distance(t.curb,option.site.center)<2.45)) option.score-=1;
+        }
+        for (const option of options.sort((a,b)=>a.score-b.score)) {
+          const {site,heads,direction,reach}=option;
+          const tip=add(site.center,direction,reach);
+          if (vehicleArms.some(p=>clashes([site.center,tip],heads,p))) {failures['arm-conflict']=(failures['arm-conflict']??0)+1;continue;}
+          const post=commit(site,j.at,'vehicle');
+          if (!post) {failures['ground-or-clearance']=(failures['ground-or-clearance']??0)+1;continue;}
+          Object.assign(post,{arm:[post.pole,tip],armDirection:direction,reach,
+            status:'candidate',approachId:leg.id,placement:'far-side',heads});
+          vehicleArms.push(post);
+          j.signals.push(post);
+          assigned=true;
+          break;
+        }
+        if (assigned) break;
       }
-      if (!assigned) report('no-safe-far-side',j.at,{junctionId:j.id,approachId:leg.id,laneIds:leg.incoming.map(l=>l.id)});
+      if (!assigned) report('no-safe-far-side',j.at,{junctionId:j.id,approachId:leg.id,laneIds:leg.incoming.map(l=>l.id),searchFailures:failures});
     }
     if (j.signals.length) trafficSignals.push({id:j.id,junction:j.at,poleIds:j.signals.map(s=>s.poleId)});
   }
@@ -162,7 +168,8 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
   share(posts);
   for (const t of targets) {
     if (served.has(t)) continue;
-    for (const site of sites(t.curb,2.45)) {
+    for (const detailed of [false,true]) {
+    for (const site of sites(t.curb,2.45,detailed)) {
       const head=mount(t,site.center,[]);
       if (!head) continue;
       const p=commit(site,undefined,'pedestrian');
@@ -171,7 +178,17 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
       share([p]);
       break;
     }
+    if (served.has(t)) break;
+    }
     if (!served.has(t)) report('no-safe-landing',t.curb,{crossingId:t.crossingId,endIndex:t.endIndex});
   }
-  return {trafficSignals,signalPlan:{version:1,posts,pedestrianHeads,diagnostics}};
+  const coverage = {
+    vehicleLanes: junctions.reduce((n,j)=>n+j.approaches.reduce((k,a)=>k+a.incoming.length,0),0),
+    assignedVehicleLanes: posts.reduce((n,p)=>n+(p.heads?.length??0),0),
+    crossingEnds: crossings.reduce((n,c)=>n+c.ends.length,0),
+    assignedCrossingEnds: pedestrianHeads.length,
+  };
+  coverage.complete = coverage.vehicleLanes===coverage.assignedVehicleLanes &&
+    coverage.crossingEnds===coverage.assignedCrossingEnds && diagnostics.length===0;
+  return {trafficSignals,signalPlan:{version:1,posts,pedestrianHeads,diagnostics,coverage}};
 }

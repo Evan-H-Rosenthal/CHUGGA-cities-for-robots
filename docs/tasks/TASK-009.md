@@ -1,8 +1,10 @@
 # TASK-009 — Intersection and crosswalk signal placement
 
-**Status: In review**
+**Status: In progress**
 
 **Owner approval 2026-12-29** - "Please implement Task-009." Owner separately approved the opt-in checkpoint, changed supports, heads, inspection, viewer, exports and consequent furniture and access differences. Preserve defaults and pins. Cover ordinary isolated and uncontrolled crossings and each mapped two-ended divided segment. Report ambiguous divisions and multi-end scrambles for owner disposition.
+
+**Owner continuation** - "Please finish Task 009 to its completion." The Developer may refine the placement search within the approved geometry and access rules.
 
 **Next action:** Independent Auditor checks local code a90f6da641c170e7d34984f909feebc973923bdb and [the Developer report](../reports/TASK-009.md). Both full runs retained crossing, park and building access flags, with less room for the robot center. The owner reviews 78 missing final vehicle heads, 201 unserved ordinary pedestrian ends, 16 deferred ends, the access deltas and any further work. [Review locations](../../Workspace/TASK-009/review-needed.json) include separate provisional and final demands. The default and reference stay pinned. No acceptance or promotion decision has been made.
 

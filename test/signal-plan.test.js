@@ -119,3 +119,20 @@ test('interior arm intersection chooses a later safe curb without losing heads',
   assert.equal(blocked.diagnostics.length,1);
   assert.equal(blocked.posts.length,1);
 });
+
+test('failed coarse search retries detailed sites and exposes demand-derived coverage',()=>{
+  const traffic=[{id:1,at:[0,0],approaches:[west]}];
+  const calls=[];
+  const result=planSignals(traffic,[],{
+    sites:(at,r,detailed)=>{calls.push(Boolean(detailed));return detailed?[{center:[5,-4]}]:[];},
+    install:({center})=>({id:1,center}),visible:()=>true
+  }).signalPlan;
+  assert.deepEqual(calls,[false,true]);
+  assert.deepEqual(result.coverage,{
+    vehicleLanes:3,assignedVehicleLanes:3,crossingEnds:0,assignedCrossingEnds:0,complete:true
+  });
+  const missing=trial([west],[]);
+  assert.equal(missing.coverage.complete,false);
+  assert.equal(missing.coverage.vehicleLanes,3);
+  assert.equal(missing.coverage.assignedVehicleLanes,0);
+});

@@ -163,7 +163,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
   }
   const busRoutes = planBusStops();
 
-  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false, busStopId } = {}) {
+  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false, busStopId, setbackChoice } = {}) {
     const { length, width, spacing, round } = streetFurnitureStyles[kind];
     const metricSignal = widthAt && kind === 'trafficLight';
     const sameKindSpacing = metricSignal && signalNetwork ? .52 : metricSignal ? 1.8 : widthAt && kind === 'bench' ? 12 :
@@ -175,7 +175,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       : kind === 'trafficLight' ? (metricSignal ? [0.19, 0.3, 0.45, 0.65] : [0.21, 0.3, 0.45]) : [width / 2 + 0.18, width / 2 + 0.35];
     for (const sign of [1, -1]) {
       const normal = [-tangent[1] * sign, tangent[0] * sign];
-      for (const setback of setbacks) {
+      for (const setback of setbackChoice === undefined ? setbacks : [setbackChoice]) {
         const center = offset(at, normal, setback);
         if (acceptsCenter && !acceptsCenter(center)) continue;
         const centerPoint = point(center);
@@ -223,7 +223,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     crossingsByJunction.get(key).push(crossing);
   }
   // A site is only registered after the whole arm or pedestrian mount fits.
-  function sites(at, radius) {
+  function sites(at, radius, detailed = false) {
     const origin = point(at);
     const options = [];
     for (const edge of findSignalCurbs(origin, radius)) {
@@ -233,13 +233,16 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       const anchor = nearPoint(origin,edge)[1];
       const along = distance(start,anchor);
       const span = Math.min(radius, edge.getLength());
-      for (let i=0; i<=Math.ceil(span)*2; i++) {
-        const step = i%2 ? -(i+1)/2 : i/2;
+      const pitch = detailed ? .25 : 1;
+      for (let i=0; i<=Math.ceil(span/pitch)*2; i++) {
+        const step = (i%2 ? -(i+1)/2 : i/2)*pitch;
         if (along+step<0 || along+step>edge.getLength()) continue;
         const site = offset(anchor,tangent,step);
         for (const side of [1,-1]) {
-          const center = offset(site,[-tangent[1],tangent[0]],side*.30);
-          if (distance(center,at)<=radius) options.push({center,edge,site});
+          for (const setback of detailed ? [.19,.30,.45,.65] : [.30]) {
+            const center = offset(site,[-tangent[1],tangent[0]],side*setback);
+            if (distance(center,at)<=radius) options.push({center,edge,site,setback});
+          }
         }
       }
     }
@@ -247,8 +250,8 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       a.center[0]-b.center[0] || a.center[1]-b.center[1]);
   }
 
-  function install({center,edge,site},junction,role) {
-    if (!place('trafficLight',edge,site,{junction,acceptsCenter:p=>distance(center,p)<1e-6})) return;
+  function install({center,edge,site,setback},junction,role) {
+    if (!place('trafficLight',edge,site,{junction,setbackChoice:setback,acceptsCenter:p=>distance(center,p)<1e-6})) return;
     const item=placed.at(-1);
     item.signalRole=role;
     return item;

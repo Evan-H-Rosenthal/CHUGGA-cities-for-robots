@@ -99,7 +99,10 @@ export function furnishGround({
   })):[];
   const vegetationFurniture=(items,street)=>miniParkAlgorithms?items.map(item=>item.kind==="tree"&&!item.tree?pavedTree(item,seed,road,{street}):item):items;
   const furniture = [...vegetationFurniture(streetFurniture,true), ...vegetationFurniture(plazaFurniture.items,false), ...miniFurniture,...largeVegetation.flatMap(p=>p.items)];
-  if(equipment) equipment.diagnostics.push(...inspectMounts(equipment,buildingPlans,furniture));
+  if (equipment) {
+    equipment.diagnostics.push(...inspectMounts(equipment,buildingPlans,furniture));
+    equipment.coverage.complete &&= equipment.diagnostics.length===0;
+  }
   const furnitureGround = cleanArea(union(furniture.map(item => item.occupiedShape ?? item.shape)));
   const classifiedFurniture = miniParkAlgorithms ? masked(furnitureGround,parkRestricted,0) : furnitureGround;
   const furnitureMask = designedPlazas && !furnitureGround.isEmpty() ? furnitureGround.buffer(0.003) : furnitureGround;
