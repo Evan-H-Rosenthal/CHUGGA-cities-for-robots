@@ -95,3 +95,5 @@ Owner decision 2026-12-30 — Part 2 uses fixed reserved bases. A scheduled lamp
 
 Owner instruction 2026-12-30 — “Please proceed with implementing Part 3. Use the focused fixtures and saved evidence, and stop before the expensive full-city runs.”
 
+Owner instruction — Implement Part 4. Code revision e311b87 is ready for review. Part 5 verification remains pending.
+
