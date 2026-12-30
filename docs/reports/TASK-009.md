@@ -4,6 +4,10 @@ At junction 1 in seed 1622297815, the old layout gave one driver a light before 
 
 **Review decision.** The checks pass for placed equipment. Safe sites are still missing. Keep this checkpoint optional pending the owner's exception, clearance and coverage review. [Open counts and control points](../../Workspace/TASK-009/metrics.csv).
 
+## Incomplete work and decisions
+
+The two final cities still need safe sites for 78 incoming lanes and 201 ordinary crossing ends. Four ambiguous crossings account for another 16 ends. The owner must decide whether to authorize a wider placement search or changes to the curb and crossing layouts. The access review also remains open because one city gained a disconnected robot region. Static sightline checks need independent review. The Auditor verifies the candidate before the owner decides acceptance and default promotion.
+
 ## Scope and controls
 
 [Approval](../tasks/TASK-009.md). Local code a90f6da641c170e7d34984f909feebc973923bdb, based on 853d6c0a5a24b9f2246f1d9012d22fa08a4a3f08. Select **Intersection and Crosswalk Signals**. Stage 2 Export Roads writes chugga-road-export/2 with the provisional signalPlan, support and head IDs, landing aims and diagnostic locations. Stage 5 recomputes against real walking strips and obstacles. After clearance, re-export to compare supports at matching stage targets. The street export remains provisional. The robot clearance stage separately evaluates actual ground.
