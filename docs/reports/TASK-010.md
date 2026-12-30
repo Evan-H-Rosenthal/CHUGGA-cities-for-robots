@@ -17,3 +17,13 @@ npm run build
 ~~~
 
 No city replay or pinned suite was run for this part. The combined verification remains in Part 5. Parts 2–5 are pending. The Developer continues with vehicle placement and reusable supports when directed.
+
+## Part 2
+
+Scheduled streetlights can carry walking displays at the reserved base with one ID and a protected bypass. Vehicle sites favor compatible displays. Local revision a4c5ac9 passed all 40 tests with node --test test/signal-plan.test.js test/road-refinement.test.js and npm run build with a chunk size warning. Fixtures cover sharing, blocked bypass, provisional placement and outgoing traffic. City and pinned checks remain for Part 5.
+
+## Part 3
+
+Each corner now gets one placement pass. Four scramble bases serve twelve directions in the fixture. A scheduled lamp retained all three destinations and its reserved ID. A blocked corner reports its three failed directions. The former visibility veto is advisory because a line on the map ignores display height. The former layout retry test now checks existing mast use in one pass.
+
+Local code 9e586df. All 36 tests passed with node --test test/signal-plan.test.js. npm run build passed with the chunk size warning. The [saved junction 263 sample](../../Workspace/TASK-009/B2-20261230-handoff/junction-263.json) at (968.874, 158.740) passed the recorded physical checks and failed visibility. The fixture replays that candidate for 919/0 with a blocked ray. The eight saved handoff files contain 213 such samples across 14, 160, 169 and 263. These are reconstructed checks. Final city access and coverage await Part 5. Consumer migration belongs to Part 4.
