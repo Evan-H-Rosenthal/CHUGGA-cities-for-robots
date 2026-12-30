@@ -1,12 +1,59 @@
 # TASK-009 - Intersection and crosswalk signals
 
-At junction 1 in seed 1622297815, the old layout gave one driver a light before the junction and another across it. [The revised junction](../../Workspace/TASK-009/signals.png) has four arms and one head for that lane. The [five-city review](../../Workspace/TASK-009/metrics.csv) still finds unserved locations. The owner decides how to handle them and the access changes. The corridor default and baseline are unchanged.
+The approved implementation is complete with the owner's requested anomaly treatment. The generator marks unresolved pole sites and flagged physical supports in magenta and explains the problem in the traffic inspector. Exports retain the anomalous status and demand IDs. Owner-directed realism exceptions remain visible.
 
-**Review decision.** The checks pass for placed equipment. Safe sites are still missing. Keep this checkpoint optional pending the owner's exception, clearance and coverage review. [Open counts and control points](../../Workspace/TASK-009/metrics.csv).
+## Owner disposition and completion
 
-## Incomplete work and decisions
+The owner instructed, “Finish the current scope and mark those traffic poles as ‘anomalous’ (in a different color in the generator).” This replaces the earlier request to eliminate every placement gap. Road and crossing layouts retain their existing geometry. An unbuilt site has a magenta marker and physicalSupport=false. A flagged installed support has status=anomalous. Markers do not imply that a pole has been physically installed. No unresolved site is silently treated as covered.
 
-The two final cities still need safe sites for 78 incoming lanes and 201 ordinary crossing ends. Four ambiguous crossings account for another 16 ends. The owner must decide whether to authorize a wider placement search or changes to the curb and crossing layouts. The access review also remains open because one city gained a disconnected robot region. Static sightline checks need independent review. The Auditor verifies the candidate before the owner decides acceptance and default promotion.
+The finer search tries 0.25 m curb steps and the existing 0.19, 0.30, 0.45 and 0.65 m setbacks after the initial search fails. A real-ground regression verifies that the recovered support and bypass fit. Failed vehicle searches now report rejected candidates by reason, including the 12 m arm limit, arm conflicts and ground clearance. Coverage counts derive from incoming lanes and actual crossing ends. The inspector distinguishes complete coverage from placement review.
+
+Current implementation ec8bc815ad4b6927817632e9d27ae01104072214 is committed locally. Placement replays ran the same generator code at e8cb9dc and its test-only successor 3ded99e. The final anomaly annotation and display change was checked separately against those saved layouts using current code. [Annotation and SVG checks](../../Workspace/TASK-009/completion/presentation.log) and [browser view](../../Workspace/TASK-009/completion/view.png) show the requested treatment.
+
+## Final coverage and anomalies
+
+| Seed | Stage | Incoming lanes | Anomalous missing heads | Crossing ends | Anomalous unserved ends | Installed supports |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1622297815 | roads | 1227 | 34 | 1708 | 1 | 1783 |
+| 2378081591 | roads | 1687 | 50 | 2212 | 1 | 2296 |
+| 2830733702 | roads | 1724 | 76 | 2234 | 4 | 2324 |
+| 2869955579 | roads | 987 | 19 | 1302 | 6 | 1360 |
+| 2869955579 | furniture | 987 | 19 | 1286 | 53 | 1334 |
+| 540810844 | roads | 1825 | 47 | 2422 | 13 | 2553 |
+| 540810844 | furniture | 1825 | 55 | 2388 | 143 | 2449 |
+
+Across five road exports, missing vehicle heads fell from 239 to 226 and unserved ends from 44 to 25. Across the two final furniture passes, missing vehicle heads fell from 78 to 74 and unserved ends from 217 to 196. The latter includes 16 ends on the four deferred crossings, leaving 180 ordinary ends without safe supports. These are now owner-directed anomalies. Counts from different stages overlap.
+
+All seven audited outputs have zero duplicate heads, near-side heads, wrong-facing heads, projected lane alignment errors and conflicting arms. Both final static mount inspections returned no additional warnings. [Independent audits](../../Workspace/TASK-009/completion/), [final exception locations](../../Workspace/TASK-009/completion/final-exceptions.json), and [annotated exported plans](../../Workspace/TASK-009/completion/540810844-furniture-plan.json).
+
+## Verification and remaining review
+
+- [All 185 tests passed](../../Workspace/TASK-009/completion/final-tests.log). The focused suite includes the finer search, actual curb setback and anomaly classification. [Production build passed](../../Workspace/TASK-009/completion/final-build.log) with its existing chunk-size advisory.
+- Five road cases and both full cases ran once on the corrected placement implementation under Workspace/baselines/task009-completion. Each manifest records settings, code revision and timings. [Input and boundary comparisons](../../Workspace/TASK-009/completion/inputs.log) confirm matching terrain, streets, buildings, ground, pavement, crossings, lane layout and routing wherever applicable.
+- Every crossing, park entrance and building retained its access flag by ID. Robot components stayed 56 to 56 for seed 2869955579 and 59 to 60 for seed 540810844. Robot-center areas changed by -416.63 and -745.42 m² from the default. These access differences were authorized with the opt-in checkpoint and remain recorded for review. [Access comparison](../../Workspace/TASK-009/completion/task009-completion-access.json).
+- The earlier [30-output pin verification](../../Workspace/TASK-009/verified.log) remains available. That expensive default replay was not repeated in this continuation. Changes are confined to the optional signal path, anomaly presentation and tests. The new five-city check reused saved inputs for iteration and ran the affected pipeline once. No reference replacement or default promotion.
+- Browser verification rendered actual exported placements with current React components, magenta anomaly markers, reasons and coverage status. [Browser log](../../Workspace/TASK-009/completion/view-events.log). SVG export checks verified the same magenta color and anomalous labels.
+
+No implementation work remains within the owner's revised scope. Independent Auditor review and owner acceptance remain pending. Further placement or crossing redesign is future work requiring a new owner instruction. Static 2D sightlines do not establish full 3D visibility.
+
+## Reproduction
+
+Run from a clean implementation checkout with the pinned Node and dependencies. Preserve existing output folders and use a fresh run name.
+
+~~~powershell
+node --test test/signal-plan.test.js
+node --test --test-concurrency=2 (rg --files test | Where-Object { $_ -match '\.test\.(js|mjs)$' })
+npm run build
+foreach ($seed in '1622297815','2378081591','2830733702','2869955579','540810844') {
+    node Workspace/TASK-009/replay.mjs $seed TASK009new
+}
+~~~
+
+The local [presentation check](../../Workspace/TASK-009/completion/presentation.mjs) annotates saved plans and verifies SVG output without regenerating cities.
+
+## Original implementation evidence
+
+The following records the earlier revision and its limitations. The completion results above supersede its coverage counts.
 
 ## Scope and controls
 
