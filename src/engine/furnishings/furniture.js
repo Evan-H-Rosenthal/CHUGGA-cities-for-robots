@@ -263,7 +263,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       !neighboring(start,ray.getLength()+1).some(o=>(o.occupiedShape??o.shape).intersects(ray));
   }
 
-  const planned=signalNetwork && planSignals(signalNetwork.traffic,crossings,{sites,install,visible});
+  const planned=signalNetwork && planSignals(signalNetwork.traffic,crossings,{sites,install,visible,trace:signalNetwork.trace});
   const trafficSignals = planned ? planned.trafficSignals : junctions.flatMap(({ at: junction, approaches, envelope }, index) => {
     const center = point(junction);
     const compound = envelope && readGeometry(envelope);

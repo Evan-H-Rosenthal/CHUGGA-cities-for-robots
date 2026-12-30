@@ -4,6 +4,7 @@ import { expandedDefaults, streetGenerationSettings } from '../engine/roads/mapg
 import { robotDefaults, robotFields, validRobot } from '../engine/pedestrian/robot.js';
 import { MapGeneratorMap, SettingField } from './MapGeneratorExperiment.jsx';
 import { PedestrianDiagnostics, semanticOverlays, StreetFurnitureLegend, PlazaDesignLegend } from '../viewer/PedestrianSemanticsMap.jsx';
+import { selectSignalAnomaly } from '../engine/roads/signal-markers.js';
 import { TrafficInspector } from '../viewer/IntersectionTrafficOverlay.jsx';
 import { selectPlazaDestination, savePlazaFiles } from '../exporters/plazas/plaza-export-files.js';
 import { contains } from '../engine/geometry/urban-geometry.js';
@@ -157,6 +158,8 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
 
   function selectOnMap(at) {
     if (traffic) {
+      const anomaly=selectSignalAnomaly(semantics.signalPlan,[at.x,at.y]);
+      if (anomaly) { setTrafficSelection(anomaly); setBuildingId(null); return; }
       const distanceTo = ([x, y]) => Math.hypot(x - at.x, y - at.y);
       let pole, junction, poleDistance = 1.6, junctionDistance = 16;
       for (const item of traffic) {
@@ -484,7 +487,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
             <span key={reason}>{count} {reason.replaceAll('-', ' ')}</span>)}
         </div>)}
       </details>}
-      {traffic && <TrafficInspector plan={semantics.signalPlan} junctions={traffic} selection={trafficSelection} />}
+      {traffic && <TrafficInspector plan={semantics.signalPlan} junctions={traffic} selection={trafficSelection} onSelect={setTrafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
       {miniParkAlgorithms && semantics?.largeParkVegetation?.length>0 && <details className="mg-geometry-checks"><summary>Large park vegetation and furniture</summary>{semantics.largeParkVegetation.map(p=><div key={p.id}>{p.id} · {p.count} trees · {Object.entries(p.furnitureCounts??{}).map(([k,v])=>k+" "+v).join(", ")} · {Math.round(p.coverage*100)}% canopy · {Object.entries(p.archetypes).map(([k,v])=>k+" "+v).join(", ")} · trunks {p.trunkDiameterRange.map(v=>v.toFixed(2)).join("–")} m · {Object.values(p.rejections).reduce((a,b)=>a+b,0)} rejected</div>)}</details>}
       {miniParkAlgorithms && semantics?.miniParkPlans && <details className="mg-geometry-checks"><summary>Mini-parks · {semantics.miniParkPlans.length}</summary>

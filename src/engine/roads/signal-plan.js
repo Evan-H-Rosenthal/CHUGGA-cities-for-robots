@@ -1,4 +1,4 @@
-import { markSignalAnomalies } from './signal-inspection.js';
+import { explainSignalDiagnostics } from './signal-inspection.js';
 // TASK-008 mounting dimensions, meters. Map coordinates are positive down.
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
 const delta = (a,b) => [a[0]-b[0],a[1]-b[1]];
@@ -42,8 +42,11 @@ function boundary(j,axis) {
   return Math.max(...points.map(p=>dot(delta(p,j.at),axis)));
 }
 
-function vehicleOptions(j,leg,sites,detailed=false,failures={}) {
-  const reject = reason => { failures[reason]=(failures[reason]??0)+1; };
+function vehicleOptions(j,leg,sites,detailed=false,failures={},trace) {
+  const reject = (reason,site) => {
+    failures[reason]=(failures[reason]??0)+1;
+    trace?.({junctionId:j.id,approachId:leg.id,stage:detailed?'detailed':'coarse',at:site.center,reason});
+  };
   const forward=leg.outward.map(v=>-v);
   const across=normal(forward);
   const limit=boundary(j,forward);
@@ -55,25 +58,25 @@ function vehicleOptions(j,leg,sites,detailed=false,failures={}) {
   for (const site of sites(j.at,Math.max(18,limit+14),detailed)) {
     const rel=delta(site.center,j.at);
     const advance=dot(rel,forward);
-    if (advance<limit+.15 || advance>limit+9) {reject('outside-far-side-range');continue;}
+    if (advance<limit+.15 || advance>limit+9) {reject('outside-far-side-range',site);continue;}
     const lateral=dot(rel,across);
     const gaps=offsets.map(x=>x-lateral);
     const sign=Math.sign(gaps[0]);
     const reach=Math.max(...gaps.map(Math.abs))+.30;
-    if (reach>12) {reject('arm-exceeds-12m');continue;}
-    if (gaps.some(g=>g*sign<.50)) {reject('pole-between-lanes');continue;}
+    if (reach>12) {reject('arm-exceeds-12m',site);continue;}
+    if (gaps.some(g=>g*sign<.50)) {reject('pole-between-lanes',site);continue;}
     const direction=across.map(v=>v*sign);
     const heads=lanes.map((lane,i)=>({
       index:lane.index,laneIds:[lane.id],sourceLaneId:lane.laneId,
       at:add(site.center,across,gaps[i]),facing:leg.outward,target:lane.at,height:4.87
     }));
-    if (heads.some((h,i)=>heads.slice(0,i).some(k=>distance(h.at,k.at)<.60))) {reject('lane-head-spacing');continue;}
+    if (heads.some((h,i)=>heads.slice(0,i).some(k=>distance(h.at,k.at)<.60))) {reject('lane-head-spacing',site);continue;}
     candidates.push({site,score:advance+reach*.22,direction,reach,heads});
   }
   return candidates.sort((a,b)=>a.score-b.score);
 }
 
-export function planSignals(junctions,crossings,{sites,install,visible}) {
+export function planSignals(junctions,crossings,{sites,install,visible,trace}) {
   const diagnostics=[],posts=[],trafficSignals=[],pedestrianHeads=[];
   const report=(reason,at,ids)=>diagnostics.push({reason,at,...ids});
   const targets=[];
@@ -103,7 +106,7 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
       let assigned=false;
       const failures={};
       for (const detailed of [false,true]) {
-        const options=vehicleOptions(j,leg,sites,detailed,failures);
+        const options=vehicleOptions(j,leg,sites,detailed,failures,trace);
         // Prefer a corner that also has a crossing demand.
         const nearby=targets.filter(t=>distance(t.curb,j.at)<25);
         for (const option of options) {
@@ -112,9 +115,17 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
         for (const option of options.sort((a,b)=>a.score-b.score)) {
           const {site,heads,direction,reach}=option;
           const tip=add(site.center,direction,reach);
-          if (vehicleArms.some(p=>clashes([site.center,tip],heads,p))) {failures['arm-conflict']=(failures['arm-conflict']??0)+1;continue;}
+          if (vehicleArms.some(p=>clashes([site.center,tip],heads,p))) {
+            failures['arm-conflict']=(failures['arm-conflict']??0)+1;
+            trace?.({junctionId:j.id,approachId:leg.id,at:site.center,reason:'arm-conflict'});
+            continue;
+          }
           const post=commit(site,j.at,'vehicle');
-          if (!post) {failures['ground-or-clearance']=(failures['ground-or-clearance']??0)+1;continue;}
+          if (!post) {
+            failures['ground-or-clearance']=(failures['ground-or-clearance']??0)+1;
+            trace?.({junctionId:j.id,approachId:leg.id,at:site.center,reason:'ground-or-clearance'});
+            continue;
+          }
           Object.assign(post,{arm:[post.pole,tip],armDirection:direction,reach,
             status:'candidate',approachId:leg.id,placement:'far-side',heads});
           vehicleArms.push(post);
@@ -128,18 +139,21 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
     }
     if (j.signals.length) trafficSignals.push({id:j.id,junction:j.at,poleIds:j.signals.map(s=>s.poleId)});
   }
-  function mount(t,pole,others) {
+  function mount(t,pole,others,reportFailure=false) {
+    const reject=reason=>{
+      if (reportFailure) trace?.({crossingId:t.crossingId,endIndex:t.endIndex,at:pole,reason});
+    };
     const toward=delta(t.target,t.curb);
     const offset=delta(pole,t.curb);
     const depth=-dot(offset,unit(toward));
-    if (depth<-.02 || depth>1.65 || norm(offset)>2.45 || norm(offset)>=norm(toward)/2) return;
+    if (depth<-.02 || depth>1.65 || norm(offset)>2.45 || norm(offset)>=norm(toward)/2) return reject('landing-depth-or-distance');
     const facing=unit(delta(t.target,pole));
-    if (dot(facing,unit(toward))<.94) return;
+    if (dot(facing,unit(toward))<.94) return reject('facing');
     const at=add(pole,facing,.55);
-    if (distance(at,t.target)<.65 || !visible(at,t.target) || posts.some(p=>p.pole!==pole && segmentGap(p.pole,at,t.target)<.16)) return;
+    if (distance(at,t.target)<.65 || !visible(at,t.target) || posts.some(p=>p.pole!==pole && segmentGap(p.pole,at,t.target)<.16)) return reject('visibility');
     // Vertical separation exceeds the .666 housing height. A lower
     // display can obscure a stacked head when both look down the same road.
-    if (others.some(h=>dot(h.facing,facing)>.94)) return;
+    if (others.some(h=>dot(h.facing,facing)>.94)) return reject('head-separation');
     const height=others.length?2.55:1.85;
     return {...t,at,height,facing,eyeHeight:.64};
   }
@@ -171,10 +185,10 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
     if (served.has(t)) continue;
     for (const detailed of [false,true]) {
     for (const site of sites(t.curb,2.45,detailed)) {
-      const head=mount(t,site.center,[]);
+      const head=mount(t,site.center,[],true);
       if (!head) continue;
       const p=commit(site,undefined,'pedestrian');
-      if (!p) continue;
+      if (!p) { trace?.({crossingId:t.crossingId,endIndex:t.endIndex,at:site.center,reason:'ground-or-clearance'}); continue; }
       assign(p,t,head);
       share([p]);
       break;
@@ -191,5 +205,5 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
   };
   coverage.complete = coverage.vehicleLanes===coverage.assignedVehicleLanes &&
     coverage.crossingEnds===coverage.assignedCrossingEnds && diagnostics.length===0;
-  return {trafficSignals,signalPlan:markSignalAnomalies({version:1,posts,pedestrianHeads,diagnostics,coverage})};
+  return {trafficSignals,signalPlan:explainSignalDiagnostics({version:1,posts,pedestrianHeads,diagnostics,coverage},junctions,crossings)};
 }

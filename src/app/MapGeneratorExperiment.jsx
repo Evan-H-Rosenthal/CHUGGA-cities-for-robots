@@ -3,6 +3,7 @@ import { Footprint } from '../viewer/Footprint.jsx';
 import { LargeParkMap } from '../viewer/LargeParkMap.jsx';
 import { MapViewport } from '../viewer/StreetViewport.jsx';
 import { BuildingOverlays, CityGroundFeatures, geometryPath, PedestrianDiagnostics, PedestrianOverlays, semanticOverlays, StreetFurniture, StreetFurnitureLegend, PlazaDesignOverlay } from '../viewer/PedestrianSemanticsMap.jsx';
+import { selectSignalAnomaly } from '../engine/roads/signal-markers.js';
 import { IntersectionTrafficOverlay, TrafficInspector } from '../viewer/IntersectionTrafficOverlay.jsx';
 import { expandedDefaults, lanesPerDirection, metricRoadWidths, originalRoadWidths, streetGenerationSettings } from '../engine/roads/mapgenerator-profiles.js';
 import { ScaleReferences } from '../viewer/ScaleReferences.jsx';
@@ -355,6 +356,8 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
 
   function selectOnMap(at) {
     if (traffic) {
+      const anomaly=selectSignalAnomaly(semantics.signalPlan,[at.x,at.y]);
+      if (anomaly) { setTrafficSelection(anomaly); setBuildingId(null); return; }
       const distanceTo = ([x, y]) => Math.hypot(x - at.x, y - at.y);
       let poleSelection, junctionSelection;
       let poleDistance = 1.6, junctionDistance = 16;
@@ -491,7 +494,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
         </section>}
         {semantics && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats}
           highlight={furnitureHighlight} onHighlight={setFurnitureHighlight} />}
-        {traffic && <TrafficInspector plan={semantics.signalPlan} junctions={traffic} selection={trafficSelection} />}
+        {traffic && <TrafficInspector plan={semantics.signalPlan} junctions={traffic} selection={trafficSelection} onSelect={setTrafficSelection} />}
         {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
         <div className="agent-metrics mg-footer-links">
           {city && <>

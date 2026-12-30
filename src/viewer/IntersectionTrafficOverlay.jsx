@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { groupSignalAnomalies } from '../engine/roads/signal-markers.js';
 
 const colors = ['#5ee4f4', '#ffd867', '#aef292', '#ffb3d0', '#cbbdff', '#ffab76'];
 const compass = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
@@ -27,6 +28,8 @@ function arrow(at, direction, turns) {
 }
 
 export function IntersectionTrafficOverlay({ junctions, selection, plan }) {
+  const groups=useMemo(()=>groupSignalAnomalies(plan),[plan]);
+  const selectedAnomalies=(plan?.anomalies??[]).filter(a=>selection?.anomalyIds?.includes(a.id));
   const layers = useMemo(() => {
     let arms = '', heads = '', bars = '', arrows = '';
     const unresolved = [];
@@ -76,7 +79,16 @@ export function IntersectionTrafficOverlay({ junctions, selection, plan }) {
         {selection?.poleId===head.poleId && <path d={path([head.at,head.target])} strokeDasharray=".4 .25" />}
       </g>
     ))}
-    {plan?.diagnostics.map(({at,reason},i)=>at && <circle key={i} cx={at[0]} cy={at[1]} r=".65" fill="#e940dc" stroke="#fff" strokeWidth=".08"><title>Anomalous pole site: {reason}</title></circle>)}
+    {groups.map(({at,ids})=><circle key={ids[0]} cx={at[0]} cy={at[1]} r=".65" fill="#e940dc" stroke="#fff" strokeWidth=".08">
+      <title>{plan.anomalies.filter(a=>ids.includes(a.id)).map(a=>a.reason).join(' / ')}</title>
+    </circle>)}
+    {selectedAnomalies.map(a=><g key={a.id} stroke="#ff70eb" strokeWidth=".25" fill="none" strokeDasharray=".5 .25">
+      {(a.context?.lanePaths??[]).map(l=><path key={l.id} d={path([l.from,l.to])}/>)}
+      {a.context?.curb && <circle cx={a.context.curb[0]} cy={a.context.curb[1]} r=".8"/>}
+      {a.context?.curb && a.context?.waiting && <path d={path([a.context.curb,a.context.waiting])}/>}
+      {a.context?.waiting && a.context?.target && <path d={path([a.context.waiting,a.context.target])}/>}
+      {a.at && <circle cx={a.at[0]} cy={a.at[1]} r="1"/>}
+    </g>)}
     {plan?.posts.filter(p=>p.status==='anomalous').map(p=>
       <circle key={'anomalous-'+p.poleId} cx={p.pole[0]} cy={p.pole[1]} r=".65" fill="#e940dc">
         <title>Anomalous pole {p.poleId}</title>
@@ -110,12 +122,22 @@ const reasons = {
   'outside-carriageway': 'leaves paved travel lanes',
 };
 
-export function TrafficInspector({ junctions, selection, plan }) {
+export function TrafficInspector({ junctions, selection, plan, onSelect }) {
   const junction = junctions.find(item => item.id === selection?.junctionId);
   const focused = junction?.signals.find(signal => signal.poleId === selection.poleId);
   const target = junction?.approaches.find(approach => approach.id === focused?.approachId);
   const review = junction?.movements.filter(move => move.status === 'review' &&
     (!focused || target?.incoming.some(lane => lane.id === move.fromLaneId))) ?? [];
+  const describe = a => {
+    const c=a.context??{};
+    return [plan?.stage??'unknown stage',c.junctionId!=null?'Junction '+c.junctionId:'Isolated crossing',
+      a.reason,c.approachId&&'approach '+c.approachId,
+      c.laneIds?.length&&'lanes '+c.laneIds.join(', '),
+      a.crossingId!=null&&'crossing '+a.crossingId+(a.endIndex!=null?' end '+a.endIndex:''),
+      ...(c.lanePaths??[]).map(l=>l.id+' '+(l.installed?'installed':'missing')),
+      c.installed?'installed support':'missing support'].filter(Boolean).join(' · ');
+  };
+  const selected=(plan?.anomalies??[]).filter(a=>selection?.anomalyIds?.includes(a.id));
   return <section className="agent-settings" aria-label="Traffic layout">
     <div className="agent-metrics">
       <span>Click a junction or signal pole</span>
@@ -126,8 +148,11 @@ export function TrafficInspector({ junctions, selection, plan }) {
     {plan && <div className="agent-metrics">
       {plan.diagnostics.length>0 && <details>
         <summary>Anomalous pole sites</summary>
-        {plan.diagnostics.map((d,i)=><div key={i}>{d.reason} / {d.approachId ?? ('crossing '+d.crossingId+' end '+(d.endIndex??'all'))} / {d.at?.map(v=>v.toFixed(2)).join(', ')}</div>)}
+        {plan.anomalies.map(a=><div key={a.id}><button type="button" onClick={()=>onSelect?.({anomalyIds:[a.id],junctionId:a.context?.junctionId})}>
+          {describe(a)}
+        </button></div>)}
       </details>}
+      {selected.map(a=><div key={a.id}><strong>{describe(a)}</strong></div>)}
       <span style={{color:"#e940dc"}}>Magenta marks anomalous poles and unbuilt pole sites.</span>
       <span>{plan.coverage?.complete ? "Coverage complete" : "Placement review required"} / {plan.stage} / {plan.posts.length} posts / {plan.pedestrianHeads.length} pedestrian heads / {plan.diagnostics.length} unresolved</span>
       {plan.pedestrianHeads.filter(h=>h.poleId===selection?.poleId).map(h=>

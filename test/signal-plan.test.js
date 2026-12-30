@@ -1,5 +1,6 @@
 import {placeStreetFurniture} from '../src/engine/furnishings/furniture.js';
-import {inspectMounts,comparePlans,markSignalAnomalies} from '../src/engine/roads/signal-inspection.js';
+import {inspectMounts,comparePlans,markSignalAnomalies,explainSignalDiagnostics} from '../src/engine/roads/signal-inspection.js';
+import {groupSignalAnomalies,selectSignalAnomaly} from '../src/engine/roads/signal-markers.js';
 import {point,line,polygon} from '../src/engine/geometry/geometry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -169,4 +170,51 @@ test('anomalous sites retain demand and flag physical supports independently',()
   assert.equal(placed.anomalies.length,1);
   markSignalAnomalies(placed);
   assert.equal(placed.anomalies.length,1);
+});
+
+test('diagnostics resolve exact junctions and keep isolated crossings separate',()=>{
+  const junction={id:135,at:[0,0],approaches:[west]};
+  const linked={...crossing,id:4,junction:[.0005,0]};
+  const isolated={...crossing,id:5,junction:[30,0]};
+  const plan={posts:[],diagnostics:[
+    {reason:'no-safe-far-side',junctionId:135,approachId:'west',laneIds:['west-in0'],at:[0,0]},
+    {reason:'no-safe-landing',crossingId:4,endIndex:0,at:[-4,0]},
+    {reason:'no-safe-landing',crossingId:5,endIndex:1,at:[4,0]}
+  ]};
+  explainSignalDiagnostics(plan,[junction],[linked,isolated]);
+  assert.equal(plan.anomalies[0].context.junctionId,135);
+  assert.deepEqual(plan.anomalies[0].context.lanePaths.map(l=>l.id),['west-in0']);
+  assert.equal(plan.anomalies[1].context.junctionId,135);
+  assert.equal(plan.anomalies[2].context.junctionId,undefined);
+  assert.deepEqual(plan.anomalies[2].context.target,isolated.ends[0].probe);
+  assert.equal(plan.anomalies[2].context.installed,false);
+});
+
+test('remove only fully served stale demands without an inspection warning',()=>{
+  const placed=trial([west],corners,[crossing]);
+  placed.posts.push({poleId:999,pole:[-4,1],pedestrianHeads:[{crossingId:3,endIndex:0}]});
+  const junction=placed.junctions[0];
+  const ids=west.incoming.map(l=>l.id);
+  placed.diagnostics=[
+    {reason:'no-safe-far-side',junctionId:1,approachId:'west',laneIds:ids,at:[0,0]},
+    {reason:'no-safe-landing',crossingId:3,endIndex:0,at:[-4,0]},
+    {reason:'sightline-review',crossingId:3,endIndex:0,at:[-4,0]}
+  ];
+  explainSignalDiagnostics(placed,[junction],[crossing]);
+  assert.deepEqual(placed.diagnostics.map(d=>d.reason),['no-safe-landing','sightline-review']);
+  assert.equal(placed.anomalies[0].context.installed,true);
+  const vehicle=placed.posts.find(p=>p.heads?.some(h=>h.laneIds.includes(ids[0])));
+  placed.diagnostics=[
+    {reason:'no-safe-far-side',junctionId:1,approachId:'west',laneIds:ids,at:[0,0]},
+    {reason:'arm-clearance-review',poleId:vehicle.poleId,at:vehicle.pole}
+  ];
+  explainSignalDiagnostics(placed,[junction],[crossing]);
+  assert.equal(placed.diagnostics.length,2);
+});
+
+test('co-located markers group for display and retain individual selections',()=>{
+  const plan={anomalies:[{id:'a',at:[0,0]},{id:'b',at:[.0005,0]},{id:'c',at:[3,0]}]};
+  assert.deepEqual(groupSignalAnomalies(plan).map(g=>g.ids),[['a','b'],['c']]);
+  assert.deepEqual(selectSignalAnomaly(plan,[.2,0]),{anomalyIds:['a','b']});
+  assert.equal(selectSignalAnomaly(plan,[10,0]),null);
 });

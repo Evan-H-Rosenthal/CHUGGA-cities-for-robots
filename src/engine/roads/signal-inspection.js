@@ -81,3 +81,71 @@ export function markSignalAnomalies(plan) {
   }
   return plan;
 }
+
+// Resolve a diagnostic against the actual demand, keeping isolated crossings
+// independent of nearby junctions. Only missing-demand messages can go stale.
+export function explainSignalDiagnostics(plan, junctions, crossings) {
+  const junctionById = new Map(junctions.map(j=>[j.id,j]));
+  const approachJunction = new Map(junctions.flatMap(j=>j.approaches.map(a=>[a.id,j])));
+  const crossingById = new Map(crossings.map(c=>[c.id,c]));
+  const postById = new Map(plan.posts.map(p=>[p.poleId,p]));
+  const lanePosts = new Map();
+  const endPosts = new Map();
+  for (const post of plan.posts) {
+    for (const head of post.heads??[]) for (const id of head.laneIds) lanePosts.set(id,post.poleId);
+    for (const head of post.pedestrianHeads??[]) endPosts.set(head.crossingId+':'+head.endIndex,post.poleId);
+  }
+  const issues=plan.diagnostics;
+  const isMissing=d=>d.reason==='no-safe-far-side'||d.reason==='no-safe-landing';
+  function served(d) {
+    if (d.reason==='no-safe-far-side') {
+      const approach=junctionById.get(d.junctionId)?.approaches.find(a=>a.id===d.approachId);
+      return !!approach?.incoming.length && approach.incoming.every(l=>d.laneIds?.includes(l.id)&&lanePosts.has(l.id));
+    }
+    if (d.reason==='no-safe-landing') {
+      const end=crossingById.get(d.crossingId)?.ends[d.endIndex];
+      return !!end && endPosts.has(d.crossingId+':'+d.endIndex);
+    }
+    return false;
+  }
+  function overlaps(a,b) {
+    const assignedPoles=new Set([
+      ...(a.laneIds??[]).map(id=>lanePosts.get(id)),
+      endPosts.get(a.crossingId+':'+a.endIndex)
+    ].filter(id=>id!=null));
+    return (a.poleId!=null && a.poleId===b.poleId) ||
+      assignedPoles.has(b.poleId) || assignedPoles.has(b.otherPoleId) ||
+      (a.approachId!=null && a.approachId===b.approachId) ||
+      (a.laneIds??[]).some(id=>(b.laneIds??[]).includes(id)) ||
+      (a.crossingId!=null && a.crossingId===b.crossingId &&
+        (a.endIndex==null||b.endIndex==null||a.endIndex===b.endIndex));
+  }
+  const warnings=issues.filter(d=>!isMissing(d));
+  plan.diagnostics=issues.filter(d=>!isMissing(d)||!served(d)||warnings.some(w=>overlaps(d,w)));
+  for (const d of plan.diagnostics) {
+    const crossing=crossingById.get(d.crossingId);
+    const coord=crossing?.junction;
+    const matches=Array.isArray(coord) ? junctions.filter(j=>gap(j.at,coord)<=.001) : [];
+    const post=postById.get(d.poleId);
+    const junction=junctionById.get(d.junctionId) ?? approachJunction.get(d.approachId??post?.approachId) ??
+      (matches.length===1?matches[0]:undefined);
+    const approach=junction?.approaches.find(a=>a.id===(d.approachId??post?.approachId));
+    const laneIds=d.laneIds??(approach?.incoming.map(l=>l.id)??[]);
+    const end=crossing?.ends[d.endIndex];
+    const target=crossing?.ends.length===2 ? crossing.ends[1-d.endIndex]?.probe : undefined;
+    const installed=d.poleId!=null ? !!post : d.reason==='no-safe-far-side'
+      ? laneIds.length>0 && laneIds.every(id=>lanePosts.has(id))
+      : d.reason==='no-safe-landing' ? endPosts.has(d.crossingId+':'+d.endIndex) : false;
+    d.context={
+      junctionId:junction?.id, approachId:approach?.id, crossingId:crossing?.id,
+      endIndex:d.endIndex, installed, laneIds,
+      lanePaths:(approach?.incoming??[]).filter(l=>laneIds.includes(l.id))
+        .map(l=>({id:l.id,from:l.arrowAt??l.at,to:l.at,installed:lanePosts.has(l.id),poleId:lanePosts.get(l.id)})),
+      ...(end&&{curb:end.curb,waiting:end.probe,target}),
+      ...(post&&{pole:post.pole})
+    };
+  }
+  if (plan.coverage) plan.coverage.complete=plan.coverage.vehicleLanes===plan.coverage.assignedVehicleLanes &&
+    plan.coverage.crossingEnds===plan.coverage.assignedCrossingEnds && plan.diagnostics.length===0;
+  return markSignalAnomalies(plan);
+}

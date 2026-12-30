@@ -1,4 +1,4 @@
-import {inspectMounts,markSignalAnomalies} from '../../roads/signal-inspection.js';
+import {inspectMounts,explainSignalDiagnostics} from '../../roads/signal-inspection.js';
 import {
   areaTolerance, cleanArea, intersection, lines, polygons, spatialIndex, subtract, union, write
 } from '../../geometry/geometry.js';
@@ -102,7 +102,7 @@ export function furnishGround({
   if (equipment) {
     equipment.diagnostics.push(...inspectMounts(equipment,buildingPlans,furniture));
     equipment.coverage.complete &&= equipment.diagnostics.length===0;
-    markSignalAnomalies(equipment);
+    explainSignalDiagnostics(equipment,network,crossings);
   }
   const furnitureGround = cleanArea(union(furniture.map(item => item.occupiedShape ?? item.shape)));
   const classifiedFurniture = miniParkAlgorithms ? masked(furnitureGround,parkRestricted,0) : furnitureGround;

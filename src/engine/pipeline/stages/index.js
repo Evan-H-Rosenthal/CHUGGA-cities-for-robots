@@ -194,7 +194,7 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     return inspectTrafficApproaches(planIntersectionTraffic(roadJunctions,roads,crossings,[],basePavement,layout.median,plan,layout.parkingGround),layout.displayed.lanes);
   }
 
-  function roadsExport(referenceTraffic=null){
+  function roadsExport(referenceTraffic=null,signalTrace=null,captureSignalInputs=null){
     const road=masked(pavement,water,0);
     // A provisional dry roadside strip is sufficient for the original crossing and signal planners.
     // No buildings, park interiors, furniture or final accessibility are generated.
@@ -205,8 +205,9 @@ export function createPedestrianStages(city, { metricStreets = false, expandedSe
     const curbs=edges(road.getBoundary());
     const layout=expanded?finalizeExpandedStreets(expanded,bounds,water,roadJunctions,crossings,empty,pavement,widthAt):null;
     const network=signalPlan&&layout?planIntersectionTraffic(roadJunctions,crossingRoads,crossings,[],pavement,layout.median,expanded,layout.parkingGround,roadRefinement):null;
+    captureSignalInputs?.({curbs,sidewalk,water,crossings,network});
     const {items,trafficSignals,signalPlan:equipment}=placeStreetFurniture({seed:city.seed,sidewalks:sidewalk,signalSidewalks:sidewalk,
-      curbs,signalCurbs:curbs,junctions:roadRefinement?roadJunctions.filter(j=>j.legs.filter(l=>l.available>=widthAt(j.at)/2+3).length>=3):roadJunctions,widthAt,crossings,buildings:[],entrances:[],bridges:[],signalsOnly:true,signalNetwork:network?{traffic:network}:null});
+      curbs,signalCurbs:curbs,junctions:roadRefinement?roadJunctions.filter(j=>j.legs.filter(l=>l.available>=widthAt(j.at)/2+3).length>=3):roadJunctions,widthAt,crossings,buildings:[],entrances:[],bridges:[],signalsOnly:true,signalNetwork:network?{traffic:network,trace:signalTrace}:null});
     const signals=items.filter(item=>item.kind==='trafficLight');
     let routeIndex=0;
     const traffic=network??(layout?planIntersectionTraffic(roadJunctions,crossingRoads,crossings,signals,pavement,layout.median,expanded,layout.parkingGround,roadRefinement):[]);
