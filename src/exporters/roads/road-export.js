@@ -45,7 +45,7 @@ export function createRoadSvg(data,diagnostic=false){
     const c=a.context??{};
     const label=[data.signalPlan.stage,c.junctionId!=null?'Junction '+c.junctionId:'Isolated crossing',
       a.reason,c.approachId,a.laneIds?.join(', '),a.crossingId!=null?'Crossing '+a.crossingId: null,
-      a.endIndex!=null?'End '+a.endIndex:null,c.installed?'Installed support':'Missing support'].filter(Boolean).join(' / ');
+      a.endIndex!=null?'End '+a.endIndex:null,a.targetEndIndex!=null?'Destination '+a.targetEndIndex:null,a.detail,c.installed?'Installed support':'Missing support'].filter(Boolean).join(' / ');
     const line=coords=>'<path d="'+geoPath({type:'LineString',coordinates:coords})+'" fill="none" stroke="#e940dc" stroke-width=".25" stroke-dasharray=".5 .25"/>';
     return '<g><title>'+escape(label)+'</title>'+
       (c.lanePaths??[]).map(l=>line([l.from,l.to])).join('')+

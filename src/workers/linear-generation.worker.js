@@ -111,7 +111,7 @@ self.onmessage = async ({ data }) => {
     try{
       if(completed<2||!streets)throw new Error('Complete Stage 2 first.');
       postMessage({type:'road-export-progress',requestId:data.requestId,message:'Generating provisional crosswalks and traffic signals'});
-      const network={schema:stageInputs.some(stage=>stage.signalPlan)?'chugga-road-export/2':'chugga-road-export/1',sourceRevision:revision,sourceModified,stageInputs:stageInputs.slice(0,2),...streets.roadsExport()};
+      const network={schema:stageInputs.some(stage=>stage.signalPlan)?'chugga-road-export/3':'chugga-road-export/1',sourceRevision:revision,sourceModified,stageInputs:stageInputs.slice(0,2),...streets.roadsExport()};
       if(network.signalPlan && finalSemantics?.signalPlan) {
         network.signalPlan.finalComparison=comparePlans(network.signalPlan,finalSemantics.signalPlan);
       }

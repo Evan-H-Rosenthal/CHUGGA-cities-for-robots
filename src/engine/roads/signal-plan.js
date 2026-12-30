@@ -285,19 +285,25 @@ export function planSignals(junctions,crossings,{sites,install,probe,visible,tra
     targetEndIndex:t.targetEndIndex,detail:failures.get(t)??"no-curb-sites",
     rejectedPoles:[...(rejectedPoles.get(t)??[])].map(([poleId,reason])=>({poleId,reason}))
   });
+  const missing=targets.filter(t=>!served.has(pedestrianSignalKey(t.crossingId,t.endIndex,t.targetEndIndex)));
+  const completeEnds=new Set(targets.map(t=>t.crossingId+":"+t.endIndex));
+  for(const t of missing)completeEnds.delete(t.crossingId+":"+t.endIndex);
   const coverage = {
+    requiredDirections:targets.length,assignedDirections:served.size,
+    unservedDirections:missing.map(t=>pedestrianSignalKey(t.crossingId,t.endIndex,t.targetEndIndex)),
+    supportsByRole:Object.fromEntries([...new Set(posts.map(p=>p.role))].map(role=>[role,posts.filter(p=>p.role===role).length])),
     vehicleLanes: junctions.reduce((n,j)=>n+j.approaches.reduce((k,a)=>k+a.incoming.length,0),0),
     assignedVehicleLanes: posts.reduce((n,p)=>n+(p.heads?.length??0),0),
     crossingEnds: crossings.reduce((n,c)=>n+c.ends.length,0),
-    assignedCrossingEnds: new Set(pedestrianHeads.map(h=>h.crossingId+":"+h.endIndex)).size,
+    assignedCrossingEnds: completeEnds.size,
   };
   coverage.complete = coverage.vehicleLanes===coverage.assignedVehicleLanes &&
     coverage.crossingEnds===coverage.assignedCrossingEnds && diagnostics.length===0;
   const poleRejections=[...rejectedPoles].map(([t,poles])=>({
-    crossingId:t.crossingId,endIndex:t.endIndex,
+    crossingId:t.crossingId,endIndex:t.endIndex,targetEndIndex:t.targetEndIndex,
     poles:[...poles].map(([poleId,reason])=>({poleId,reason}))
   }));
   return {trafficSignals,signalPlan:explainSignalDiagnostics({
-    version:1,posts,pedestrianHeads,diagnostics,coverage,poleRejections
+    version:2,posts,pedestrianHeads,diagnostics,coverage,poleRejections
   },junctions,crossings)};
 }

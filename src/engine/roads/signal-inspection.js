@@ -23,7 +23,7 @@ export function inspectMounts(plan,buildings=[],furniture=[]) {
         pathDistance(p.pole,head.at,head.target)<.16 ||
         p.pedestrianHeads.some(h=>h.height<=head.height && pathDistance(h.at,head.at,head.target)<.34)));
       if (conflict||occluder) issues.push({reason:'sightline-review',advisory:true,crossingId:head.crossingId,
-        endIndex:head.endIndex,poleId:post.poleId,at:head.at,obstacle:conflict?.kind??'post',
+        endIndex:head.endIndex,targetEndIndex:head.targetEndIndex,poleId:post.poleId,at:head.at,obstacle:conflict?.kind??'post',
         obstructionId:conflict?.id??occluder?.poleId});
     }
     if (!post.arm) continue;
@@ -54,7 +54,7 @@ export function comparePlans(before,after) {
     const entries=new Map();
     for(const p of plan.posts) {
       for(const head of p.heads??[]) entries.set('lane:'+head.laneIds[0],{point:head.target,pole:p.pole});
-      for(const h of p.pedestrianHeads) entries.set('end:'+h.crossingId+':'+h.endIndex,{point:h.curb,pole:p.pole});
+      for(const h of p.pedestrianHeads) entries.set('end:'+h.crossingId+':'+h.endIndex+(h.targetEndIndex==null?'':':'+h.targetEndIndex),{point:h.curb,target:h.target,pole:p.pole,hostKind:p.hostKind??p.role,furnitureId:p.furnitureId??p.poleId});
     }
     return entries;
   }
@@ -62,7 +62,7 @@ export function comparePlans(before,after) {
   const changes=[];
   for(const id of new Set([...a.keys(),...b.keys()])) {
     const from=a.get(id),to=b.get(id);
-    if (!from||!to||gap(from.point,to.point)>.001) changes.push({id,reason:'input-or-coverage',from,to});
+    if (!from||!to||gap(from.point,to.point)>.001 || (from.target&&to.target&&gap(from.target,to.target)>.001)) changes.push({id,reason:'input-or-coverage',from,to});
     else if(gap(from.pole,to.pole)>.001) changes.push({id,reason:'different-support',from,to});
   }
   return changes;
@@ -134,13 +134,13 @@ export function explainSignalDiagnostics(plan, junctions, crossings) {
     const approach=junction?.approaches.find(a=>a.id===(d.approachId??post?.approachId));
     const laneIds=d.laneIds??(approach?.incoming.map(l=>l.id)??[]);
     const end=crossing?.ends?.[d.endIndex];
-    const target=crossing?.ends?.length===2 ? crossing.ends[1-d.endIndex]?.probe : undefined;
+    const target=crossing?.ends?.[d.targetEndIndex ?? (1-d.endIndex)]?.probe;
     const installed=d.poleId!=null ? !!post : d.reason==='no-safe-far-side'
       ? laneIds.length>0 && laneIds.every(id=>lanePosts.has(id))
-      : d.reason==='no-safe-landing' ? endPosts.has(d.crossingId+':'+d.endIndex) : false;
+      : d.reason==='no-safe-landing' ? (d.targetEndIndex==null ? endPosts.has(d.crossingId+':'+d.endIndex) : served(d)) : false;
     d.context={
       junctionId:junction?.id, approachId:approach?.id, crossingId:crossing?.id,
-      endIndex:d.endIndex, installed, laneIds,
+      endIndex:d.endIndex, targetEndIndex:d.targetEndIndex, installed, laneIds,
       lanePaths:(approach?.incoming??[]).filter(l=>laneIds.includes(l.id))
         .map(l=>({id:l.id,from:l.arrowAt??l.at,to:l.at,installed:lanePosts.has(l.id),poleId:lanePosts.get(l.id)})),
       ...(end&&{curb:end.curb,waiting:end.probe,target}),

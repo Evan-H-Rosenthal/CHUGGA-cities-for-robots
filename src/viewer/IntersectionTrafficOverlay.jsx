@@ -72,11 +72,11 @@ export function IntersectionTrafficOverlay({ junctions, selection, plan }) {
     <path className="mg-traffic-head" d={layers.heads} />
     {layers.unresolved.map(([x, y], i) => <circle key={i} className="mg-traffic-unresolved" cx={x} cy={y} r="0.65" />)}
     {plan?.pedestrianHeads.map(head => (
-      <g key={head.crossingId+':'+head.endIndex} stroke="#27e496" strokeWidth=".14">
+      <g key={head.crossingId+':'+head.endIndex+':'+head.targetEndIndex} stroke="#27e496" strokeWidth=".14">
         <title>Crossing {head.crossingId} end {head.endIndex} / pole {head.poleId} / faces {head.target.join(', ')}</title>
         <path d={path([head.at,add(head.at,head.facing,.86)])} />
         <circle cx={head.at[0]} cy={head.at[1]} r=".22" fill="#134331" />
-        {selection?.poleId===head.poleId && <path d={path([head.at,head.target])} strokeDasharray=".4 .25" />}
+        {(selection?.headKey ? selection.headKey===[head.crossingId,head.endIndex,head.targetEndIndex].join(':') : selection?.poleId===head.poleId) && <path d={path([head.at,head.target])} strokeDasharray=".4 .25" />}
       </g>
     ))}
     {groups.map(({at,ids})=><circle key={ids[0]} cx={at[0]} cy={at[1]} r=".65" fill="#e940dc" stroke="#fff" strokeWidth=".08">
@@ -133,7 +133,8 @@ export function TrafficInspector({ junctions, selection, plan, onSelect }) {
     return [plan?.stage??'unknown stage',c.junctionId!=null?'Junction '+c.junctionId:'Isolated crossing',
       a.reason,c.approachId&&'approach '+c.approachId,
       c.laneIds?.length&&'lanes '+c.laneIds.join(', '),
-      a.crossingId!=null&&'crossing '+a.crossingId+(a.endIndex!=null?' end '+a.endIndex:''),
+      a.crossingId!=null&&'crossing '+a.crossingId+(a.endIndex!=null?' end '+a.endIndex:'')+(a.targetEndIndex!=null?' to end '+a.targetEndIndex:''),
+      a.detail,
       ...(c.lanePaths??[]).map(l=>l.id+' '+(l.installed?'installed':'missing')),
       c.installed?'installed support':'missing support'].filter(Boolean).join(' · ');
   };
@@ -154,9 +155,9 @@ export function TrafficInspector({ junctions, selection, plan, onSelect }) {
       </details>}
       {selected.map(a=><div key={a.id}><strong>{describe(a)}</strong></div>)}
       <span style={{color:"#e940dc"}}>Magenta marks anomalous poles and unbuilt pole sites.</span>
-      <span>{plan.coverage?.complete ? "Coverage complete" : "Placement review required"} / {plan.stage} / {plan.posts.length} posts / {plan.pedestrianHeads.length} pedestrian heads / {plan.diagnostics.length} unresolved</span>
+      <span>{plan.coverage?.complete ? "Coverage complete" : "Placement review required"} / {plan.stage} / {plan.posts.length} posts / {plan.coverage?.assignedDirections ?? plan.pedestrianHeads.length}/{plan.coverage?.requiredDirections ?? plan.pedestrianHeads.length} pedestrian directions / {plan.diagnostics.length} unresolved</span>
       {plan.pedestrianHeads.filter(h=>h.poleId===selection?.poleId).map(h=>
-        <span key={h.crossingId+':'+h.endIndex}>Crossing {h.crossingId}, end {h.endIndex} to {h.target.map(v=>v.toFixed(2)).join(', ')}</span>)}
+        <button type="button" key={h.crossingId+':'+h.endIndex+':'+h.targetEndIndex} onClick={()=>onSelect?.({poleId:h.poleId,headKey:[h.crossingId,h.endIndex,h.targetEndIndex].join(':')})}>Crossing {h.crossingId}, end {h.endIndex} to {h.targetEndIndex ?? h.target.map(v=>v.toFixed(2)).join(', ')}</button>)}
     </div>}
     {junction && <div className="agent-metrics">
       <strong>Junction {junction.id} · {junction.approaches.length} approaches</strong>

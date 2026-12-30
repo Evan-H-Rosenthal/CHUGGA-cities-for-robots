@@ -220,7 +220,7 @@ test('failed coarse search retries detailed sites and exposes demand-derived cov
   }).signalPlan;
   assert.deepEqual(calls,[false,true]);
   assert.deepEqual(result.coverage,{
-    vehicleLanes:3,assignedVehicleLanes:3,crossingEnds:0,assignedCrossingEnds:0,complete:true
+    requiredDirections:0,assignedDirections:0,unservedDirections:[],supportsByRole:{vehicle:1},vehicleLanes:3,assignedVehicleLanes:3,crossingEnds:0,assignedCrossingEnds:0,complete:true
   });
   const missing=trial([west],[]);
   assert.equal(missing.coverage.complete,false);
@@ -498,4 +498,23 @@ test('a blocked bypass rejects all three faces together and never registers a tr
   assert.equal(registered,0);
   assert.equal(signalPlan.diagnostics.length,12);
   assert.ok(signalPlan.diagnostics.every(d=>d.detail==='ground-or-bypass'));
+});
+test('directional counts and export preserve a missing scramble diagonal',()=>{
+  const {targets}=pedestrianSignalTargets([demandScramble]);
+  const available=targets.filter(t=>!(t.endIndex===0&&t.targetEndIndex===2));
+  const posts=available.map((t,i)=>({poleId:i+1,pole:t.curb,role:'pedestrian',pedestrianHeads:[{...t,poleId:i+1,at:t.curb,facing:[1,0],height:2.2}]}));
+  const comparison=compareSignalDemand([],[demandScramble],posts);
+  assert.equal(comparison.pedestrians.assigned.length,11);
+  assert.deepEqual(comparison.pedestrians.missing,['20:0:2']);
+  const plan=explainSignalDiagnostics({version:2,posts,pedestrianHeads:posts.flatMap(p=>p.pedestrianHeads),
+    diagnostics:[{reason:'no-safe-landing',crossingId:20,endIndex:0,targetEndIndex:2,at:targets[0].curb}],
+    coverage:{vehicleLanes:0,assignedVehicleLanes:0,crossingEnds:4,assignedCrossingEnds:3}},[],[demandScramble]);
+  assert.equal(plan.diagnostics.length,1);
+  assert.equal(plan.diagnostics[0].context.installed,false);
+  assert.deepEqual(plan.diagnostics[0].context.target,demandScramble.ends[2].probe);
+  const roundtrip=JSON.parse(JSON.stringify(plan));
+  assert.equal(roundtrip.pedestrianHeads.length,11);
+  assert.equal(roundtrip.diagnostics[0].targetEndIndex,2);
+  const previous={posts:[{poleId:1,pole:[0,0],pedestrianHeads:[{crossingId:1,endIndex:0,curb:[0,0]}]}]};
+  assert.deepEqual(comparePlans(previous,JSON.parse(JSON.stringify(previous))),[]);
 });

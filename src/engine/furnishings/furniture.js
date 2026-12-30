@@ -198,6 +198,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
               bypass:union([base.bypass,lamp.bypass])
             });
             post.role='streetlight';
+            post.hostKind='streetlight';
             post.minimumMountHeight=post.height;
             delete post.height;
             delete base.reservation;
@@ -378,7 +379,13 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     delete item.reservation;
   }
   if(signalsOnly&&planned)for(const item of placed)finalizeSupport(item);
-  if(signalsOnly)return {items:placed,trafficSignals,busRoutes,...(planned&&{signalPlan:planned.signalPlan})};
+  if(signalsOnly){
+    if(planned)for(const post of planned.signalPlan.posts){
+      post.furnitureId=post.poleId;
+      post.hostKind=placed[post.poleId-1]?.kind??post.role;
+    }
+    return {items:placed,trafficSignals,busRoutes,...(planned&&{signalPlan:planned.signalPlan})};
+  }
   // A shelter attracts a bin and a tree where the neighboring curb permits it.
   for (const route of busRoutes) for (const stop of route.stops) {
     const shelter = placed[stop.shelterId - 1];
@@ -491,6 +498,13 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     for (let i = 0; i < types.length; i++) {
       if (place(types[(first + i) % types.length], curb, at, { infill: true })) break;
     }
+  }
+  if(planned)planned.signalPlan.coverage.supportsByRole=Object.fromEntries(
+    [...new Set(planned.signalPlan.posts.map(post=>post.role))].map(role=>
+      [role,planned.signalPlan.posts.filter(post=>post.role===role).length]));
+  if(planned)for(const post of planned.signalPlan.posts){
+    post.furnitureId=post.poleId;
+    post.hostKind=placed[post.poleId-1]?.kind??post.role;
   }
   if(planned)for(const item of placed)finalizeSupport(item);
   return { items: placed, trafficSignals, busRoutes, ...(planned&&{signalPlan:planned.signalPlan}) };
