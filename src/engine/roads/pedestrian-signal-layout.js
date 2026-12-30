@@ -201,6 +201,7 @@ export function layOutPedestrianSignals({targets,crossingById,posts,sites,probe,
       const item=install(p.site,undefined,'pedestrian');
       if(!item)throw Error('Validated pedestrian support could not be installed at '+p.pole);
       const post={poleId:item.id,pole:item.center,role:'pedestrian',pedestrianHeads:[]};
+      if(item.kind) item.reservation=post;
       posts.push(post);actual.set(p,post);
     }
     for(const [t,{p,h}] of winner.assigned) {

@@ -163,35 +163,54 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
   }
   const busRoutes = planBusStops();
 
-  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false, busStopId, setbackChoice, checkOnly=false, extra=[] } = {}) {
+  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false, busStopId, setbackChoice, checkOnly=false, extra=[], reserved } = {}) {
     const { length, width, spacing, round } = streetFurnitureStyles[kind];
     const metricSignal = widthAt && kind === 'trafficLight';
     const sameKindSpacing = metricSignal && signalNetwork ? .52 : metricSignal ? 1.8 : widthAt && kind === 'bench' ? 12 :
       widthAt && kind === 'bikeRack' ? 14 :
         findParking && kind === 'tree' ? (parkingTree ? 7.5 : 9) : spacing;
     const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
-    const nearby = [...neighboring(at, Math.max(spacing + (infill ? 4 : 1), 7)),...extra];
+    const nearby = [...neighboring(at, Math.max(spacing + (infill ? 4 : 1), 7)),...extra]
+      .filter(item=>item!==reserved);
     const setbacks = infill ? (widthAt ? [2.1, 2.7, 3.3, 4.1, 5.1] : [2.1, 2.7, 3.3])
       : kind === 'trafficLight' ? (metricSignal ? [0.19, 0.3, 0.45, 0.65] : [0.21, 0.3, 0.45]) : [width / 2 + 0.18, width / 2 + 0.35];
     for (const sign of [1, -1]) {
       const normal = [-tangent[1] * sign, tangent[0] * sign];
       for (const setback of setbackChoice === undefined ? setbacks : [setbackChoice]) {
-        const center = offset(at, normal, setback);
+        const center = reserved?.center ?? offset(at, normal, setback);
         if (acceptsCenter && !acceptsCenter(center)) continue;
         const centerPoint = point(center);
         const findGround = kind === 'trafficLight' ? findSignalGround : findSidewalk;
         const ground = findGround(centerPoint).find(part => part.has(centerPoint));
         if (!ground) continue;
+        if (kind==='streetlight' && signalNetwork && !reserved && !signalsOnly) {
+          const candidates=nearby.filter(item=>item.reservation && distance(center,item.center)<=2.45 &&
+            ground.shape.covers(line([center,item.center])) &&
+            item.reservation.pedestrianHeads.every(h=>distance(h.at,item.center)>.3))
+            .sort((a,b)=>distance(center,a.center)-distance(center,b.center)||a.id-b.id);
+          for(const base of candidates) {
+            const lamp=place(kind,curb,base.center,{reserved:base,checkOnly:true,setbackChoice:0,infill});
+            if(!lamp)continue;
+            const post=base.reservation;
+            Object.assign(base,lamp,{
+              shape:base.shape, width:base.width, length:base.length,
+              bypass:union([base.bypass,lamp.bypass])
+            });
+            post.role='streetlight';
+            delete base.reservation;
+            return true;
+          }
+        }
         if (nearby.some(item => {
           const separateFrontage = widthAt && (kind === 'bench' || kind === 'bikeRack' || findParking && kind === 'tree') && item.ground !== ground;
           return distance(center, item.center) < (item.kind === kind && !separateFrontage ? sameKindSpacing : infill && !cluster ? 5 : 2.4);
         })) continue;
-        const shape = round ? centerPoint.buffer(width / 2) : furnitureRectangle(center, tangent, normal, length, width);
+        const shape = reserved?.shape ?? (round ? centerPoint.buffer(width / 2) : furnitureRectangle(center, tangent, normal, length, width));
         const findCrossings = kind === 'trafficLight' ? findSignalKeepout : findCrossingKeepout;
         if ([...findKeepout(shape), ...findCrossings(shape)].some(protectedArea => protectedArea.intersects(shape))) continue;
         // Keep a continuous strip behind the object, with space to return to the sidewalk at either end.
-        const bypassWidth = metricSignal ? Math.max(1.25, signalNetwork?.clearance ?? 0) : passageWidth;
-        const bypassAt = offset(center, normal, width / 2 + 0.08 + bypassWidth / 2);
+        const bypassWidth = reserved ? Math.max(passageWidth,signalNetwork.clearance??0) : metricSignal ? Math.max(1.25, signalNetwork?.clearance ?? 0) : passageWidth;
+        const bypassAt = offset(center, normal, (reserved?.width ?? width) / 2 + 0.08 + bypassWidth / 2);
         const bypassLength = kind === 'trafficLight' ? 1.5 : length + 2;
         const bypass = furnitureRectangle(bypassAt, tangent, normal, bypassLength, bypassWidth);
         if (!ground.has(point(bypassAt)) || !ground.shape.covers(shape) || !ground.shape.covers(bypass)) continue;
@@ -344,6 +363,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     return poleIds.length ? [{ id: index + 1, junction, poleIds }] : [];
   });
 
+  if(signalsOnly&&planned)for(const item of placed)delete item.reservation;
   if(signalsOnly)return {items:placed,trafficSignals,busRoutes,...(planned&&{signalPlan:planned.signalPlan})};
   // A shelter attracts a bin and a tree where the neighboring curb permits it.
   for (const route of busRoutes) for (const stop of route.stops) {
@@ -458,6 +478,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       if (place(types[(first + i) % types.length], curb, at, { infill: true })) break;
     }
   }
+  if(planned)for(const item of placed)delete item.reservation;
   return { items: placed, trafficSignals, busRoutes, ...(planned&&{signalPlan:planned.signalPlan}) };
 }
 

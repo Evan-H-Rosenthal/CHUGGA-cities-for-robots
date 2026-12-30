@@ -418,3 +418,33 @@ test('a proposed pedestrian base cannot block a vehicle sightline',()=>{
   assert.equal(result.served.size,2);
   assert.deepEqual(posts[1].pole,[5,-5.8]);
 });
+function lampTrial(seed,depth=4,signalsOnly=false){
+  const sidewalks=polygon([[-5,0],[5,0],[5,depth],[-5,depth],[-5,0]]);
+  const c={id:91,junction:[0,-4],center:[0,-4],strip:line([[.6,0],[.6,-8]]).buffer(.05),
+    ends:[{curb:[0,0],probe:[0,1]},{curb:[0,-8],probe:[0,-9]}]};
+  return placeStreetFurniture({seed,sidewalks,curbs:[line([[-4,0],[4,0]])],junctions:[],
+    widthAt:()=>8,crossings:[c],buildings:[],entrances:[],bridges:[],signalNetwork:{traffic:[]},signalsOnly});
+}
+test('scheduled lamp occupies one reserved site and retains its display and ID',()=>{
+  const result=lampTrial('0'),[post]=result.signalPlan.posts;
+  assert.equal(post.role,'streetlight');
+  assert.equal(post.pedestrianHeads.length,1);
+  assert.deepEqual(post.pedestrianHeads[0].target,[0,-9]);
+  assert.equal(result.items.filter(i=>i.id===post.poleId).length,1);
+  assert.equal(result.items[post.poleId-1].kind,'streetlight');
+  assert.deepEqual(post.pole,lampTrial('0',4,true).items[0].center);
+  assert.ok(result.items.slice(1).every(i=>!i.shape.intersects(result.items[0].bypass)));
+});
+test('a blocked lamp bypass retains the dedicated pedestrian display',()=>{
+  const r=lampTrial('0',1.84);
+  assert.equal(r.signalPlan.posts[0].role,'pedestrian');
+  assert.equal(r.signalPlan.pedestrianHeads.length,1);
+});
+test('provisional furniture finalizes the pedestrian base without a lamp',()=>{
+  const r=lampTrial('0',4,true);
+  assert.deepEqual(r.items.map(i=>i.kind),['trafficLight']);
+  assert.equal(r.signalPlan.posts[0].role,'pedestrian');
+});
+test('outgoing-only approach needs no assembly',()=>{
+  assert.equal(trial([east],corners).posts.length,0);
+});

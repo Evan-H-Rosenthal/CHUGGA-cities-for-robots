@@ -95,7 +95,7 @@ function boundary(j,axis) {
   return Math.max(...points.map(p=>dot(delta(p,j.at),axis)));
 }
 
-function vehicleOptions(j,leg,sites,detailed=false,failures={},trace) {
+function vehicleOptions(j,leg,sites,detailed=false,failures={},trace,local=[],visible) {
   const reject = (reason,site) => {
     failures[reason]=(failures[reason]??0)+1;
     trace?.({junctionId:j.id,approachId:leg.id,stage:detailed?'detailed':'coarse',at:site.center,reason});
@@ -126,7 +126,23 @@ function vehicleOptions(j,leg,sites,detailed=false,failures={},trace) {
     if (heads.some((h,i)=>heads.slice(0,i).some(k=>distance(h.at,k.at)<.60))) {reject('lane-head-spacing',site);continue;}
     candidates.push({site,score:advance+reach*.22,direction,reach,heads});
   }
-  return candidates.sort((a,b)=>a.score-b.score);
+  for(const option of candidates) {
+    const center=option.site.center;
+    const fits=local.filter(t=>{
+      const toward=delta(t.target,t.curb),offset=delta(center,t.curb);
+      if(norm(offset)>2.45||norm(offset)>=norm(toward)/2)return false;
+      const depth=-dot(offset,unit(toward)),facing=unit(delta(t.target,center));
+      return depth>=-.02&&depth<=1.65&&dot(facing,unit(toward))>=.94&&
+        visible(add(center,facing,.55),t.target);
+    });
+    option.count=fits.length?1:0;
+    if(fits.some(t=>t.direction==='diagonal'&&fits.filter(u=>
+      u.crossingId===t.crossingId&&u.endIndex===t.endIndex).length===3))option.count=3;
+    else if(fits.some(t=>fits.some(u=>u.crossingId!==t.crossingId&&
+      Math.abs(dot(unit(delta(t.target,t.curb)),unit(delta(u.target,u.curb))))<=.94)))option.count=2;
+  }
+  return candidates.sort((a,b)=>b.count-a.count||a.score-b.score||
+    a.site.center[0]-b.site.center[0]||a.site.center[1]-b.site.center[1]);
 }
 
 export const pedestrianSignalKey = (crossingId,endIndex,targetEndIndex) =>
@@ -235,21 +251,19 @@ export function planSignals(junctions,crossings,{sites,install,probe,visible,tra
     posts.push(post);
     return post;
   }
+  const demand=pedestrianSignalTargets(crossings).targets;
   const vehicleArms=[];
   for (const j of junctions) {
+    const local=demand.filter(t=>distance(t.curb,j.at)<25);
     j.signals=[];
     for (const leg of j.approaches) {
       if (!leg.incoming.length) continue;
       let assigned=false;
       const failures={};
       for (const detailed of [false,true]) {
-        const options=vehicleOptions(j,leg,sites,detailed,failures,trace);
-        // Prefer a corner that also has a crossing demand.
-        const nearby=targets.filter(t=>distance(t.curb,j.at)<25);
+        const options=vehicleOptions(j,leg,sites,detailed,failures,trace,local,visible);
+        if(!options.length&&!Object.keys(failures).length)failures['no-curb-sites']=1;
         for (const option of options) {
-          if (nearby.some(t=>distance(t.curb,option.site.center)<2.45)) option.score-=1;
-        }
-        for (const option of options.sort((a,b)=>a.score-b.score)) {
           const {site,heads,direction,reach}=option;
           const tip=add(site.center,direction,reach);
           if (vehicleArms.some(p=>clashes([site.center,tip],heads,p))) {
