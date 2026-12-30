@@ -1,12 +1,55 @@
 # TASK-009 — Intersection and crosswalk signal placement
 
-**Status: In review**
+**Status: In review** - Pass A implemented. Passes B-D remain proposed.
 
 **Owner approval 2026-12-29** - "Please implement Task-009." Owner separately approved the opt-in checkpoint, changed supports, heads, inspection, viewer, exports and consequent furniture and access differences. Preserve defaults and pins. Cover ordinary isolated and uncontrolled crossings and each mapped two-ended divided segment. Report ambiguous divisions and multi-end scrambles for owner disposition.
 
 **Owner continuation** - "Please finish Task 009 to its completion." The Developer may refine the placement search within the approved geometry and access rules.
 
-**Next action:** Independent Auditor reviews the completed revised scope at ec8bc815ad4b6927817632e9d27ae01104072214 and [the updated report](../reports/TASK-009.md). Owner decides acceptance. Missing sites are explicitly classified and rendered as anomalous under the owner instruction below.
+**Owner approval 2026-12-30** - "Please implement Task 009: Pass A." Implement marker explanations and evidence only. Passes B-D remain proposed. The [independent findings](../audits/TASK-009.md) reviewed ec8bc815ad4b6927817632e9d27ae01104072214 at 3218bb413b17acd1e093c671a36d5d1b1aa717e1. See the [report](../reports/TASK-009.md).
+
+**Pass A review** - Code revision 75b1bce160391c6183ad98c915d0429be8737e48. The Auditor can check the linked demands and [seed-42 evidence](../reports/TASK-009.md#pass-a--explain-the-markers). The owner should provide the marked screenshot or road export and generation settings for the reported approach markers. Passes B-D await separate approval.
+
+## Proposed follow-up
+
+When a corner can serve two crosswalks, try it before adding a single-purpose post. Explain each pink marker so someone looking at a fully equipped crossing can tell which lane or walking direction still needs attention. Give a four-corner scramble two displays per corner facing the adjacent waiting areas. Owner decides whether to authorize these changes, including expected optional-checkpoint placement, furniture and clearance differences.
+
+**Luna-ready** for one pass per handoff using the fixed rules below. Stop after each pass with evidence. Keep the historical requirements below for final verification only.
+
+### A — Explain the markers first
+
+1. Use seed 42, Intersection and Crosswalk Signals. Obtain the owner's road JSON or confirm dimensions, settings and last stage. If unavailable, try defaults once and label as exploratory. Use Workspace/TASK-009/seed42-<fresh-id> for evidence. Save a single export and reuse it. Avoid full cities while iterating.
+2. In [signal inspection](../../src/engine/roads/signal-inspection.js) join each diagnostic to the matching approach or crossing using junctionId or crossing.junction coordinates matched to the junction center within 0.001 m. Keep isolated crossings separate. Preserve original IDs. Group co-located markers for display only. In [overlay](../../src/viewer/IntersectionTrafficOverlay.jsx) show stage, junction, reason, lane or crossing end, installed versus missing, and highlight the affected approach or end on selection. Mirror reasons in [road diagnostics](../../src/exporters/roads/road-export.js). Keep magenta for unresolved demands.
+3. Independently compare incoming lane IDs and crossing end IDs with assigned heads. For junctions 135, 10 and 68 explain every dot. Remove a stale marker only when that exact demand is demonstrably served and no inspection warning remains. For 81 west/south, 13 west/south and east, and 169 north, save local curb, post, obstacle and waiting-point inputs. Record rejection reasons by candidate. If IDs differ, request a marked screenshot or export before claiming reproduction.
+
+### B — Prefer shared corners
+
+In [planSignals](../../src/engine/roads/signal-plan.js), keep vehicle arms fixed. Before adding pedestrian posts, try all available existing poles at the same landing. Keep the current mount checks including 2.45 m distance, depth, facing, visibility, capacity and separation. Record the failed predicate for nearby rejected poles. Never increase reach merely to clear a flag.
+
+For remaining ordinary ends use this order:
+
+    For each end collect the existing coarse and detailed curb sites within 2.45 m.
+    For two curb edges sharing a vertex within 0.001 m, intersect their
+    parallel offsets at equal existing setbacks on both sides. Skip parallel
+    lines and points outside either search disk. Require valid projections
+    onto both finite edges and retain the original edge, site and setback.
+    For each site test both mounting orders for nearby unserved ends.
+    Rank two served ends first, then smaller maximum distance, sum of
+    distances, x, y, crossing ID and end index. Try in that order.
+    Recheck served IDs and run the existing install checks before committing.
+    On failure try the next candidate. Keep the old single-site fallback.
+
+Limit pairs to distinct crossings sharing a corner. Reject opposite banks, invalid ground and obstructed bypasses. Reuse the same base and housing checks. Keep tie breaks deterministic. Test a nearby existing mast, a blocked corner, a better shared corner and a close pole facing the wrong way. Require the feasible pair to share one pole. Preserve served vehicle lanes. Escalate any need to move a committed vehicle arm.
+
+### C — Four-corner scrambles
+
+Use the cyclic end order from [registerCrossing inputs](../../src/engine/pedestrian/links.js). For four distinct valid scramble ends emit directed targets i to (i+1) mod 4 and i to (i+3) mod 4. Aim each display at the destination probe. No diagonal heads. Permit this same-crossing pair on one pole. Use (crossingId, endIndex, targetEndIndex) throughout assignment, inspection, comparison, viewer, export and counts. Preserve ordinary two-ended behavior. Track fully served ends and directional head totals separately. A missing direction must remain individually visible. Keep malformed layouts ambiguous. Test eight unique assignments on four compatible posts, reversed input winding and a blocked direction. Escalate if adjacent routes lack physical walking support or an export version decision is needed.
+
+### D — Coastline and verification
+
+Keep the far-side rule. For a failed coastal approach show its travel direction and sampled sites over walking ground and water. Identify verified water exclusions separately from an exhausted search. No posts in water, near-side substitutions, new sidewalks or changed clearance rules. Bring a representative shoreline view to the owner for disposition.
+
+Run `node --test test/signal-plan.test.js` after each pass. Add focused cases there. Compare saved local examples before and after each placement change. Stop on a lost vehicle assignment, new blocked destination, uncertain crossing identity or required rule change. Report the first failing ID. Defer expensive generation until the passes are combined. Then run `npm test`, `npm run build`, the [pinned suite](../baseline.md) and the five optional road cases plus two full cases from the [report](../reports/TASK-009.md). Verify the local replay script exists before using it. Include seed 42 before/after views and explain all named markers. Account for the existing 59 to 60 robot component change. Owner retains acceptance and default selection.
 
 **Owner disposition** - Finish the current scope and mark the remaining traffic pole sites anomalous in a different generator color. The owner may retain these cases for realism. This authorizes reporting the remaining placement gaps as anomalies without road or crossing redesign.
 

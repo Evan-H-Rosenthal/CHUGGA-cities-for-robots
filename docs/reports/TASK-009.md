@@ -1,5 +1,43 @@
 # TASK-009 - Intersection and crosswalk signals
 
+## Pass A — Explain the markers
+
+Pink markers now identify the specific approach, lanes or crossing end needing review. Select a marker or its entry in the traffic inspector to highlight the affected geometry. The inspector shows the generation stage, reason and whether a support exists. Placement rules remain unchanged. The owner still needs to identify the original seed-42 view before its reported markers can be reproduced.
+
+The [exploratory seed-42 export and evidence](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/) use default 1,000 × 750 m settings, Intersection and Crosswalk Signals, and the provisional roads stage. The original owner export and settings were unavailable. [Independent ID counts](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/independent-check.json) found 1,472 of 1,491 incoming lanes and 2,039 of 2,058 crossing ends assigned, with no duplicates or unexpected IDs. These counts include ambiguous crossings in the demand.
+
+| Junction | Explanation in the exploratory export |
+| --- | --- |
+| [135](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/junction-135.svg) | One missing vehicle assembly for approach 135.3. All sampled sites failed the far-side range check. Both crossings have all ends assigned. |
+| [10](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/junction-10.svg) | One missing vehicle assembly for approach 10.3, covering two lanes. All sampled sites failed the far-side range check. Both crossings have all ends assigned. |
+| [68](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/junction-68.svg) | No marker within 16 m. All four incoming lanes and six crossing ends are assigned. |
+| [81](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/junction-81.svg) | West and south approaches are assigned. No marker within 16 m. |
+| [13](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/junction-13.svg) | West and east approaches are assigned. The south approach has no incoming lanes. No marker within 16 m. |
+| [169](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/junction-169.svg) | The north approach is assigned. No marker within 16 m. |
+
+The saved [inspection inputs](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/inspection.json) contain local curb segments, sidewalk, pavement, water, posts, crossing probes and per-candidate rejection reasons for the named search areas. The provisional stage has no buildings or final furniture. Rejected alternatives at a served approach do not indicate a missing assignment. The before and after views compare marker presentation on the same exported layout.
+
+The reported west, south, east and north markers could not be reproduced as missing assignments with these defaults. Please provide the marked screenshot or road JSON, dimensions, settings and last completed stage to identify the original cases. No marker was removed on the strength of appearance alone. Only exact served demands without an overlapping inspection warning are eligible for removal.
+
+Pass A adds diagnostic context to the optional signal plan and titles and highlights to diagnostic SVG exports. The saved export preceded the final addition of per-lane installed fields to the context. Its placement and IDs are unchanged. Passes B–D remain proposed. Full pinned and optional city replays are deferred until the passes are combined as specified in the task.
+
+Code revision 75b1bce160391c6183ad98c915d0429be8737e48. The [focused tests](../../test/signal-plan.test.js) passed 14 cases. The [repository test run](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/tests-repo.log) passed 188 cases and the [production build](../../Workspace/TASK-009/seed42-2026-12-30T18-45-02-844Z/build-standalone.log) passed with the existing chunk-size warning. Unrestricted `npm test` also discovered five failing test files in the archived `Workspace/TASK-009/reference` copy. The scoped run used the files under `test/` only.
+
+~~~powershell
+$tests = @(rg --files test | Where-Object { $_ -match '\.test\.(js|mjs)$' })
+node --test --test-concurrency=2 @tests
+~~~
+
+~~~powershell
+node --test test/signal-plan.test.js
+npm test
+npm run build
+node Workspace/TASK-009/pass-a-replay.mjs
+python Workspace/TASK-009/pass-a-evidence.py <fresh-seed42-folder>
+~~~
+
+## Previous implementation
+
 The approved implementation is complete with the owner's requested anomaly treatment. The generator marks unresolved pole sites and flagged physical supports in magenta and explains the problem in the traffic inspector. Exports retain the anomalous status and demand IDs. Owner-directed realism exceptions remain visible.
 
 ## Owner disposition and completion
