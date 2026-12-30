@@ -1,10 +1,16 @@
 # TASK-009 — Intersection and crosswalk signal placement
 
-**Status: In review** - Pass B2a evidence prepared. Pass B2b remains to implement. Passes C and D remain proposed.
+**Status: In review** - Pass B2b implemented. B2c, B2d and Passes C and D remain pending.
+
+The planner now reconsiders pedestrian supports at each corner. The saved Seed 42 city retained all served ends, although the eight reported missing displays remain unresolved with fixed vehicle arms.
+
+**Owner approval 2026-12-30** - "Please go ahead with pass B2b." Reconsider pedestrian assignments using live placement checks. Vehicle arms remain fixed.
 
 **Owner approval 2026-12-30** - "After auditor and manual human analysis, we've determined that we need a second go with this sub-task. Please go ahead and work on Pass B2." Follow the B2 handoffs below. Vehicle alternatives and new mounts require their stated explicit decisions.
 
-**Next action:** Review the [B2a evidence](../reports/TASK-009.md#pass-b2a--final-stage-evidence) against the [seed 42 findings](../audits/TASK-009-B2.md). The Developer then implements B2b within the approved scope. Vehicle alternatives in B2c require explicit owner approval. B2d requires a new mounting decision. Defer Pass C.
+**B2b handoff** - Code revision `7ba2c388b46b396707ff9ebde1961341dd5afb16`. The [implementation report](../reports/TASK-009.md#pass-b2b--reconsider-pedestrian-supports) links the same-input comparison and trial evidence. The saved Seed 42 city reproduced the prior plan exactly. B2b preserved coverage and access, with no new inspection warnings. The eight focus ends remain missing.
+
+**Next action:** The Auditor reviews B2b against the [seed 42 findings](../audits/TASK-009-B2.md). The owner then decides whether to approve vehicle alternatives in B2c. B2d requires a separate mounting decision. Defer Pass C.
 
 ## Pass B2 — Choose the corner before fixing the pole
 

@@ -1,5 +1,49 @@
 # TASK-009 - Intersection and crosswalk signals
 
+## Pass B2b — Reconsider pedestrian supports
+
+The planner now tries shared pedestrian supports before committing a junction's layout. The Seed 42 checkpoint retained every served end and every vehicle assignment. None of the eight reported missing displays could be added with fixed vehicle arms. The Auditor can review the comparison and the remaining placement limits before the owner decides on B2c.
+
+Code revision `7ba2c388b46b396707ff9ebde1961341dd5afb16`. The [same-input comparison](../../Workspace/TASK-009/B2b-20261230-snapshot-checked/same-input-comparison.json) uses the city stored in the [owner's final checkpoint](../../Workspace/TASK-009/mapgenerator-checkpoint-6.json). The prior planner reproduced all 2,076 posts, 1,958 pedestrian heads, 1,472 vehicle heads and diagnostics from that checkpoint. Regenerating the city from the road export alone produced different building and support layouts, so those runs are excluded from the acceptance comparison. The saved city supplies the original geometry directly.
+
+| Seed 42, final stage | Prior planner | B2b |
+| --- | ---: | ---: |
+| Posts | 2,076 | 2,076 |
+| Pedestrian heads | 1,958 | 1,958 |
+| Posts with two pedestrian heads | 30 | 51 |
+| Vehicle posts also carrying pedestrian heads | 978 | 957 |
+| No safe landing | 70 | 70 |
+| Vehicle sightline warnings | 2 | 1 |
+
+Forty-four ends changed support. No ends were lost or gained. Vehicle positions and heads, crossing geometry and access flags were unchanged. There were no duplicate heads, near-side or wrong-facing vehicle heads, or new inspection warnings. The remaining sightline warning is lane `149.2-in2`. Robot-center area changed from 94,559.073 to 94,558.460 m² as furniture moved, with no lost crossing, park entrance or building entrance access. The [instrumented replay](../../Workspace/TASK-009/B2b-20261230-trace/trace-summary.json) produced the same candidate JSON SHA-256 as the uninstrumented replay.
+
+| Junction | Focus end | Curb x, y (m) | Missing before → after | Walking supports before → after |
+| --- | --- | --- | --- | --- |
+| 14 | 102/1 | 470.280, 243.265 | 1 → 1 | 6 → 6 |
+| 85 | 337/0 | 353.229, 309.437 | 1 → 1 | 5 → 5 |
+| 118 | 449/1 | 723.600, 240.151 | 1 → 1 | 7 → 7 |
+| 123 | 463/0 | 783.821, 127.805 | 1 → 1 | 7 → 7 |
+| 160 | 587/0 | 818.372, 158.804 | 1 → 1 | 7 → 7 |
+| 169 | 617/1 | 491.844, 228.435 | 1 → 1 | 7 → 7 |
+| 263 | 919/0 | 969.057, 157.738 | 1 → 1 | 7 → 7 |
+| 264 | 922/0 | 969.639, 240.060 | 1 → 1 | 7 → 7 |
+
+At 14 and 169 the nearby vehicle poles 56 at (469.459, 243.770) and 601 at (492.162, 229.545) fail visibility. At 118 the provisional crossings 450 and 453 correspond to final crossings 446 and 449. Their adjacent ends are included in the shared-corner search. The new shared-site trials there failed landing depth. At 263 the search included exact finite curb vertices at existing setbacks. Sixteen distinct vertex trial results failed landing depth across that junction. A trial for 919/0 and 920/0 at (968.422, 159.833), 2.189 m from the focus curb, failed visibility. At 160 a trial for 587/0 and 588/0 at (817.737, 160.899), also 2.189 m from the curb, failed visibility. The trace records other trial reasons and examples. These are sampled results and do not prove that every possible mounting position is impossible.
+
+The installer checks ground, bypasses and obstacles without registering trial posts. The planner compares layouts and commits only the selected one. A pedestrian base is also rejected if it blocks a fixed vehicle sightline. Exact vertex setbacks use the existing mounting dimensions. No road, crossing, default, pin or vehicle-arm changes were made.
+
+The [focused tests](../../test/signal-plan.test.js) passed 23 cases, including a previously claimed end, a movable pedestrian mast, blocked corners, opposing banks, exact vertices and vehicle sightline protection. `npm run build` passed with the existing large-chunk warning. The snapshot replay and instrumented repeat used seed 42, 1,000 × 750 m, final clearance and the saved robot settings. Full pinned verification remains deferred to combined acceptance as specified in the task. B2c requires explicit owner approval for vehicle alternatives. B2d and Passes C and D remain unimplemented.
+
+~~~powershell
+node --test test/signal-plan.test.js
+npm run build
+node --max-old-space-size=8192 Workspace/TASK-009/b2b-snapshot-replay.mjs prior Workspace/TASK-009/mapgenerator-checkpoint-6.json Workspace/TASK-009/CHUGGA-roads-42-2026-12-30T19-53-05-461Z/roads.json Workspace/TASK-009/B2b-fresh-prior
+node --max-old-space-size=8192 Workspace/TASK-009/b2b-snapshot-replay.mjs checked Workspace/TASK-009/mapgenerator-checkpoint-6.json Workspace/TASK-009/CHUGGA-roads-42-2026-12-30T19-53-05-461Z/roads.json Workspace/TASK-009/B2b-fresh-checked
+python Workspace/TASK-009/b2b-compare.py Workspace/TASK-009/B2b-fresh-prior/candidate.json Workspace/TASK-009/B2b-fresh-checked/candidate.json
+~~~
+
+The local `prior` replay uses the pre-B2b source copy. The checked replay uses the committed implementation. Bulk evidence and local replay helpers remain under `Workspace/TASK-009`.
+
 ## Pass B2a — Final-stage evidence
 
 The saved Clearance view contains all eight reported missing walk displays. The [local fixtures](../../Workspace/TASK-009/B2-20261230-handoff/summary.json) identify each crossing end and nearby support. No placements changed in this handoff. Pass B2b is the next implementation step.
