@@ -13,6 +13,17 @@ function segmentGap(p,a,b) {
   return distance(p,add(a,d,t));
 }
 
+// Supports have finite thickness. Endpoint checks alone miss two arms
+// crossing in their interiors. The lamp housings also extend past the beam.
+const side = (a,b,p) => (b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+function clashes([a,b],heads,post) {
+  const [c,d]=post.arm;
+  if (Math.abs(a[0]-c[0])+Math.abs(a[1]-c[1])>Math.SQRT2*(post.reach+12.7)) return false;
+  if (side(a,b,c)*side(a,b,d)<0 && side(c,d,a)*side(c,d,b)<0) return true;
+  if (segmentGap(a,c,d)<.30 || segmentGap(c,a,b)<.30 || segmentGap(b,c,d)<=.16 || segmentGap(d,a,b)<=.16) return true;
+  return heads.some(h=>post.heads.some(other=>distance(h.at,other.at)<.63));
+}
+
 function boundary(j,axis) {
   // Project the entire compound envelope, including its internal connectors.
   const points=[j.at];
@@ -96,8 +107,7 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
       for (const option of options.sort((a,b)=>a.score-b.score)) {
         const {site,heads,direction,reach}=option;
         const tip=add(site.center,direction,reach);
-        if (vehicleArms.some(p=>p.arm && (segmentGap(site.center,...p.arm)<.30 ||
-            segmentGap(p.pole,site.center,tip)<.30))) continue;
+        if (vehicleArms.some(p=>clashes([site.center,tip],heads,p))) continue;
         const post=commit(site,j.at,'vehicle');
         if (!post) continue;
         Object.assign(post,{arm:[post.pole,tip],armDirection:direction,reach,

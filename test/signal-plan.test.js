@@ -108,3 +108,14 @@ test('empty, one ended and multi-ended cases are reported explicitly',()=>{
   assert.deepEqual(result.diagnostics.map(d=>d.endCount),[0,1,3]);
   assert.deepEqual(result.posts,[]);
 });
+
+test('interior arm intersection chooses a later safe curb without losing heads',()=>{
+  const near=trial([west,north],[[5,-4],[7,5],[7,6]]);
+  assert.equal(near.posts.length,2);
+  assert.equal(near.posts.flatMap(p=>p.heads).length,4);
+  assert.deepEqual(near.posts[1].pole,[7,6]);
+  assert.deepEqual(inspectMounts(near),[]);
+  const blocked=trial([west,north],[[5,-4],[7,5]]);
+  assert.equal(blocked.diagnostics.length,1);
+  assert.equal(blocked.posts.length,1);
+});
