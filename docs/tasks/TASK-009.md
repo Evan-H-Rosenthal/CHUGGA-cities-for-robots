@@ -1,6 +1,10 @@
 # TASK-009 — Intersection and crosswalk signal placement
 
-**Status: In review** - Pass A implemented. Passes B-D remain proposed.
+**Status: In review** - Passes A and B implemented. Passes C-D remain proposed.
+
+**Owner approval 2026-12-30** - "I've exported the Roads layout for Seed 42 into the Task 009 workspace folder. You may inspect it however you wish and proceed with Pass B." Implement shared corners only. Preserve vehicle assignments, mounting rules, defaults and pins.
+
+**Pass B review** - Code revision 7b64dc13e15b5ce527a7e03abddf3695b452a1ce. The [report](../reports/TASK-009.md#pass-b--prefer-shared-corners) compares the owner's export with the new placement. The Auditor can review the saved comparison. The owner decides whether to approve Pass C. Full-city access and pinned verification remain for the combined passes.
 
 **Owner approval 2026-12-29** - "Please implement Task-009." Owner separately approved the opt-in checkpoint, changed supports, heads, inspection, viewer, exports and consequent furniture and access differences. Preserve defaults and pins. Cover ordinary isolated and uncontrolled crossings and each mapped two-ended divided segment. Report ambiguous divisions and multi-end scrambles for owner disposition.
 
@@ -8,7 +12,7 @@
 
 **Owner approval 2026-12-30** - "Please implement Task 009: Pass A." Implement marker explanations and evidence only. Passes B-D remain proposed. The [independent findings](../audits/TASK-009.md) reviewed ec8bc815ad4b6927817632e9d27ae01104072214 at 3218bb413b17acd1e093c671a36d5d1b1aa717e1. See the [report](../reports/TASK-009.md).
 
-**Pass A review** - Code revision 75b1bce160391c6183ad98c915d0429be8737e48. The Auditor can check the linked demands and [seed-42 evidence](../reports/TASK-009.md#pass-a--explain-the-markers). The owner should provide the marked screenshot or road export and generation settings for the reported approach markers. Passes B-D await separate approval.
+**Pass A review** - Code revision 75b1bce160391c6183ad98c915d0429be8737e48. The owner supplied the road export for Pass B. The [seed-42 evidence](../reports/TASK-009.md#pass-a--explain-the-markers) records the earlier exploratory comparison.
 
 ## Proposed follow-up
 

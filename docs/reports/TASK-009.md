@@ -1,5 +1,35 @@
 # TASK-009 - Intersection and crosswalk signals
 
+## Pass B — Prefer shared corners
+
+Pedestrian displays now try a suitable existing pole first. For two crossings at the same corner, the planner checks both mounting orders and prefers a site that serves both ends. It retains the single-post fallback. Vehicle arms and mounting limits remain fixed. Pass C awaits owner approval.
+
+The [owner’s seed-42 export](../../Workspace/TASK-009/CHUGGA-roads-42-2026-12-30T19-08-20-552Z/roads.json) is a provisional 1,000 × 750 m layout. Its recorded revision is 3218bb4 with local modifications. The original file remains intact. Replanning its saved geometry on the Pass A code reproduced all original pole assignments within 0.001 m. The [checked comparison](../../Workspace/TASK-009/pass-b-checked-20261230/comparison.json) records the source hash and results for Pass B.
+
+| Seed 42, provisional | Before | Pass B |
+| --- | ---: | ---: |
+| Total posts | 2,137 | 2,075 |
+| Pedestrian heads | 2,039 | 2,039 |
+| Shared pedestrian poles | 19 | 81 |
+| Vehicle poles with pedestrian heads | 1,009 | 1,009 |
+
+All vehicle assignments and pole positions were preserved. No pedestrian end was lost or gained. 129 ends moved to another support. Static inspection found the same two vehicle sightline warnings before and after, with zero new warnings. This check covers the saved provisional geometry and poles. Final furniture and robot access still need the combined verification.
+
+The [local evidence](../../Workspace/TASK-009/pass-b-after-20261230/evidence.json) lists the new shared pairs. See [junction 68](../../Workspace/TASK-009/pass-b-after-20261230/junction-68.svg) and [junction 3](../../Workspace/TASK-009/pass-b-after-20261230/junction-3.svg) for before/after views. The named junctions 81, 13, 169, 135 and 10 retained their pedestrian assignments. Junction 68 gained one shared pedestrian pole. Other named views are in the same folder.
+
+The planner records rejected nearby poles and their failed checks. Tests cover an existing mast, a blocked site, a better shared corner, wrong facing and finite curb-offset intersections. [20 focused tests passed](../../Workspace/TASK-009/pass-b-after-20261230/focused-tests.log), and the [production build passed](../../Workspace/TASK-009/pass-b-after-20261230/build.log) with the existing chunk-size warning.
+
+Code revision 7b64dc13e15b5ce527a7e03abddf3695b452a1ce. The local comparison used the following commands with fresh output names. The scripts and bulk evidence remain in the local Workspace folder.
+
+~~~powershell
+$roads = 'Workspace/TASK-009/CHUGGA-roads-42-2026-12-30T19-08-20-552Z/roads.json'
+node Workspace/TASK-009/pass-b-compare.mjs $roads Workspace/TASK-009/pass-b-new
+node --test test/signal-plan.test.js
+npm run build
+~~~
+
+Full-city access, the pinned suite and the remaining optional cases are deferred until the passes are combined. Passes C and D remain proposed. The owner retains acceptance and default selection.
+
 ## Pass A — Explain the markers
 
 Pink markers now identify the specific approach, lanes or crossing end needing review. Select a marker or its entry in the traffic inspector to highlight the affected geometry. The inspector shows the generation stage, reason and whether a support exists. Placement rules remain unchanged. The owner still needs to identify the original seed-42 view before its reported markers can be reproduced.
