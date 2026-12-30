@@ -4,7 +4,7 @@ import {groupSignalAnomalies,selectSignalAnomaly} from '../src/engine/roads/sign
 import {point,line,polygon} from '../src/engine/geometry/geometry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planSignals } from '../src/engine/roads/signal-plan.js';
+import { planSignals,cornerSites } from '../src/engine/roads/signal-plan.js';
 
 function approach(id,outward,positions) {
   return {id,outward,left:-3,right:3,incoming:positions.map((at,i)=>({
@@ -217,4 +217,68 @@ test('co-located markers group for display and retain individual selections',()=
   assert.deepEqual(groupSignalAnomalies(plan).map(g=>g.ids),[['a','b'],['c']]);
   assert.deepEqual(selectSignalAnomaly(plan,[.2,0]),{anomalyIds:['a','b']});
   assert.equal(selectSignalAnomaly(plan,[10,0]),null);
+});
+
+const cornerA={id:21,junction:[0,0],ends:[
+  {curb:[0,0],probe:[-1,0]},{curb:[10,0],probe:[11,0]}
+]};
+const cornerB={id:22,junction:[0,0],ends:[
+  {curb:[0,0],probe:[0,-1]},{curb:[0,10],probe:[0,11]}
+]};
+
+test('shared corner uses an existing vehicle mast before a new post',()=>{
+  const a={...cornerA,ends:[{curb:[4,-4],probe:[-1,-4]},{curb:[-8,-4],probe:[-9,-4]}]};
+  const b={...cornerB,ends:[{curb:[5,-3],probe:[5,1]},{curb:[5,9],probe:[5,10]}]};
+  const result=trial([west],[[5,-4]],[a,b]);
+  assert.deepEqual(result.posts[0].pedestrianHeads.map(h=>h.crossingId),[21,22]);
+  assert.equal(result.posts[0].role,'vehicle');
+});
+
+test('a better shared site wins over the nearest single-use site',()=>{
+  const centers=[[0,0],[-.5,-.5]];
+  const result=trial([],centers,[cornerA,cornerB],{},(at,target)=>!(target[0]===0&&at[0]===0));
+  const shared=result.posts.find(p=>p.pedestrianHeads.length===2);
+  assert.ok(shared);
+  assert.deepEqual(shared.pole,[-.5,-.5]);
+});
+
+test('blocked shared corner tries the next installation candidate',()=>{
+  const used=[];
+  const {signalPlan}=planSignals([],[cornerA,cornerB],{
+    sites:()=>[{center:[0,0]},{center:[-.5,-.5]}],visible:()=>true,
+    install:({center})=>{used.push(center);return center[0]===0?undefined:{id:1,center};}
+  });
+  assert.deepEqual(used.slice(0,2),[[0,0],[-.5,-.5]]);
+  assert.equal(signalPlan.posts[0].pedestrianHeads.length,2);
+});
+
+test('opposing banks and a close wrong-facing mast cannot share',()=>{
+  const a={...cornerA,ends:[{curb:[4,-4],probe:[9,-4]},{curb:[14,-4],probe:[15,-4]}]};
+  const b={...cornerB,ends:[{curb:[5,-4],probe:[0,-4]},{curb:[-5,-4],probe:[-6,-4]}]};
+  const result=trial([west],[[5,-4]],[a,b]);
+  assert.ok(result.posts.every(p=>new Set(p.pedestrianHeads.map(h=>h.crossingId)).size===p.pedestrianHeads.length));
+  assert.ok(result.posts[0].pedestrianHeads.every(h=>h.crossingId!==21));
+});
+
+test('a nearby mast with the wrong facing records the failed predicate',()=>{
+  const traffic=[{id:1,at:[0,0],approaches:[west]}];
+  const crossing={id:31,ends:[
+    {curb:[5.1,-5.2],probe:[5.2,-5.2]},
+    {curb:[8,-5.2],probe:[8.1,-5.2]}
+  ]};
+  const {signalPlan}=planSignals(traffic,[crossing],{
+    sites:at=>at[0]===0?[{center:[5,-4]}]:[],
+    install:({center})=>({id:1,center}),visible:()=>true
+  });
+  const missing=signalPlan.diagnostics.find(d=>d.crossingId===31&&d.endIndex===0);
+  assert.deepEqual(missing.rejectedPoles,[{poleId:1,reason:'facing'}]);
+});
+
+test('offset intersections retain finite source edges and equal setbacks',()=>{
+  const horizontal=line([[0,0],[4,0]]),vertical=line([[0,0],[0,4]]);
+  const sites=cornerSites({curb:[0,0]},{curb:[0,0]},[{edge:horizontal},{edge:vertical}]);
+  const chosen=sites.find(s=>Math.hypot(s.center[0]-.3,s.center[1]-.3)<1e-8);
+  assert.ok(chosen);
+  assert.equal(chosen.setback,.3);
+  assert.ok(sites.every(s=>s.site[0]>=0&&s.site[0]<=4&&s.site[1]>=0&&s.site[1]<=4));
 });
