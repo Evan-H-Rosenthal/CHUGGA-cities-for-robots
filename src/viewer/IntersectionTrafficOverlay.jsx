@@ -76,7 +76,11 @@ export function IntersectionTrafficOverlay({ junctions, selection, plan }) {
         {selection?.poleId===head.poleId && <path d={path([head.at,head.target])} strokeDasharray=".4 .25" />}
       </g>
     ))}
-    {plan?.diagnostics.map(({at,reason},i)=>at && <circle key={i} cx={at[0]} cy={at[1]} r=".52" fill="#ef7044"><title>{reason}</title></circle>)}
+    {plan?.diagnostics.map(({at,reason},i)=>at && <circle key={i} cx={at[0]} cy={at[1]} r=".65" fill="#e940dc" stroke="#fff" strokeWidth=".08"><title>Anomalous pole site: {reason}</title></circle>)}
+    {plan?.posts.filter(p=>p.status==='anomalous').map(p=>
+      <circle key={'anomalous-'+p.poleId} cx={p.pole[0]} cy={p.pole[1]} r=".65" fill="#e940dc">
+        <title>Anomalous pole {p.poleId}</title>
+      </circle>)}
     {junction && <>
       <circle className="mg-traffic-focus" cx={junction.at[0]} cy={junction.at[1]} r="1.1" />
       {movements.map(move => <path key={move.fromLaneId + '/' + move.toLaneId}
@@ -121,9 +125,10 @@ export function TrafficInspector({ junctions, selection, plan }) {
     </div>
     {plan && <div className="agent-metrics">
       {plan.diagnostics.length>0 && <details>
-        <summary>Unresolved placements</summary>
+        <summary>Anomalous pole sites</summary>
         {plan.diagnostics.map((d,i)=><div key={i}>{d.reason} / {d.approachId ?? ('crossing '+d.crossingId+' end '+(d.endIndex??'all'))} / {d.at?.map(v=>v.toFixed(2)).join(', ')}</div>)}
       </details>}
+      <span style={{color:"#e940dc"}}>Magenta marks anomalous poles and unbuilt pole sites.</span>
       <span>{plan.coverage?.complete ? "Coverage complete" : "Placement review required"} / {plan.stage} / {plan.posts.length} posts / {plan.pedestrianHeads.length} pedestrian heads / {plan.diagnostics.length} unresolved</span>
       {plan.pedestrianHeads.filter(h=>h.poleId===selection?.poleId).map(h=>
         <span key={h.crossingId+':'+h.endIndex}>Crossing {h.crossingId}, end {h.endIndex} to {h.target.map(v=>v.toFixed(2)).join(', ')}</span>)}

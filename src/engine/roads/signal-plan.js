@@ -1,3 +1,4 @@
+import { markSignalAnomalies } from './signal-inspection.js';
 // TASK-008 mounting dimensions, meters. Map coordinates are positive down.
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
 const delta = (a,b) => [a[0]-b[0],a[1]-b[1]];
@@ -190,5 +191,5 @@ export function planSignals(junctions,crossings,{sites,install,visible}) {
   };
   coverage.complete = coverage.vehicleLanes===coverage.assignedVehicleLanes &&
     coverage.crossingEnds===coverage.assignedCrossingEnds && diagnostics.length===0;
-  return {trafficSignals,signalPlan:{version:1,posts,pedestrianHeads,diagnostics,coverage}};
+  return {trafficSignals,signalPlan:markSignalAnomalies({version:1,posts,pedestrianHeads,diagnostics,coverage})};
 }

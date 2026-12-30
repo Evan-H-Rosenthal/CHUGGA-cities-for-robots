@@ -67,3 +67,17 @@ export function comparePlans(before,after) {
   }
   return changes;
 }
+
+
+// Failed sites stay inspectable even when no physical support can be installed.
+export function markSignalAnomalies(plan) {
+  plan.anomalies = plan.diagnostics.map((diagnostic,index)=>({
+    ...diagnostic, id:'signal-anomaly-'+(index+1), status:'anomalous',
+    physicalSupport: diagnostic.poleId !== undefined,
+  }));
+  const flagged = new Set(plan.anomalies.map(a=>a.poleId).filter(id=>id!==undefined));
+  for (const post of plan.posts) {
+    if (flagged.has(post.poleId)) post.status='anomalous';
+  }
+  return plan;
+}

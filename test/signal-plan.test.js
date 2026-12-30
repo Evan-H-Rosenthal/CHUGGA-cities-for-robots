@@ -1,5 +1,5 @@
 import {placeStreetFurniture} from '../src/engine/furnishings/furniture.js';
-import {inspectMounts,comparePlans} from '../src/engine/roads/signal-inspection.js';
+import {inspectMounts,comparePlans,markSignalAnomalies} from '../src/engine/roads/signal-inspection.js';
 import {point,line,polygon} from '../src/engine/geometry/geometry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -153,4 +153,20 @@ test('real curb search finds a valid deeper setback after the 0.30 m site fails'
   assert.ok(placed.items[0].center[1]>-3.70);
   assert.ok(sidewalk.covers(placed.items[0].shape));
   assert.ok(sidewalk.covers(placed.items[0].bypass));
+});
+
+test('anomalous sites retain demand and flag physical supports independently',()=>{
+  const missing=trial([west],[]);
+  const anomaly=missing.anomalies[0];
+  assert.equal(anomaly.status,'anomalous');
+  assert.equal(anomaly.physicalSupport,false);
+  assert.deepEqual(anomaly.laneIds,west.incoming.map(l=>l.id));
+  const placed=trial([west],corners);
+  placed.diagnostics.push({reason:'sightline-review',at:placed.posts[0].pole,poleId:placed.posts[0].poleId});
+  markSignalAnomalies(placed);
+  assert.equal(placed.posts[0].status,'anomalous');
+  assert.equal(placed.anomalies[0].physicalSupport,true);
+  assert.equal(placed.anomalies.length,1);
+  markSignalAnomalies(placed);
+  assert.equal(placed.anomalies.length,1);
 });

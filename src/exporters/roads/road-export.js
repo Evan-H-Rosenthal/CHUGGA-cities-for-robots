@@ -1,3 +1,4 @@
+import { point, write } from '../../engine/geometry/geometry.js';
 import { geometryPath } from '../parks/large-park-diagrams.js';
 const roadColors={coastal:'#646a70',riverbank:'#758189',main:'#62686d',major:'#858a8e',minor:'#a0a4a6',oneway:'#b2b5b5'};
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -11,6 +12,9 @@ function layers(data){
   for(const crossing of data.crossings)draw(crossing.geometry,'#f5f4ef','#62686d',.1);
   for(const pole of data.signalPoles)draw(pole.geometry,'#e1a139','#392f1b',.08);
   if(data.signalPlan){
+    for (const anomaly of data.signalPlan.anomalies??[]) {
+      if (anomaly.at) draw(write(point(anomaly.at).buffer(.65)),'#e940dc','#fff',.08);
+    }
     const mark=(coordinates,color,width)=>draw({type:'LineString',coordinates},null,color,width);
     for(const post of data.signalPlan.posts){
       if(post.arm)mark(post.arm,'#f7ad36',.17);
