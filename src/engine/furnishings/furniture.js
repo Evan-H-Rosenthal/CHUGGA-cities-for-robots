@@ -163,14 +163,14 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
   }
   const busRoutes = planBusStops();
 
-  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false, busStopId, setbackChoice } = {}) {
+  function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false, busStopId, setbackChoice, checkOnly=false, extra=[] } = {}) {
     const { length, width, spacing, round } = streetFurnitureStyles[kind];
     const metricSignal = widthAt && kind === 'trafficLight';
     const sameKindSpacing = metricSignal && signalNetwork ? .52 : metricSignal ? 1.8 : widthAt && kind === 'bench' ? 12 :
       widthAt && kind === 'bikeRack' ? 14 :
         findParking && kind === 'tree' ? (parkingTree ? 7.5 : 9) : spacing;
     const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
-    const nearby = neighboring(at, Math.max(spacing + (infill ? 4 : 1), 7));
+    const nearby = [...neighboring(at, Math.max(spacing + (infill ? 4 : 1), 7)),...extra];
     const setbacks = infill ? (widthAt ? [2.1, 2.7, 3.3, 4.1, 5.1] : [2.1, 2.7, 3.3])
       : kind === 'trafficLight' ? (metricSignal ? [0.19, 0.3, 0.45, 0.65] : [0.21, 0.3, 0.45]) : [width / 2 + 0.18, width / 2 + 0.35];
     for (const sign of [1, -1]) {
@@ -209,6 +209,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
           ...(busStopId ? { busStopId, busRouteId: 1 } : {}),
           ...(kind === 'tree' ? { canopyDiameter: 3.4 + random() * 1.2 } : {}),
         };
+        if (checkOnly) return item;
         register(item);
         return true;
       }
@@ -257,13 +258,18 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     return item;
   }
 
+  function probe({center,edge,site,setback},extra=[]) {
+    return place('trafficLight',edge,site,{setbackChoice:setback,
+      acceptsCenter:p=>distance(center,p)<1e-6,checkOnly:true,extra});
+  }
+
   function visible(start,end) {
     const ray=line([start,end]);
     return !findKeepout(ray).some(shape=>shape.intersects(ray)) &&
       !neighboring(start,ray.getLength()+1).some(o=>(o.occupiedShape??o.shape).intersects(ray));
   }
 
-  const planned=signalNetwork && planSignals(signalNetwork.traffic,crossings,{sites,install,visible,trace:signalNetwork.trace});
+  const planned=signalNetwork && planSignals(signalNetwork.traffic,crossings,{sites,install,probe,visible,trace:signalNetwork.trace});
   const trafficSignals = planned ? planned.trafficSignals : junctions.flatMap(({ at: junction, approaches, envelope }, index) => {
     const center = point(junction);
     const compound = envelope && readGeometry(envelope);

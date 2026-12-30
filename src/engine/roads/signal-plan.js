@@ -1,4 +1,5 @@
 import { explainSignalDiagnostics } from './signal-inspection.js';
+import { layOutPedestrianSignals } from './pedestrian-signal-layout.js';
 // TASK-008 mounting dimensions, meters. Map coordinates are positive down.
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
 const delta = (a,b) => [a[0]-b[0],a[1]-b[1]];
@@ -33,6 +34,18 @@ export function cornerSites(first,second,curbs) {
     if (la<.08||lb<.08) continue;
     const u=unit(da),v=unit(db),det=cross(u,v);
     if (Math.abs(det)<1e-8) continue;
+    // Include the exact finite-edge endpoints as well as offset intersections.
+    // A short curb segment can otherwise fall between the regular samples.
+    for(const [edge,ends,axis] of [[a.edge,a.ends,u],[b.edge,b.ends,v]]) {
+      for(const vertex of ends) {
+        if(!a.ends.some(p=>distance(p,vertex)<=.001)||!b.ends.some(p=>distance(p,vertex)<=.001))continue;
+        for(const setback of [.19,.30,.45,.65])for(const sign of [-1,1]) {
+          const center=add(vertex,normal(axis),sign*setback);
+          if(distance(center,first.curb)<=2.45&&distance(center,second.curb)<=2.45)
+            result.push({center,edge,site:vertex,setback});
+        }
+      }
+    }
     for (const setback of [.19,.30,.45,.65]) for (const sa of [-1,1]) for (const sb of [-1,1]) {
       const origin=add(a.ends[0],normal(u),sa*setback);
       const other=add(b.ends[0],normal(v),sb*setback);
@@ -116,8 +129,8 @@ function vehicleOptions(j,leg,sites,detailed=false,failures={},trace) {
   return candidates.sort((a,b)=>a.score-b.score);
 }
 
-export function planSignals(junctions,crossings,{sites,install,visible,trace}) {
-  const diagnostics=[],posts=[],trafficSignals=[],pedestrianHeads=[];
+export function planSignals(junctions,crossings,{sites,install,probe,visible,trace}) {
+  const diagnostics=[],posts=[],trafficSignals=[];
   const crossingById=new Map(crossings.map(c=>[c.id,c]));
   const report=(reason,at,ids)=>diagnostics.push({reason,at,...ids});
   const targets=[];
@@ -180,138 +193,12 @@ export function planSignals(junctions,crossings,{sites,install,visible,trace}) {
     }
     if (j.signals.length) trafficSignals.push({id:j.id,junction:j.at,poleIds:j.signals.map(s=>s.poleId)});
   }
-  function mount(t,pole,others,onReject) {
-    const reject=reason=>{onReject?.(reason);};
-    const toward=delta(t.target,t.curb);
-    const offset=delta(pole,t.curb);
-    const depth=-dot(offset,unit(toward));
-    if (depth<-.02 || depth>1.65) return reject('landing-depth');
-    if (norm(offset)>2.45 || norm(offset)>=norm(toward)/2) return reject('landing-distance');
-    const facing=unit(delta(t.target,pole));
-    if (dot(facing,unit(toward))<.94) return reject('facing');
-    const at=add(pole,facing,.55);
-    if (distance(at,t.target)<.65 || !visible(at,t.target) || posts.some(p=>p.pole!==pole && segmentGap(p.pole,at,t.target)<.16)) return reject('visibility');
-    // Vertical separation exceeds the .666 housing height. A lower
-    // display can obscure a stacked head when both look down the same road.
-    if (others.some(h=>dot(h.facing,facing)>.94)) return reject('head-separation');
-    const height=others.length?2.55:1.85;
-    return {...t,at,height,facing,eyeHeight:.64};
-  }
-  // Two different crossings can share a corner when both mounts fit there.
-  // Parallel or opposing crossings belong to different banks.
-  function sameCorner(a,b) {
-    if (a.crossingId===b.crossingId || distance(a.curb,b.curb)>4.9) return false;
-    const ja=crossingById.get(a.crossingId)?.junction, jb=crossingById.get(b.crossingId)?.junction;
-    if (ja&&jb&&distance(ja,jb)>.001) return false;
-    return Math.abs(dot(unit(delta(a.target,a.curb)),unit(delta(b.target,b.curb))))<=.94;
-  }
-  const served=new Set();
-  const rejectedPoles=new Map();
-  function rejectPole(t,p,reason) {
-    if (!rejectedPoles.has(t)) rejectedPoles.set(t,new Map());
-    rejectedPoles.get(t).set(p.poleId,reason);
-    trace?.({crossingId:t.crossingId,endIndex:t.endIndex,poleId:p.poleId,at:p.pole,reason});
-  }
-  function share(pool) {
-    const pairs=[];
-    for (const t of targets) {
-      if (served.has(t)) continue;
-      for (const p of pool) {
-        const gap=distance(p.pole,t.curb);
-        if (gap<=2.45) pairs.push({p,t,gap});
-      }
-    }
-    for (const {p,t} of pairs.sort((a,b)=>a.gap-b.gap)) {
-      if (served.has(t)) continue;
-      if (p.pedestrianHeads.length>=2) {rejectPole(t,p,'capacity');continue;}
-      if (p.pedestrianHeads.some(h=>!sameCorner(t,h))) {rejectPole(t,p,'different-corner');continue;}
-      const head=mount(t,p.pole,p.pedestrianHeads,reason=>rejectPole(t,p,reason));
-      if (head) assign(p,t,head);
-    }
-  }
-  function assign(p,t,head) {
-    head.poleId=p.poleId;
-    p.pedestrianHeads.push(head);
-    pedestrianHeads.push(head);
-    served.add(t);
-  }
-  share(posts);
-  // Index nearby ends before sampling. Vehicle supports remain fixed.
-  const cells=new Map(),cellSize=4.9;
-  const cell=p=>p.map(v=>Math.floor(v/cellSize));
-  for (const t of targets) {
-    const key=cell(t.curb).join(',');
-    if (!cells.has(key)) cells.set(key,[]);
-    cells.get(key).push(t);
-  }
-  function neighbors(t) {
-    const [x,y]=cell(t.curb),found=[];
-    for (let i=x-1;i<=x+1;i++) for (let j=y-1;j<=y+1;j++)
-      for (const b of cells.get(i+','+j)??[]) if (!served.has(b)&&sameCorner(t,b)) found.push(b);
-    return found;
-  }
-  const samples=new Map();
-  function sampled(t) {
-    if (!samples.has(t)) samples.set(t,[...sites(t.curb,2.45,false),...sites(t.curb,2.45,true)]);
-    return samples.get(t);
-  }
-  const order=(a,b)=>a.crossingId-b.crossingId || a.endIndex-b.endIndex;
-  for (const t of targets) {
-    if (served.has(t)) continue;
-    const options=[];
-    for (const other of neighbors(t).sort(order)) {
-      const pair=[t,other].sort(order);
-      const both=[...sampled(t),...sampled(other)];
-      const candidates=[...both,...cornerSites(t,other,both)];
-      const seen=new Set();
-      for (const site of candidates) {
-        const d1=distance(site.center,t.curb),d2=distance(site.center,other.curb);
-        if (d1>2.45||d2>2.45) continue;
-        const key=site.center.map(v=>v.toFixed(3)).join(',')+'/'+(site.edge?edgeKey(edgeEnds(site.edge)):'');
-        if (seen.has(key)) continue;
-        seen.add(key);
-        let heads;
-        // Either direction may fail the stacked housing or sightline check.
-        for (const [a,b] of [pair,[pair[1],pair[0]]]) {
-          const first=mount(a,site.center,[]);
-          const second=first&&mount(b,site.center,[first]);
-          if (second) {heads=[[a,first],[b,second]];break;}
-        }
-        if (heads) options.push({site,heads,pair,max:Math.max(d1,d2),sum:d1+d2});
-      }
-    }
-    options.sort((a,b)=>a.max-b.max || a.sum-b.sum ||
-      a.site.center[0]-b.site.center[0] || a.site.center[1]-b.site.center[1] ||
-      order(a.pair[0],b.pair[0]) || order(a.pair[1],b.pair[1]));
-    for (const {site,heads,pair} of options) {
-      if (pair.some(x=>served.has(x))) continue;
-      const first=mount(heads[0][0],site.center,[]);
-      const second=first&&mount(heads[1][0],site.center,[first]);
-      if (!second) continue;
-      const p=commit(site,undefined,'pedestrian');
-      if (!p) continue;
-      assign(p,heads[0][0],first);
-      assign(p,heads[1][0],second);
-      break;
-    }
-  }
-  for (const t of targets) {
-    if (served.has(t)) continue;
-    for (const detailed of [false,true]) {
-    for (const site of sites(t.curb,2.45,detailed)) {
-      const head=mount(t,site.center,[],reason=>trace?.({crossingId:t.crossingId,endIndex:t.endIndex,at:site.center,reason}));
-      if (!head) continue;
-      const p=commit(site,undefined,'pedestrian');
-      if (!p) { trace?.({crossingId:t.crossingId,endIndex:t.endIndex,at:site.center,reason:'ground-or-clearance'}); continue; }
-      assign(p,t,head);
-      share([p]);
-      break;
-    }
-    if (served.has(t)) break;
-    }
-    if (!served.has(t)) report('no-safe-landing',t.curb,{crossingId:t.crossingId,endIndex:t.endIndex,
-      rejectedPoles:[...(rejectedPoles.get(t)??[])].map(([poleId,reason])=>({poleId,reason}))});
-  }
+  const pedestrianLayout=layOutPedestrianSignals({targets,crossingById,posts,sites,probe,install,visible,cornerSites,trace});
+  const {pedestrianHeads,served,rejectedPoles}=pedestrianLayout;
+  for(const t of targets) if(!served.has(t)) report('no-safe-landing',t.curb,{
+    crossingId:t.crossingId,endIndex:t.endIndex,
+    rejectedPoles:[...(rejectedPoles.get(t)??[])].map(([poleId,reason])=>({poleId,reason}))
+  });
   const coverage = {
     vehicleLanes: junctions.reduce((n,j)=>n+j.approaches.reduce((k,a)=>k+a.incoming.length,0),0),
     assignedVehicleLanes: posts.reduce((n,p)=>n+(p.heads?.length??0),0),

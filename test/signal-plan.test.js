@@ -5,6 +5,7 @@ import {point,line,polygon} from '../src/engine/geometry/geometry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planSignals,cornerSites } from '../src/engine/roads/signal-plan.js';
+import {layOutPedestrianSignals} from '../src/engine/roads/pedestrian-signal-layout.js';
 
 function approach(id,outward,positions) {
   return {id,outward,left:-3,right:3,incoming:positions.map((at,i)=>({
@@ -17,6 +18,7 @@ function trial(approaches,centers,crossings=[],extra={},visible=()=>true) {
   const used=[];
   const {signalPlan}=planSignals(junctions,crossings,{
     sites:(at,r)=>centers.filter(c=>Math.hypot(c[0]-at[0],c[1]-at[1])<=r).map(center=>({center})),
+    probe:({center},extra)=>used.includes(center)||extra.some(p=>p.center===center)?undefined:{center},
     install:({center})=>{
       if(used.includes(center))return;
       used.push(center);
@@ -127,7 +129,7 @@ test('failed coarse search retries detailed sites and exposes demand-derived cov
   const calls=[];
   const result=planSignals(traffic,[],{
     sites:(at,r,detailed)=>{calls.push(Boolean(detailed));return detailed?[{center:[5,-4]}]:[];},
-    install:({center})=>({id:1,center}),visible:()=>true
+    install:({center})=>({id:1,center}),probe:({center})=>({center}),visible:()=>true
   }).signalPlan;
   assert.deepEqual(calls,[false,true]);
   assert.deepEqual(result.coverage,{
@@ -246,9 +248,10 @@ test('blocked shared corner tries the next installation candidate',()=>{
   const used=[];
   const {signalPlan}=planSignals([],[cornerA,cornerB],{
     sites:()=>[{center:[0,0]},{center:[-.5,-.5]}],visible:()=>true,
+    probe:({center})=>center[0]===0?undefined:{center},
     install:({center})=>{used.push(center);return center[0]===0?undefined:{id:1,center};}
   });
-  assert.deepEqual(used.slice(0,2),[[0,0],[-.5,-.5]]);
+  assert.deepEqual(used,[[-.5,-.5]]);
   assert.equal(signalPlan.posts[0].pedestrianHeads.length,2);
 });
 
@@ -268,7 +271,7 @@ test('a nearby mast with the wrong facing records the failed predicate',()=>{
   ]};
   const {signalPlan}=planSignals(traffic,[crossing],{
     sites:at=>at[0]===0?[{center:[5,-4]}]:[],
-    install:({center})=>({id:1,center}),visible:()=>true
+    install:({center})=>({id:1,center}),probe:({center})=>({center}),visible:()=>true
   });
   const missing=signalPlan.diagnostics.find(d=>d.crossingId===31&&d.endIndex===0);
   assert.deepEqual(missing.rejectedPoles,[{poleId:1,reason:'facing'}]);
@@ -281,4 +284,50 @@ test('offset intersections retain finite source edges and equal setbacks',()=>{
   assert.ok(chosen);
   assert.equal(chosen.setback,.3);
   assert.ok(sites.every(s=>s.site[0]>=0&&s.site[0]<=4&&s.site[1]>=0&&s.site[1]<=4));
+});
+
+test('reconsider a claimed end when a shared pedestrian mast serves both',()=>{
+  const targets=[
+    {crossingId:41,endIndex:0,curb:[4,-4],target:[-1,-4]},
+    {crossingId:42,endIndex:0,curb:[5,-5],target:[5,-1]}
+  ];
+  const crossings=new Map(targets.map(t=>[t.crossingId,{junction:[0,0]}]));
+  function run(reconsider) {
+    const posts=[{poleId:9,pole:[5,-4],pedestrianHeads:[],role:'vehicle'}];
+    const result=layOutPedestrianSignals({targets,crossingById:crossings,posts,reconsider,
+      sites:()=>[{center:[4.5,-5.5]}],cornerSites:()=>[],visible:()=>true,
+      probe:({center})=>({center}),install:({center})=>({id:10,center})});
+    return {posts,result};
+  }
+  const before=run(false),after=run(true);
+  assert.equal(before.result.served.size,2);
+  assert.equal(before.posts[0].pedestrianHeads.length,1);
+  assert.equal(after.result.served.size,2);
+  assert.equal(after.posts[0].pedestrianHeads.length,0);
+  assert.equal(after.posts[1].pedestrianHeads.length,2);
+  assert.deepEqual(after.posts[1].pole,[4.5,-5.5]);
+  assert.deepEqual(run(true),after);
+});
+
+test('shared curb search includes exact vertex setbacks on both finite edges',()=>{
+  const edges=[line([[0,0],[4,0]]),line([[0,0],[0,4]])];
+  const sites=cornerSites({curb:[0,0]},{curb:[0,0]},
+    edges.map(edge=>({edge})));
+  for(const edge of edges)assert.ok(sites.some(s=>s.edge===edge &&
+    Math.hypot(...s.site)<1e-9 && Math.abs(Math.hypot(...s.center)-.19)<1e-9));
+});
+
+test('a proposed pedestrian base cannot block a vehicle sightline',()=>{
+  const targets=[
+    {crossingId:41,endIndex:0,curb:[4,-4],target:[-1,-4]},
+    {crossingId:42,endIndex:0,curb:[5,-5],target:[5,-1]}
+  ];
+  const posts=[{poleId:1,pole:[10,-10],pedestrianHeads:[],
+    heads:[{at:[4.5,-7],target:[4.5,-4]}]}];
+  const result=layOutPedestrianSignals({targets,
+    crossingById:new Map(targets.map(t=>[t.crossingId,{junction:[0,0]}])),posts,
+    sites:()=>[{center:[4.5,-5.5]},{center:[5,-5.8]}],cornerSites:()=>[],
+    visible:()=>true,probe:({center})=>({center}),install:({center})=>({id:2,center})});
+  assert.equal(result.served.size,2);
+  assert.deepEqual(posts[1].pole,[5,-5.8]);
 });
