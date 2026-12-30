@@ -1,6 +1,6 @@
 # TASK-009 — Intersection and crosswalk signal placement
 
-**Status: In review** - Pass B2b implemented. B2c, B2d and Passes C and D remain pending.
+**Status: Rejected/Deferred** — Owner decision. Retain the current code and duplicate removal. Stop all remaining passes and retries. The [report](../reports/TASK-009.md) and [audit](../audits/TASK-009-B2b.md) are historical evidence. Owner reviews [TASK-010](TASK-010.md) next. All instructions below are historical.
 
 The planner now reconsiders pedestrian supports at each corner. The saved Seed 42 city retained all served ends, although the eight reported missing displays remain unresolved with fixed vehicle arms.
 

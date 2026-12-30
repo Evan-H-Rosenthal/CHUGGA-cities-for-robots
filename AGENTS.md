@@ -16,6 +16,21 @@ Coordinate ownership through the task. Avoid concurrent edits to the same files.
 
 Keep seed order, feature inheritance, metric units, geometry precision and downstream invalidation explicit. Distinguish visible pavement, walking surfaces, robot clearance and directed lanes. Follow [architecture](docs/architecture.md) for code ownership.
 
+## Task design and model choice
+
+The Auditor uses GPT-6.2 Sol Medium for planning and review. Prefer GPT-6 Luna for bounded Developer work. Give every proposal one recommendation with a short reason based on the work remaining:
+
+- **Luna-ready** — deterministic, bounded implementation with direct checks.
+- **Terra recommended** — moderate independent problem-solving within a settled design.
+- **Sol recommended** — substantial investigation, algorithm design or architectural judgment.
+
+Resolve major design and algorithm choices before implementation handoff. If investigation is still needed, scope it explicitly and identify the decision that ends it. Split work when that would reduce overall usage without weakening verification. Choose the model that fits the work.
+
+- Point to relevant files, functions, classes and reusable utilities. List changes in implementation order.
+- Define inputs, outputs, invariants, edge cases, expected behavior and what must stay unchanged. Include pseudocode when it resolves ambiguity.
+- Give concrete acceptance criteria and exact validation commands. Separate quick iteration checks from required final verification. State when to stop and which decisions to escalate instead of guessing.
+- Keep specifications concise. Link shared rules and existing evidence. Quote only the code needed to explain a decision.
+
 ## Evidence and handoff
 
 - Start every task, implementation report and independent review with a short plain-English explanation for readers of any skill level. Explain the practical problem, what would change or changed, how readers can tell it worked and what decision remains. Define essential technical terms as you go.
