@@ -1,3 +1,4 @@
+import {mounting} from '../roads/signal-dimensions.js';
 import { planSignals } from '../roads/signal-plan.js';
 import { seededRandom } from '../geometry/street-vectors.js';
 import { angularBuffer, containsPoint, line, nearPoint, point, polygon, polygons, readGeometry, spatialIndex, union, write, xy } from '../geometry/geometry.js';
@@ -9,7 +10,7 @@ export const streetFurnitureStyles = {
   bench: { length: 1.8, width: 0.55, spacing: 18 },
   tree: { length: 1, width: 1, spacing: 11 },
   streetlight: { length: 0.24, width: 0.24, spacing: 17, round: true },
-  trafficLight: { length: 0.3, width: 0.3, spacing: 3, round: true },
+  trafficLight: { length: mounting.diameter, width: mounting.diameter, spacing: 3, round: true },
   trashBin: { length: 0.52, width: 0.52, spacing: 16 },
   bikeRack: { length: 1.85, width: 0.75, spacing: 22 },
   hydrant: { length: 0.27, width: 0.27, spacing: 35, round: true },
@@ -52,7 +53,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
   const findCrossingKeepout = spatialIndex(crossings.map(({ strip }) => strip.buffer(1.1)));
   // A push-button pole can sit close to the side of the ramp while keeping its full landing clear.
   const findSignalKeepout = spatialIndex(widthAt
-    ? crossings.flatMap(({ ends }) => ends.map(({ curb, probe }) => line([curb, probe]).buffer(0.75)))
+    ? crossings.flatMap(({ ends }) => ends.filter(e=>e?.curb&&e?.probe).map(({ curb, probe }) => line([curb, probe]).buffer(0.75)))
     : crossings.map(({ strip }) => strip.buffer(0.3)));
   const random = seededRandom(seed + ':street-furniture');
   const placed = [];
@@ -197,6 +198,8 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
               bypass:union([base.bypass,lamp.bypass])
             });
             post.role='streetlight';
+            post.minimumMountHeight=post.height;
+            delete post.height;
             delete base.reservation;
             return true;
           }
@@ -288,7 +291,13 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       !neighboring(start,ray.getLength()+1).some(o=>(o.occupiedShape??o.shape).intersects(ray));
   }
 
-  const planned=signalNetwork && planSignals(signalNetwork.traffic,crossings,{sites,install,probe,visible,trace:signalNetwork.trace});
+  const strips=signalNetwork&&spatialIndex(crossings.map(c=>c.strip).filter(Boolean));
+  function landing(t,center) {
+    const base=point(center);
+    if(strips(base,mounting.diameter/2).some(strip=>strip.isWithinDistance(base,mounting.diameter/2)))return false;
+    return findSignalGround(base).some(part=>part.has(base)&&part.shape.covers(line([center,t.waiting])));
+  }
+  const planned=signalNetwork && planSignals(signalNetwork.traffic,crossings,{sites,install,probe,visible,landing,trace:signalNetwork.trace});
   const trafficSignals = planned ? planned.trafficSignals : junctions.flatMap(({ at: junction, approaches, envelope }, index) => {
     const center = point(junction);
     const compound = envelope && readGeometry(envelope);
@@ -363,7 +372,12 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     return poleIds.length ? [{ id: index + 1, junction, poleIds }] : [];
   });
 
-  if(signalsOnly&&planned)for(const item of placed)delete item.reservation;
+  function finalizeSupport(item) {
+    if(!item.reservation)return;
+    item.height=item.reservation.height;
+    delete item.reservation;
+  }
+  if(signalsOnly&&planned)for(const item of placed)finalizeSupport(item);
   if(signalsOnly)return {items:placed,trafficSignals,busRoutes,...(planned&&{signalPlan:planned.signalPlan})};
   // A shelter attracts a bin and a tree where the neighboring curb permits it.
   for (const route of busRoutes) for (const stop of route.stops) {
@@ -478,7 +492,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       if (place(types[(first + i) % types.length], curb, at, { infill: true })) break;
     }
   }
-  if(planned)for(const item of placed)delete item.reservation;
+  if(planned)for(const item of placed)finalizeSupport(item);
   return { items: placed, trafficSignals, busRoutes, ...(planned&&{signalPlan:planned.signalPlan}) };
 }
 

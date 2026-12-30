@@ -1,3 +1,7 @@
+import {pedestrianSignalKey} from './signal-demand-key.js';
+export {pedestrianSignalKey};
+import {mounting} from './signal-dimensions.js';
+import {bankFailure} from './pedestrian-signal-layout.js';
 import { explainSignalDiagnostics } from './signal-inspection.js';
 import { layOutPedestrianSignals } from './pedestrian-signal-layout.js';
 // TASK-008 mounting dimensions, meters. Map coordinates are positive down.
@@ -41,7 +45,7 @@ export function cornerSites(first,second,curbs) {
         if(!a.ends.some(p=>distance(p,vertex)<=.001)||!b.ends.some(p=>distance(p,vertex)<=.001))continue;
         for(const setback of [.19,.30,.45,.65])for(const sign of [-1,1]) {
           const center=add(vertex,normal(axis),sign*setback);
-          if(distance(center,first.curb)<=2.45&&distance(center,second.curb)<=2.45)
+          if(distance(center,first.curb)<=3.5&&distance(center,second.curb)<=3.5)
             result.push({center,edge,site:vertex,setback});
         }
       }
@@ -53,7 +57,7 @@ export function cornerSites(first,second,curbs) {
       const s=cross(delta(other,origin),u)/det;
       if (t<0||t>la||s<0||s>lb) continue;
       const center=add(origin,u,t);
-      if (distance(center,first.curb)>2.45||distance(center,second.curb)>2.45) continue;
+      if (distance(center,first.curb)>3.5||distance(center,second.curb)>3.5) continue;
       result.push({center,edge:a.edge,site:add(a.ends[0],u,t),setback});
       result.push({center,edge:b.edge,site:add(b.ends[0],v,s),setback});
     }
@@ -95,7 +99,7 @@ function boundary(j,axis) {
   return Math.max(...points.map(p=>dot(delta(p,j.at),axis)));
 }
 
-function vehicleOptions(j,leg,sites,detailed=false,failures={},trace,local=[],visible) {
+function vehicleOptions(j,leg,sites,detailed=false,failures={},trace,local=[],landing) {
   const reject = (reason,site) => {
     failures[reason]=(failures[reason]??0)+1;
     trace?.({junctionId:j.id,approachId:leg.id,stage:detailed?'detailed':'coarse',at:site.center,reason});
@@ -121,7 +125,7 @@ function vehicleOptions(j,leg,sites,detailed=false,failures={},trace,local=[],vi
     const direction=across.map(v=>v*sign);
     const heads=lanes.map((lane,i)=>({
       index:lane.index,laneIds:[lane.id],sourceLaneId:lane.laneId,
-      at:add(site.center,across,gaps[i]),facing:leg.outward,target:lane.at,height:4.87
+      at:add(site.center,across,gaps[i]),facing:leg.outward,target:lane.at,height:mounting.vehicleBottom
     }));
     if (heads.some((h,i)=>heads.slice(0,i).some(k=>distance(h.at,k.at)<.60))) {reject('lane-head-spacing',site);continue;}
     candidates.push({site,score:advance+reach*.22,direction,reach,heads});
@@ -129,11 +133,7 @@ function vehicleOptions(j,leg,sites,detailed=false,failures={},trace,local=[],vi
   for(const option of candidates) {
     const center=option.site.center;
     const fits=local.filter(t=>{
-      const toward=delta(t.target,t.curb),offset=delta(center,t.curb);
-      if(norm(offset)>2.45||norm(offset)>=norm(toward)/2)return false;
-      const depth=-dot(offset,unit(toward)),facing=unit(delta(t.target,center));
-      return depth>=-.02&&depth<=1.65&&dot(facing,unit(toward))>=.94&&
-        visible(add(center,facing,.55),t.target);
+      return !bankFailure(t,center)&&(!landing||landing(t,center));
     });
     option.count=fits.length?1:0;
     if(fits.some(t=>t.direction==='diagonal'&&fits.filter(u=>
@@ -145,8 +145,6 @@ function vehicleOptions(j,leg,sites,detailed=false,failures={},trace,local=[],vi
     a.site.center[0]-b.site.center[0]||a.site.center[1]-b.site.center[1]);
 }
 
-export const pedestrianSignalKey = (crossingId,endIndex,targetEndIndex) =>
-  [crossingId,endIndex,targetEndIndex].join(':');
 export const vehicleSignalKey = (junctionId,laneId) => [junctionId,laneId].join(':');
 
 const validPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -228,22 +226,12 @@ export function compareSignalDemand(junctions,crossings,posts) {
   };
 }
 
-export function planSignals(junctions,crossings,{sites,install,probe,visible,trace}) {
+export function planSignals(junctions,crossings,{sites,install,probe,visible,trace,landing}) {
   const diagnostics=[],posts=[],trafficSignals=[];
   const crossingById=new Map(crossings.map(c=>[c.id,c]));
   const report=(reason,at,ids)=>diagnostics.push({reason,at,...ids});
-  const targets=[];
-  for (const crossing of crossings) {
-    const demand=pedestrianSignalTargets([crossing]);
-    // Directional scramble placement and records are enabled in later parts.
-    if(crossing.kind==='scramble'||demand.diagnostics.length) {
-      report('ambiguous-crossing',crossing.center,{crossingId:crossing.id,endCount:crossing.ends?.length??0,
-        ...(demand.diagnostics[0]&&{detail:demand.diagnostics[0].detail})});
-      continue;
-    }
-    for(const {crossingId,endIndex,curb,waiting,target} of demand.targets)
-      targets.push({crossingId,endIndex,curb,waiting,target});
-  }
+  const {targets,diagnostics:invalid}=pedestrianSignalTargets(crossings);
+  diagnostics.push(...invalid);
   function commit(site,junction,role) {
     const item=install(site,junction,role);
     if (!item) return;
@@ -251,17 +239,17 @@ export function planSignals(junctions,crossings,{sites,install,probe,visible,tra
     posts.push(post);
     return post;
   }
-  const demand=pedestrianSignalTargets(crossings).targets;
+
   const vehicleArms=[];
   for (const j of junctions) {
-    const local=demand.filter(t=>distance(t.curb,j.at)<25);
+    const local=targets.filter(t=>distance(t.curb,j.at)<25);
     j.signals=[];
     for (const leg of j.approaches) {
       if (!leg.incoming.length) continue;
       let assigned=false;
       const failures={};
       for (const detailed of [false,true]) {
-        const options=vehicleOptions(j,leg,sites,detailed,failures,trace,local,visible);
+        const options=vehicleOptions(j,leg,sites,detailed,failures,trace,local,landing);
         if(!options.length&&!Object.keys(failures).length)failures['no-curb-sites']=1;
         for (const option of options) {
           const {site,heads,direction,reach}=option;
@@ -290,17 +278,18 @@ export function planSignals(junctions,crossings,{sites,install,probe,visible,tra
     }
     if (j.signals.length) trafficSignals.push({id:j.id,junction:j.at,poleIds:j.signals.map(s=>s.poleId)});
   }
-  const pedestrianLayout=layOutPedestrianSignals({targets,crossingById,posts,sites,probe,install,visible,cornerSites,trace});
-  const {pedestrianHeads,served,rejectedPoles}=pedestrianLayout;
-  for(const t of targets) if(!served.has(t)) report('no-safe-landing',t.curb,{
+  const pedestrianLayout=layOutPedestrianSignals({targets,crossingById,posts,sites,probe,install,landing,cornerSites,trace});
+  const {pedestrianHeads,served,rejectedPoles,failures}=pedestrianLayout;
+  for(const t of targets) if(!served.has(pedestrianSignalKey(t.crossingId,t.endIndex,t.targetEndIndex))) report('no-safe-landing',t.curb,{
     crossingId:t.crossingId,endIndex:t.endIndex,
+    targetEndIndex:t.targetEndIndex,detail:failures.get(t)??"no-curb-sites",
     rejectedPoles:[...(rejectedPoles.get(t)??[])].map(([poleId,reason])=>({poleId,reason}))
   });
   const coverage = {
     vehicleLanes: junctions.reduce((n,j)=>n+j.approaches.reduce((k,a)=>k+a.incoming.length,0),0),
     assignedVehicleLanes: posts.reduce((n,p)=>n+(p.heads?.length??0),0),
     crossingEnds: crossings.reduce((n,c)=>n+c.ends.length,0),
-    assignedCrossingEnds: pedestrianHeads.length,
+    assignedCrossingEnds: new Set(pedestrianHeads.map(h=>h.crossingId+":"+h.endIndex)).size,
   };
   coverage.complete = coverage.vehicleLanes===coverage.assignedVehicleLanes &&
     coverage.crossingEnds===coverage.assignedCrossingEnds && diagnostics.length===0;

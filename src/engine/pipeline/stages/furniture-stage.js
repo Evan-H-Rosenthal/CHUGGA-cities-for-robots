@@ -100,7 +100,9 @@ export function furnishGround({
   const vegetationFurniture=(items,street)=>miniParkAlgorithms?items.map(item=>item.kind==="tree"&&!item.tree?pavedTree(item,seed,road,{street}):item):items;
   const furniture = [...vegetationFurniture(streetFurniture,true), ...vegetationFurniture(plazaFurniture.items,false), ...miniFurniture,...largeVegetation.flatMap(p=>p.items)];
   if (equipment) {
-    equipment.diagnostics.push(...inspectMounts(equipment,buildingPlans,furniture));
+    const findings=inspectMounts(equipment,buildingPlans,furniture);
+    equipment.advice=findings.filter(d=>d.advisory);
+    equipment.diagnostics.push(...findings.filter(d=>!d.advisory));
     equipment.coverage.complete &&= equipment.diagnostics.length===0;
     explainSignalDiagnostics(equipment,network,crossings);
   }

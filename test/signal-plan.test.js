@@ -170,7 +170,7 @@ test('isolated crossing requires both local landings and opposite eye targets',(
   }
   const missing=trial([],[[4,1]],[crossing]);
   assert.deepEqual(missing.diagnostics.map(d=>d.endIndex),[0]);
-  assert.equal(trial([],[[4,1]],[crossing],{},()=>false).diagnostics.length,2);
+  assert.deepEqual(trial([],[[4,1],[-4,1]],[crossing],{},()=>false).diagnostics,[]);
 });
 
 test('two displays share a vehicle corner and ambiguous crossings remain explicit',()=>{
@@ -323,12 +323,12 @@ test('shared corner uses an existing vehicle mast before a new post',()=>{
   assert.equal(result.posts[0].role,'vehicle');
 });
 
-test('a better shared site wins over the nearest single-use site',()=>{
+test('a visibility obstruction allows the nearest physically valid shared site',()=>{
   const centers=[[0,0],[-.5,-.5]];
   const result=trial([],centers,[cornerA,cornerB],{},(at,target)=>!(target[0]===0&&at[0]===0));
   const shared=result.posts.find(p=>p.pedestrianHeads.length===2);
   assert.ok(shared);
-  assert.deepEqual(shared.pole,[-.5,-.5]);
+  assert.deepEqual(shared.pole,[0,0]);
 });
 
 test('blocked shared corner tries the next installation candidate',()=>{
@@ -350,7 +350,7 @@ test('opposing banks and a close wrong-facing mast cannot share',()=>{
   assert.ok(result.posts[0].pedestrianHeads.every(h=>h.crossingId!==21));
 });
 
-test('a nearby mast with the wrong facing records the failed predicate',()=>{
+test('a skew landing uses independent curb facing past the former aiming threshold',()=>{
   const traffic=[{id:1,at:[0,0],approaches:[west]}];
   const crossing={id:31,ends:[
     {curb:[5.1,-5.2],probe:[5.2,-5.2]},
@@ -360,8 +360,9 @@ test('a nearby mast with the wrong facing records the failed predicate',()=>{
     sites:at=>at[0]===0?[{center:[5,-4]}]:[],
     install:({center})=>({id:1,center}),probe:({center})=>({center}),visible:()=>true
   });
-  const missing=signalPlan.diagnostics.find(d=>d.crossingId===31&&d.endIndex===0);
-  assert.deepEqual(missing.rejectedPoles,[{poleId:1,reason:'facing'}]);
+  const head=signalPlan.pedestrianHeads.find(h=>h.crossingId===31&&h.endIndex===0);
+  assert.deepEqual(head.facing,[1,0]);
+  assert.deepEqual(head.at,[5.55,-4]);
 });
 
 test('offset intersections retain finite source edges and equal setbacks',()=>{
@@ -373,27 +374,17 @@ test('offset intersections retain finite source edges and equal setbacks',()=>{
   assert.ok(sites.every(s=>s.site[0]>=0&&s.site[0]<=4&&s.site[1]>=0&&s.site[1]<=4));
 });
 
-test('reconsider a claimed end when a shared pedestrian mast serves both',()=>{
+test('a compatible mast gets the single it can serve before a new base is committed',()=>{
+  const posts=[{poleId:1,pole:[5,-4],role:'vehicle',pedestrianHeads:[]}];
   const targets=[
-    {crossingId:41,endIndex:0,curb:[4,-4],target:[-1,-4]},
-    {crossingId:42,endIndex:0,curb:[5,-5],target:[5,-1]}
+    {crossingId:41,endIndex:0,targetEndIndex:1,curb:[4,-4],target:[-1,-4]},
+    {crossingId:42,endIndex:0,targetEndIndex:1,curb:[5,-5],target:[5,1]}
   ];
-  const crossings=new Map(targets.map(t=>[t.crossingId,{junction:[0,0]}]));
-  function run(reconsider) {
-    const posts=[{poleId:9,pole:[5,-4],pedestrianHeads:[],role:'vehicle'}];
-    const result=layOutPedestrianSignals({targets,crossingById:crossings,posts,reconsider,
-      sites:()=>[{center:[4.5,-5.5]}],cornerSites:()=>[],visible:()=>true,
-      probe:({center})=>({center}),install:({center})=>({id:10,center})});
-    return {posts,result};
-  }
-  const before=run(false),after=run(true);
-  assert.equal(before.result.served.size,2);
-  assert.equal(before.posts[0].pedestrianHeads.length,1);
-  assert.equal(after.result.served.size,2);
-  assert.equal(after.posts[0].pedestrianHeads.length,0);
-  assert.equal(after.posts[1].pedestrianHeads.length,2);
-  assert.deepEqual(after.posts[1].pole,[4.5,-5.5]);
-  assert.deepEqual(run(true),after);
+  const result=layOutPedestrianSignals({targets,posts,crossingById:new Map(),
+    sites:()=>[{center:[5,-6]}],cornerSites:()=>[],probe:({center})=>({center}),
+    install:({center})=>({id:2,center})});
+  assert.equal(result.served.size,2);
+  assert.deepEqual(posts.map(p=>p.pedestrianHeads.map(h=>h.crossingId)),[[41],[42]]);
 });
 
 test('shared curb search includes exact vertex setbacks on both finite edges',()=>{
@@ -447,4 +438,64 @@ test('provisional furniture finalizes the pedestrian base without a lamp',()=>{
 });
 test('outgoing-only approach needs no assembly',()=>{
   assert.equal(trial([east],corners).posts.length,0);
+});
+test('scramble commits four stable three-face supports in either winding',()=>{
+  for(const ends of [demandScramble.ends,[...demandScramble.ends].reverse()]){
+    const centers=ends.map(e=>e.probe);
+    const plan=trial([],centers,[{...demandScramble,ends}]);
+    assert.equal(plan.posts.length,4);
+    assert.equal(plan.pedestrianHeads.length,12);
+    assert.equal(plan.coverage.assignedCrossingEnds,4);
+    assert.equal(plan.coverage.complete,true);
+    for(const post of plan.posts){
+      assert.deepEqual(post.pedestrianHeads.map(h=>h.height),[2.2,2.98,3.76]);
+      assert.ok(Math.abs(post.height-4.526)<1e-8);
+      assert.equal(new Set(post.pedestrianHeads.map(h=>h.targetEndIndex)).size,3);
+      for(const h of post.pedestrianHeads){
+        assert.deepEqual(h.target,ends[h.targetEndIndex].probe);
+        assert.ok(Math.abs(Math.hypot(h.at[0]-post.pole[0],h.at[1]-post.pole[1])-.55)<1e-8);
+      }
+    }
+  }
+});
+test('a blocked scramble corner reports each unserved direction once',()=>{
+  const r=trial([],demandScramble.ends.slice(1).map(e=>e.probe),[demandScramble]);
+  assert.deepEqual(r.diagnostics.map(d=>d.targetEndIndex),[1,3,2]);
+  assert.equal(r.posts.length,3);
+});
+test('fixed lamp takeover keeps three independent destinations on the same axis',()=>{
+  const sidewalks=polygon([[-5,0],[5,0],[5,4],[-5,4],[-5,0]]);
+  const c={id:92,kind:'scramble',junction:[4,-4],center:[4,-4],
+    strip:line([[.6,0],[.6,-8]]).buffer(.05),
+    ends:[[0,0],[0,-8],[8,-8],[8,0]].map((curb,i)=>({curb,probe:[[-1,1],[-1,-9],[9,-9],[9,1]][i]}))};
+  const run=signalsOnly=>placeStreetFurniture({seed:'0',sidewalks,curbs:[line([[-4,0],[4,0]])],
+    junctions:[],widthAt:()=>8,crossings:[c],buildings:[],entrances:[],bridges:[],
+    signalNetwork:{traffic:[]},signalsOnly});
+  const [base]=run(true).signalPlan.posts;
+  const result=run(false),[lamp]=result.signalPlan.posts;
+  assert.equal(lamp.role,'streetlight');
+  assert.deepEqual(lamp.pedestrianHeads,base.pedestrianHeads);
+  assert.deepEqual(lamp.pedestrianHeads.map(h=>h.targetEndIndex),[1,3,2]);
+  assert.equal(result.items.filter(i=>i.id===lamp.poleId).length,1);
+});
+test('saved junction 263 candidate keeps the display despite the old visibility failure',()=>{
+  // TASK-009 B2 handoff, crossing 919/0. The saved sample passed base,
+  // bypass, walking center, landing, door and furniture checks.
+  const c={id:919,ends:[
+    {curb:[969.0566994058224,157.7381937504627],probe:[967.9067281950566,157.74633097418572]},
+    {curb:[975.1565466977103,157.69503108549708],probe:[976.306517908476,157.68689386177405]}
+  ]};
+  const center=[968.8737800090203,158.73951312722195];
+  const r=trial([],[center],[c],{},()=>false);
+  assert.deepEqual(r.pedestrianHeads.map(h=>[h.crossingId,h.endIndex,h.targetEndIndex]),[[919,0,1]]);
+  assert.deepEqual(r.diagnostics.map(d=>d.endIndex),[1]);
+});
+test('a blocked bypass rejects all three faces together and never registers a trial',()=>{
+  let registered=0;
+  const {signalPlan}=planSignals([],[demandScramble],{
+    sites:at=>[{center:at}],probe:()=>undefined,install:()=>{registered++;},visible:()=>true
+  });
+  assert.equal(registered,0);
+  assert.equal(signalPlan.diagnostics.length,12);
+  assert.ok(signalPlan.diagnostics.every(d=>d.detail==='ground-or-bypass'));
 });

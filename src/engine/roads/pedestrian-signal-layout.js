@@ -1,218 +1,185 @@
-// Plan against temporary supports first. The installer owns the actual ground,
-// bypass and obstacle checks, and no trial changes its registered furniture.
+import {pedestrianSignalKey} from './signal-demand-key.js';
+import {mounting} from './signal-dimensions.js';
+
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const delta=(a,b)=>[a[0]-b[0],a[1]-b[1]];
-const distance=(a,b)=>Math.hypot(...delta(a,b));
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const unit=v=>v.map(x=>x/Math.hypot(...v));
-const add=(a,b,t)=>[a[0]+b[0]*t,a[1]+b[1]*t];
-const order=(a,b)=>a.crossingId-b.crossingId || a.endIndex-b.endIndex;
-function segmentGap(p,a,b) {
-  const d=delta(b,a), t=Math.max(0,Math.min(1,dot(delta(p,a),d)/(dot(d,d)||1)));
-  return distance(p,add(a,d,t));
+const offset=(a,v,d)=>[a[0]+v[0]*d,a[1]+v[1]*d];
+const order=(a,b)=>a.crossingId-b.crossingId||a.endIndex-b.endIndex;
+const key=t=>pedestrianSignalKey(t.crossingId,t.endIndex,t.targetEndIndex);
+const radius=3.5;
+function gap(p,a,b) {
+  const v=delta(b,a);
+  return distance(p,offset(a,v,Math.max(0,Math.min(1,dot(delta(p,a),v)/(dot(v,v)||1)))));
 }
 
-export function layOutPedestrianSignals({targets,crossingById,posts,sites,probe,install,visible,cornerSites,trace,reconsider=true}) {
-  const pedestrianHeads=[],served=new Set(),rejectedPoles=new Map();
-  const sameCorner=(a,b)=>{
-    if(a.crossingId===b.crossingId||distance(a.curb,b.curb)>4.9)return false;
-    const ja=crossingById.get(a.crossingId)?.junction,jb=crossingById.get(b.crossingId)?.junction;
-    if(ja&&jb&&distance(ja,jb)>.001)return false;
-    return Math.abs(dot(unit(delta(a.target,a.curb)),unit(delta(b.target,b.curb))))<=.94;
-  };
-  const groups=new Map();
-  for(const t of targets) {
-    const key=crossingById.get(t.crossingId)?.junction?.join(',')??'isolated';
-    if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push(t);
+export function bankFailure(t,p,opposite) {
+  if(distance(p,t.curb)>radius)return 'landing-distance';
+  if(dot(delta(p,t.curb),unit(delta(t.target,t.curb)))>.02)return 'waiting-bank';
+  if(distance(p,t.curb)>=distance(p,opposite??t.target))return 'opposite-bank';
+}
+
+// Index fixed vehicle rays once and add each committed base to its own cell.
+function supportIndex(posts) {
+  const cells=new Map();
+  const cell=p=>p.map(x=>Math.floor(x/4));
+  function visit(a,b,fn) {
+    const [x,y]=cell(a),[u,v]=cell(b);
+    for(let i=Math.min(x,u);i<=Math.max(x,u);i++)
+      for(let j=Math.min(y,v);j<=Math.max(y,v);j++){
+        const id=i+','+j;
+        if(!cells.has(id))cells.set(id,{bases:[],rays:[]});
+        fn(cells.get(id));
+      }
   }
-  for(const group of groups.values()) {
-    const nearby=posts.filter(p=>group.some(t=>distance(p.pole,t.curb)<=2.45));
-    const blockers=posts.filter(p=>group.some(t=>segmentGap(p.pole,t.curb,t.target)<3));
-    // A pedestrian base must not obstruct a fixed vehicle display's view.
-    // Restrict the check to rays passing near this group's candidate landings.
-    const vehicleRays=posts.flatMap(p=>p.heads??[])
-      .filter(h=>group.some(t=>segmentGap(t.curb,h.at,h.target)<2.61));
-    const mountCache=new Map();
-    function mount(t,p,heads,state) {
-      let cache=mountCache.get(t);
-      if(!cache)mountCache.set(t,cache=new Map());
-      const key=p.join(',');
-      let base=cache.get(key);
-      if(!base) {
-        const toward=delta(t.target,t.curb),offset=delta(p,t.curb),depth=-dot(offset,unit(toward));
-        const facing=unit(delta(t.target,p)),at=add(p,facing,.55);
-        let reason;
-        if(depth<-.02||depth>1.65)reason='landing-depth';
-        else if(Math.hypot(...offset)>2.45||Math.hypot(...offset)>=Math.hypot(...toward)/2)reason='landing-distance';
-        else if(dot(facing,unit(toward))<.94)reason='facing';
-        else if(distance(at,t.target)<.65||!visible(at,t.target)||
-          blockers.some(q=>q.pole!==p&&segmentGap(q.pole,at,t.target)<.16))reason='visibility';
-        base=reason?{reason}:{at,facing};
-        cache.set(key,base);
+  function insert(p) {
+    visit(p.pole,p.pole,c=>c.bases.push(p));
+    for(const h of p.heads??[])visit(h.at,h.target,c=>c.rays.push(h));
+  }
+  posts.forEach(insert);
+  function collect(points) {
+    const bases=new Set(),rays=new Set();
+    for(const at of points)visit(offset(at,[1,1],-4),offset(at,[1,1],4),c=>{
+      c.bases.forEach(p=>bases.add(p));
+      c.rays.forEach(h=>rays.add(h));
+    });
+    return {bases:[...bases],rays:[...rays]};
+  }
+  return {insert,collect};
+}
+
+export function layOutPedestrianSignals({targets,crossingById,posts,sites,probe,install,cornerSites,trace,landing=()=>true}) {
+  const pedestrianHeads=[],served=new Set(),rejectedPoles=new Map(),failures=new Map();
+  const index=supportIndex(posts),groups=new Map();
+  const junction=t=>crossingById.get(t.crossingId)?.junction;
+  function sameCorner(a,b) {
+    if(a.crossingId===b.crossingId||distance(a.curb,b.curb)>4.9)return false;
+    if(junction(a)&&junction(b)&&distance(junction(a),junction(b))>.001)return false;
+    return Math.abs(dot(unit(delta(a.target,a.curb)),unit(delta(b.target,b.curb))))<=.94;
+  }
+  for(const t of targets) {
+    const id=junction(t)?.join(',')??'isolated';
+    if(!groups.has(id))groups.set(id,new Map());
+    const ends=groups.get(id),bank=t.crossingId+':'+t.endIndex;
+    if(!ends.has(bank))ends.set(bank,[]);
+    ends.get(bank).push(t);
+  }
+  for(const ends of groups.values()) {
+    const pending=new Set([...ends.values()].sort((a,b)=>order(a[0],b[0])));
+    for(const first of pending) {
+      pending.delete(first);
+      const a=first[0],scramble=first.length===3;
+      const partner=!scramble&&[...pending].filter(b=>b.length===1&&sameCorner(a,b[0]))
+        .sort(([x],[y])=>distance(a.curb,x.curb)-distance(a.curb,y.curb)||order(x,y))[0];
+      if(partner)pending.delete(partner);
+      const group=first.concat(partner||[]);
+      const {bases,rays}=index.collect(group.map(t=>t.curb));
+      const cache=new Map();
+      function reject(t,reason,p) {
+        failures.set(t,reason);
+        if(p) {
+          if(!rejectedPoles.has(t))rejectedPoles.set(t,new Map());
+          rejectedPoles.get(t).set(p.poleId,reason);
+        }
+        trace?.({crossingId:t.crossingId,endIndex:t.endIndex,targetEndIndex:t.targetEndIndex,
+          poleId:p?.poleId,reason});
       }
-      if(base.reason)return [null,base.reason];
-      if(state.fresh.some(q=>q.pole!==p&&segmentGap(q.pole,base.at,t.target)<.16))return [null,'visibility'];
-      if(heads.some(h=>dot(h.facing,base.facing)>.94))return [null,'head-separation'];
-      return [{...t,...base,height:heads.length?2.55:1.85,eyeHeight:.64}];
-    }
-    const samples=new Map(),pairCache=new Map();
-    function sampled(t) {
-      if(!samples.has(t))samples.set(t,[...sites(t.curb,2.45,false),...sites(t.curb,2.45,true)]);
-      return samples.get(t);
-    }
-    function pairSites(a,b) {
-      const key=[a,b].sort(order).map(t=>t.crossingId+':'+t.endIndex).join('/');
-      if(pairCache.has(key))return pairCache.get(key);
-      const both=[...sampled(a),...sampled(b)],seen=new Set(),options=[];
-      for(const site of [...both,...cornerSites(a,b,both)]) {
-        const d1=distance(site.center,a.curb),d2=distance(site.center,b.curb);
-        if(d1>2.45||d2>2.45)continue;
-        const key=site.center.map(v=>v.toFixed(3)).join(',')+'/'+(site.edge?
-          [site.edge.getStartPoint().getCoordinate(),site.edge.getEndPoint().getCoordinate()].map(p=>p.x+','+p.y).sort().join('/'):'');
-        if(seen.has(key))continue;
-        seen.add(key);
-        options.push({site,max:Math.max(d1,d2),sum:d1+d2});
+      function compatible(ts,center,post) {
+        const existing=post?.pedestrianHeads??[];
+        if(existing.some(h=>ts.some(t=>!sameCorner(h,t))))return "different-corner";
+        if(existing.length+ts.length>(scramble?3:2))return 'capacity';
+        for(const t of ts) {
+          const opposite=crossingById.get(t.crossingId)?.ends?.[t.targetEndIndex]?.curb;
+          const reason=bankFailure(t,center,opposite);
+          if(reason)return reason;
+          if(!landing(t,center))return 'different-landing';
+        }
+        const top=mounting.bottoms[existing.length+ts.length-1]+mounting.housing;
+        if(post?.arm && top>mounting.armBottom)return 'arm-clearance';
+        if(post?.height!=null&&post.role!=='pedestrian'&&top>post.height)return 'collar-height';
+        for(const [i,t] of ts.entries()) {
+          const at=offset(center,unit(delta(t.target,t.curb)),mounting.projection);
+          const bottom=mounting.bottoms[existing.length+i];
+          for(const other of bases) {
+            if(other===post)continue;
+            if(distance(at,other.pole)<mounting.diameter/2+mounting.housing/2)return 'housing-to-pole';
+            if(other.pedestrianHeads.some(h=>Math.abs(h.height-bottom)<mounting.housing&&
+              distance(h.at,at)<mounting.housing))return 'housing-conflict';
+          }
+        }
+        return undefined;
       }
-      options.sort((a,b)=>a.max-b.max||a.sum-b.sum||a.site.center[0]-b.site.center[0]||a.site.center[1]-b.site.center[1]);
-      pairCache.set(key,options);
-      return options;
-    }
-    function initial() {
-      return {existing:nearby.map(p=>({...p,original:p,pedestrianHeads:[...p.pedestrianHeads]})),
-        fresh:[],assigned:new Map(),rejected:new Map()};
-    }
-    function put(s,p,t,h) {
-      p.pedestrianHeads.push(h);
-      s.assigned.set(t,{p,h});
-    }
-    function fresh(s,site) {
-      if(vehicleRays.some(h=>segmentGap(site.center,h.at,h.target)<.15))return;
-      const item=probe(site,s.fresh.map(p=>p.item));
-      if(!item)return;
-      const p={pole:item.center,pedestrianHeads:[],site,item};
-      s.fresh.push(p);
-      return p;
-    }
-    function share(s,pool) {
-      const pairs=[];
-      for(const t of group)if(!s.assigned.has(t))for(const p of pool) {
-        const gap=distance(p.pole,t.curb);
-        if(gap<=2.45)pairs.push({t,p,gap});
-      }
-      for(const {t,p} of pairs.sort((a,b)=>a.gap-b.gap||order(a.t,b.t))) {
-        if(s.assigned.has(t))continue;
-        let reason=p.pedestrianHeads.length>=2?'capacity':
-          p.pedestrianHeads.some(h=>!sameCorner(t,h))?'different-corner':undefined;
-        let h;
-        if(!reason)[h,reason]=mount(t,p.pole,p.pedestrianHeads,s);
-        if(h)put(s,p,t,h);
-        else {
-          if(!s.rejected.has(t))s.rejected.set(t,new Map());
-          if(p.original)s.rejected.get(t).set(p.original.poleId,reason);
+      function commit(ts,p) {
+        for(const t of ts) {
+          const facing=unit(delta(t.target,t.curb));
+          const height=mounting.bottoms[p.pedestrianHeads.length];
+          const head={...t,poleId:p.poleId,facing,at:offset(p.pole,facing,mounting.projection),height,eyeHeight:.64};
+          p.pedestrianHeads.push(head);
+          pedestrianHeads.push(head);
+          served.add(key(t));
+          if(p.role==='pedestrian')p.height=height+mounting.housing+.1;
         }
       }
-    }
-    function pairHeads(s,a,b,p) {
-      if(p.pedestrianHeads.length)return;
-      for(const [x,y] of [[a,b],[b,a]]) {
-        const [first]=mount(x,p.pole,[],s);
-        const [second]=first?mount(y,p.pole,[first],s):[];
-        if(second) {put(s,p,x,first);put(s,p,y,second);return true;}
+      function rank(ts,center,role,id) {
+        const gaps=ts.map(t=>distance(t.curb,center));
+        return [role==='vehicle'?0:role==='streetlight'?1:2,Math.max(...gaps),
+          gaps.reduce((x,y)=>x+y,0),id??center[0],center[1]];
       }
-    }
-    function pairSite(s,a,b,site) {
-      // Check both mounting orders before probing or reserving ground.
-      for(const [x,y] of [[a,b],[b,a]]) {
-        const [first]=mount(x,site.center,[],s);
-        const [second]=first?mount(y,site.center,[first],s):[];
-        if(!second)continue;
-        const p=fresh(s,site);
-        if(!p)return false;
-        put(s,p,x,first);put(s,p,y,second);
+      function compare(x,y) {
+        for(let i=0;i<x.rank.length;i++)if(x.rank[i]!==y.rank[i])return x.rank[i]-y.rank[i];
+        return 0;
+      }
+      function reuse(ts) {
+        const options=[];
+        for(const p of bases) {
+          if(!ts.some(t=>distance(t.curb,p.pole)<=radius))continue;
+          const reason=compatible(ts,p.pole,p);
+          if(reason)for(const t of ts)reject(t,reason,p);
+          else options.push({p,rank:rank(ts,p.pole,p.role,p.poleId)});
+        }
+        if(!options.length)return false;
+        commit(ts,options.sort(compare)[0].p);
         return true;
       }
-      return false;
-    }
-    function finish(s) {
-      share(s,s.existing);
-      for(const t of group) {
-        if(s.assigned.has(t))continue;
-        const choices=group.filter(b=>!s.assigned.has(b)&&sameCorner(t,b))
-          .flatMap(other=>pairSites(t,other).map(o=>({...o,other})));
-        choices.sort((a,b)=>a.max-b.max||a.sum-b.sum||a.site.center[0]-b.site.center[0]||
-          a.site.center[1]-b.site.center[1]||order(a.other,b.other));
-        for(const {site,other} of choices)if(pairSite(s,t,other,site))break;
-      }
-      for(const t of group) {
-        if(s.assigned.has(t))continue;
-        let done=false;
+      function create(ts) {
+        const tried=new Set();
         for(const detailed of [false,true]) {
-          for(const site of sites(t.curb,2.45,detailed)) {
-            const [h]=mount(t,site.center,[],s);
-            if(!h)continue;
-            const p=fresh(s,site);
-            if(!p)continue;
-            put(s,p,t,h);share(s,[p]);done=true;break;
+          const samples=ts.flatMap(t=>{
+            const id=t.curb.join(',')+'/'+detailed;
+            if(!cache.has(id))cache.set(id,sites(t.curb,radius,detailed));
+            return cache.get(id);
+          });
+          const options=ts.length===2?[...samples,...cornerSites(...ts,samples)]:samples;
+          const ranked=options.map(site=>({site,rank:rank(ts,site.center)})).sort(compare);
+          for(const {site} of ranked) {
+            const id=[...site.center,...(site.site??[]),site.setback].join(',');
+            if(tried.has(id))continue;
+            tried.add(id);
+            let reason=compatible(ts,site.center);
+            if(!reason&&rays.some(h=>gap(site.center,h.at,h.target)<.15))reason='vehicle-sightline';
+            if(!reason&&bases.some(p=>distance(p.pole,site.center)<mounting.diameter||p.pedestrianHeads.some(h=>distance(h.at,site.center)<mounting.diameter/2+mounting.housing/2)))reason='base-conflict';
+            if(!reason&&!probe(site,[]))reason='ground-or-bypass';
+            if(reason){for(const t of ts)reject(t,reason);continue;}
+            const item=install(site,undefined,'pedestrian');
+            if(!item){for(const t of ts)reject(t,'installation');continue;}
+            const post={poleId:item.id,pole:item.center,role:'pedestrian',pedestrianHeads:[]};
+            commit(ts,post);
+            if(item.kind)item.reservation=post;
+            posts.push(post);
+            index.insert(post);
+            bases.push(post);
+            return true;
           }
-          if(done)break;
         }
+        return false;
       }
-      return s;
-    }
-    const score=s=>{
-      const used=[...s.existing,...s.fresh].filter(p=>p.pedestrianHeads.length);
-      const offset=[...s.assigned].reduce((n,[t,{p}])=>n+distance(t.curb,p.pole),0);
-      const signature=[...s.assigned].sort(([a],[b])=>order(a,b))
-        .map(([t,{p}])=>[t.crossingId,t.endIndex,...p.pole,p.original?.poleId??0].join(',')).join('/');
-      return [group.length-s.assigned.size,s.fresh.length,-used.filter(p=>p.pedestrianHeads.length===2).length,offset,signature];
-    };
-    const better=(a,b)=>{
-      const x=score(a),y=score(b);
-      for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]<y[i];
-      return false;
-    };
-    const baseline=finish(initial());
-    let winner=baseline;
-    // Reconsider all ends, including those the first pass gave to a mast.
-    if(reconsider)for(let i=0;i<group.length;i++)for(let j=i+1;j<group.length;j++) {
-      const a=group[i],b=group[j];
-      if(!sameCorner(a,b))continue;
-      function consider(s) {
-        finish(s);
-        if([...baseline.assigned.keys()].every(t=>s.assigned.has(t))&&better(s,winner))winner=s;
-      }
-      for(const p of nearby) {
-        const s=initial(),copy=s.existing.find(q=>q.original===p);
-        if(copy.pedestrianHeads.length)continue;
-        if(pairHeads(s,a,b,copy))consider(s);
-      }
-      // Try sites in distance order until a layout preserves the original ends.
-      for(const {site} of pairSites(a,b)) {
-        const s=initial();
-        if(!pairSite(s,a,b,site))continue;
-        finish(s);
-        if(![...baseline.assigned.keys()].every(t=>s.assigned.has(t)))continue;
-        if(better(s,winner))winner=s;
-        break;
-      }
-    }
-    const actual=new Map();
-    for(const p of winner.fresh) {
-      const item=install(p.site,undefined,'pedestrian');
-      if(!item)throw Error('Validated pedestrian support could not be installed at '+p.pole);
-      const post={poleId:item.id,pole:item.center,role:'pedestrian',pedestrianHeads:[]};
-      if(item.kind) item.reservation=post;
-      posts.push(post);actual.set(p,post);
-    }
-    for(const [t,{p,h}] of winner.assigned) {
-      const post=p.original??actual.get(p);
-      const head={...h,poleId:post.poleId};
-      post.pedestrianHeads.push(head);pedestrianHeads.push(head);served.add(t);
-    }
-    for(const [t,reasons] of winner.rejected) {
-      rejectedPoles.set(t,reasons);
-      for(const [poleId,reason] of reasons)trace?.({crossingId:t.crossingId,endIndex:t.endIndex,poleId,reason});
+      if(reuse(group))continue;
+      if(partner)for(const t of group)reuse([t]);
+      const remaining=group.filter(t=>!served.has(key(t)));
+      if(remaining.length&&!create(remaining)&&remaining.length===2)
+        for(const t of remaining)create([t]);
     }
   }
-  return {pedestrianHeads,served,rejectedPoles};
+  return {pedestrianHeads,served,rejectedPoles,failures};
 }

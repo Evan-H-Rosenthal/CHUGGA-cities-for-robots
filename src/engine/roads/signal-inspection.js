@@ -17,12 +17,12 @@ export function inspectMounts(plan,buildings=[],furniture=[]) {
   for(const post of plan.posts){
     for(const head of post.pedestrianHeads){
       const ray=line([head.at,head.target]);
-      const conflict=find(ray,.04).find(o=>!(o.kind==='trafficLight'&&o.id===post.poleId) &&
+      const conflict=find(ray,.04).find(o=>!(o.id===post.poleId) &&
         (o.occupiedShape??o.shape).isWithinDistance(ray,.04));
       const occluder=nearby(ray,.35).find(p=>p!==post && (
         pathDistance(p.pole,head.at,head.target)<.16 ||
         p.pedestrianHeads.some(h=>h.height<=head.height && pathDistance(h.at,head.at,head.target)<.34)));
-      if (conflict||occluder) issues.push({reason:'sightline-review',crossingId:head.crossingId,
+      if (conflict||occluder) issues.push({reason:'sightline-review',advisory:true,crossingId:head.crossingId,
         endIndex:head.endIndex,poleId:post.poleId,at:head.at,obstacle:conflict?.kind??'post',
         obstructionId:conflict?.id??occluder?.poleId});
     }
@@ -103,7 +103,9 @@ export function explainSignalDiagnostics(plan, junctions, crossings) {
       return !!approach?.incoming.length && approach.incoming.every(l=>d.laneIds?.includes(l.id)&&lanePosts.has(l.id));
     }
     if (d.reason==='no-safe-landing') {
-      const end=crossingById.get(d.crossingId)?.ends[d.endIndex];
+      if(d.targetEndIndex!=null)return plan.pedestrianHeads?.some(h=>h.crossingId===d.crossingId&&
+        h.endIndex===d.endIndex&&h.targetEndIndex===d.targetEndIndex);
+      const end=crossingById.get(d.crossingId)?.ends?.[d.endIndex];
       return !!end && endPosts.has(d.crossingId+':'+d.endIndex);
     }
     return false;
@@ -131,8 +133,8 @@ export function explainSignalDiagnostics(plan, junctions, crossings) {
       (matches.length===1?matches[0]:undefined);
     const approach=junction?.approaches.find(a=>a.id===(d.approachId??post?.approachId));
     const laneIds=d.laneIds??(approach?.incoming.map(l=>l.id)??[]);
-    const end=crossing?.ends[d.endIndex];
-    const target=crossing?.ends.length===2 ? crossing.ends[1-d.endIndex]?.probe : undefined;
+    const end=crossing?.ends?.[d.endIndex];
+    const target=crossing?.ends?.length===2 ? crossing.ends[1-d.endIndex]?.probe : undefined;
     const installed=d.poleId!=null ? !!post : d.reason==='no-safe-far-side'
       ? laneIds.length>0 && laneIds.every(id=>lanePosts.has(id))
       : d.reason==='no-safe-landing' ? endPosts.has(d.crossingId+':'+d.endIndex) : false;
