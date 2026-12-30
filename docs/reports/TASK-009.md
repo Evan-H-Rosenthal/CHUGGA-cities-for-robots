@@ -1,5 +1,34 @@
 # TASK-009 - Intersection and crosswalk signals
 
+## Pass B2a — Final-stage evidence
+
+The saved Clearance view contains all eight reported missing walk displays. The [local fixtures](../../Workspace/TASK-009/B2-20261230-handoff/summary.json) identify each crossing end and nearby support. No placements changed in this handoff. Pass B2b is the next implementation step.
+
+The [checkpoint](../../Workspace/TASK-009/mapgenerator-checkpoint-6.json) is seed 42, 1,000 × 750 m, stage 6, with a final signal plan and 2,076 posts. SHA-256 is 34119509fc81ade87202292adb024b73123d286e99bae384bdc90e596bbb29a9. The [provisional road export](../../Workspace/TASK-009/CHUGGA-roads-42-2026-12-30T19-53-05-461Z/roads.json) has 2,075 posts and SHA-256 9682efca99d9fb4694d96b923ccafffd3945e5e8c899866a68e204c3a497656e. Its crossing IDs and assignments cannot substitute for the final-stage ones.
+
+| Junction | Crossing/end | Curb in meters | Served / missing ends | Poles carrying walk heads |
+| --- | --- | --- | --- | --- |
+| 14 | 102/1 | 470.280, 243.265 | 7 / 1 | 6 |
+| 85 | 337/0 | 353.229, 309.437 | 5 / 1 | 5 |
+| 118 | 449/1 | 723.600, 240.151 | 7 / 1 | 7 |
+| 123 | 463/0 | 783.821, 127.805 | 7 / 1 | 7 |
+| 160 | 587/0 | 818.372, 158.804 | 7 / 1 | 7 |
+| 169 | 617/1 | 491.844, 228.435 | 7 / 1 | 7 |
+| 263 | 919/0 | 969.057, 157.738 | 7 / 1 | 7 |
+| 264 | 922/0 | 969.639, 240.060 | 7 / 1 | 7 |
+
+The saved rejection record for 14 identifies vehicle pole 56 at 469.459, 243.770 and reports visibility. At 169 it identifies pole 601 at 492.162, 229.545 with the same reason. Neither 160 nor 263 has a pole within 2.45 m of the reported curb. Their fixtures include sampled centers, base and bypass checks, nearby furniture, walking surfaces, curb edges and landing probes.
+
+The checkpoint does not store the original pre-placement walking ground or individual site rejection traces. The fixture checks reconstruct walking ground from final surfaces with signal bases restored, retain other final furniture, and infer bypasses from the mounting rules. At 160 and 263, each has 152 samples, 76 fail base coverage and 77 fail bypass coverage in that reconstruction. Checks can overlap. These counts cannot establish the original failure for every candidate. B2b must use the live placement checks before accepting a move.
+
+The final plan has 1,958 pedestrian heads, 70 no-safe-landing records and four ambiguous crossings. The [focused tests](../../test/signal-plan.test.js) passed 20 cases. No generation, clearance replay or production code changes were made for this evidence pass. The checkout was a5ac0ca. Original exports remain intact.
+
+~~~powershell
+node --max-old-space-size=4096 Workspace/TASK-009/b2a-fixtures.mjs Workspace/TASK-009/mapgenerator-checkpoint-6.json Workspace/TASK-009/B2-fresh
+python Workspace/TASK-009/b2a-summary.py Workspace/TASK-009/mapgenerator-checkpoint-6.json Workspace/TASK-009/CHUGGA-roads-42-2026-12-30T19-53-05-461Z/roads.json Workspace/TASK-009/B2-fresh
+node --test test/signal-plan.test.js
+~~~
+
 ## Pass B — Prefer shared corners
 
 Pedestrian displays now try a suitable existing pole first. For two crossings at the same corner, the planner checks both mounting orders and prefers a site that serves both ends. It retains the single-post fallback. Vehicle arms and mounting limits remain fixed. Pass C awaits owner approval.
