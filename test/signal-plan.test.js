@@ -1,5 +1,6 @@
+import {placeStreetFurniture} from '../src/engine/furnishings/furniture.js';
 import {inspectMounts,comparePlans} from '../src/engine/roads/signal-inspection.js';
-import {point} from '../src/engine/geometry/geometry.js';
+import {point,line,polygon} from '../src/engine/geometry/geometry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planSignals } from '../src/engine/roads/signal-plan.js';
@@ -135,4 +136,21 @@ test('failed coarse search retries detailed sites and exposes demand-derived cov
   assert.equal(missing.coverage.complete,false);
   assert.equal(missing.coverage.vehicleLanes,3);
   assert.equal(missing.coverage.assignedVehicleLanes,0);
+});
+
+test('real curb search finds a valid deeper setback after the 0.30 m site fails',()=>{
+  const sidewalk=polygon([[-10,-3.72],[10,-3.72],[10,-1.70],[-10,-1.70],[-10,-3.72]]);
+  const traffic=[{id:1,at:[0,0],approaches:[
+    approach('incoming',[-1,0],[[-8,-2.2]])
+  ]}];
+  const placed=placeStreetFurniture({
+    seed:'setback',sidewalks:sidewalk,curbs:[line([[-10,-4],[10,-4]])],
+    junctions:[],widthAt:()=>8,crossings:[],buildings:[],entrances:[],bridges:[],
+    signalNetwork:{traffic},signalsOnly:true
+  });
+  assert.equal(placed.signalPlan.coverage.complete,true);
+  assert.equal(placed.items.length,1);
+  assert.ok(placed.items[0].center[1]>-3.70);
+  assert.ok(sidewalk.covers(placed.items[0].shape));
+  assert.ok(sidewalk.covers(placed.items[0].bypass));
 });
