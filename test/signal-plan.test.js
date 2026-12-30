@@ -4,7 +4,7 @@ import {groupSignalAnomalies,selectSignalAnomaly} from '../src/engine/roads/sign
 import {point,line,polygon} from '../src/engine/geometry/geometry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planSignals,cornerSites } from '../src/engine/roads/signal-plan.js';
+import { planSignals,cornerSites,pedestrianSignalTargets,compareSignalDemand } from '../src/engine/roads/signal-plan.js';
 import {layOutPedestrianSignals} from '../src/engine/roads/pedestrian-signal-layout.js';
 
 function approach(id,outward,positions) {
@@ -33,6 +33,93 @@ const east=approach('east',[1,0],[]);
 const north=approach('north',[0,-1],[[1,-8]]);
 const south=approach('south',[0,1],[[-1,8]]);
 const corners=[[5,-4],[-5,4],[4,5],[-4,-5]];
+
+const demandScramble={id:20,kind:'scramble',ends:[
+  {curb:[-2,-2],probe:[-3,-3]},{curb:[2,-2],probe:[3,-3]},
+  {curb:[2,2],probe:[3,3]},{curb:[-2,2],probe:[-3,3]}
+]};
+const directionPairs=targets=>targets.map(t=>[t.endIndex,t.targetEndIndex,t.direction]);
+
+test('pedestrian demand emits both ordinary directions and twelve ordered scramble faces',()=>{
+  const ordinary={id:10,ends:[{curb:[0,0],probe:[-1,0]},{curb:[8,0],probe:[9,0]}]};
+  const input=[ordinary,demandScramble],snapshot=structuredClone(input);
+  const {targets,diagnostics}=pedestrianSignalTargets(input);
+  assert.deepEqual(diagnostics,[]);
+  assert.deepEqual(directionPairs(targets),[
+    [0,1,'ordinary'],[1,0,'ordinary'],
+    [0,1,'lateral'],[0,3,'lateral'],[0,2,'diagonal'],
+    [1,2,'lateral'],[1,0,'lateral'],[1,3,'diagonal'],
+    [2,3,'lateral'],[2,1,'lateral'],[2,0,'diagonal'],
+    [3,0,'lateral'],[3,2,'lateral'],[3,1,'diagonal']
+  ]);
+  assert.deepEqual(targets[0],{crossingId:10,endIndex:0,targetEndIndex:1,direction:'ordinary',
+    curb:[0,0],waiting:[-1,0],target:[9,0]});
+  assert.deepEqual(targets[4].target,[3,3]);
+  assert.deepEqual(input,snapshot);
+});
+
+test('pedestrian demand follows either cyclic winding and keeps divided segments separate',()=>{
+  const reverse={...demandScramble,ends:[...demandScramble.ends].reverse()};
+  const forward=pedestrianSignalTargets([demandScramble]).targets;
+  const backward=pedestrianSignalTargets([reverse]).targets;
+  const physical=ts=>ts.map(t=>[t.curb.join(','),t.target.join(','),t.direction].join('/')).sort();
+  assert.deepEqual(physical(backward),physical(forward));
+  const divided=[
+    {id:31,ends:[{curb:[0,0],probe:[-1,0]},{curb:[4,0],probe:[3.8,0]}]},
+    {id:32,ends:[{curb:[6,0],probe:[6.2,0]},{curb:[10,0],probe:[11,0]}]}
+  ];
+  assert.deepEqual(pedestrianSignalTargets(divided).targets.map(t=>[t.crossingId,t.endIndex,t.targetEndIndex]),
+    [[31,0,1],[31,1,0],[32,0,1],[32,1,0]]);
+  const concave={id:33,kind:'scramble',ends:[[0,0],[4,0],[1,1],[0,4]]
+    .map(curb=>({curb,probe:curb.map(v=>v*2)}))};
+  assert.equal(pedestrianSignalTargets([concave]).targets.length,12);
+});
+
+test('malformed crossing demand is diagnosed without inventing directions',()=>{
+  const ring=demandScramble.ends;
+  const cases=[
+    {id:1,ends:[{curb:[0,0]}]},
+    {id:2,ends:[{curb:[0,0],probe:[-1,0]},{curb:[5,0]}]},
+    {id:3,ends:[ring[0],ring[0]]},
+    {id:4,kind:'scramble',ends:[ring[0],ring[2],ring[1],ring[3]]},
+    {id:5,kind:'scramble',ends:ring.slice(0,3)},
+    {id:6,ends:ring},
+    {id:7,kind:'scramble',ends:[ring[0],ring[1],ring[2],{curb:[0,2],probe:[NaN,3]}]},
+    {id:8}
+  ];
+  const result=pedestrianSignalTargets(cases);
+  assert.deepEqual(result.targets,[]);
+  assert.deepEqual(result.diagnostics.map(d=>[d.crossingId,d.detail]),[
+    [1,'unsupported-end-count'],[2,'missing-probe'],[3,'coincident-ends'],
+    [4,'malformed-scramble-ring'],[5,'scramble-end-count'],[6,'unsupported-end-count'],
+    [7,'invalid-probe'],[8,'unsupported-end-count']
+  ]);
+  const legacy=trial([],[],[cases[1]]);
+  assert.equal(legacy.diagnostics[0].detail,'missing-probe');
+});
+
+test('demand comparison separates junction lanes and reports duplicate directional assignments',()=>{
+  const junctions=[
+    {id:1,approaches:[{id:'a',incoming:[{id:'lane',type:'travel'},{id:'turn',type:'turn'},
+      {id:'park',type:'parking'},{id:'link',type:'connector'}],outgoing:[{id:'out'}]}]},
+    {id:2,approaches:[{id:'b',incoming:[{id:'lane',type:'travel'}],outgoing:[]}]}
+  ];
+  const crossing={id:10,ends:[{curb:[0,0],probe:[-1,0]},{curb:[8,0],probe:[9,0]}]};
+  const posts=[
+    {approachId:'a',heads:[{laneIds:['lane','lane','out']}],
+      pedestrianHeads:[{crossingId:10,endIndex:0,targetEndIndex:1},{crossingId:10,endIndex:0,targetEndIndex:1}]},
+    {approachId:'b',heads:[{laneIds:['lane']}],pedestrianHeads:[{crossingId:10,endIndex:1,targetEndIndex:1}]}
+  ];
+  const result=compareSignalDemand(junctions,[crossing],posts);
+  assert.deepEqual(result.vehicles.required,['1:lane','1:turn','2:lane']);
+  assert.deepEqual(result.vehicles.missing,['1:turn']);
+  assert.deepEqual(result.vehicles.unexpected,['1:out']);
+  assert.deepEqual(result.vehicles.duplicates,[{key:'1:lane',count:2}]);
+  assert.deepEqual(result.pedestrians.required,['10:0:1','10:1:0']);
+  assert.deepEqual(result.pedestrians.missing,['10:1:0']);
+  assert.deepEqual(result.pedestrians.unexpected,['10:1:1']);
+  assert.deepEqual(result.pedestrians.duplicates,[{key:'10:0:1',count:2}]);
+});
 
 test('one-way through, unequal offsets and turn pocket keep separate heads on the opposite arm',()=>{
   const plan=trial([west,east],corners);

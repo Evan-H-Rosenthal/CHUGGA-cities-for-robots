@@ -129,21 +129,104 @@ function vehicleOptions(j,leg,sites,detailed=false,failures={},trace) {
   return candidates.sort((a,b)=>a.score-b.score);
 }
 
+export const pedestrianSignalKey = (crossingId,endIndex,targetEndIndex) =>
+  [crossingId,endIndex,targetEndIndex].join(':');
+export const vehicleSignalKey = (junctionId,laneId) => [junctionId,laneId].join(':');
+
+const validPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+function validRing(points) {
+  const turn=(a,b,c)=>cross(delta(b,a),delta(c,a));
+  const onSegment=(a,b,p)=>Math.abs(turn(a,b,p))<=1e-6&&
+    p.every((v,i)=>v>=Math.min(a[i],b[i])-1e-6&&v<=Math.max(a[i],b[i])+1e-6);
+  const intersects=(a,b,c,d)=>turn(a,b,c)*turn(a,b,d)<0&&turn(c,d,a)*turn(c,d,b)<0||
+    onSegment(a,b,c)||onSegment(a,b,d)||onSegment(c,d,a)||onSegment(c,d,b);
+  if(points.some((p,i)=>Math.abs(turn(p,points[(i+1)%4],points[(i+2)%4]))<=1e-6))return false;
+  return !intersects(points[0],points[1],points[2],points[3])&&
+    !intersects(points[1],points[2],points[3],points[0]);
+}
+
+// Demand comes from walking routes, even when no physical support can be placed.
+export function pedestrianSignalTargets(crossings) {
+  const targets=[],diagnostics=[];
+  for(const crossing of crossings) {
+    const {id,kind}=crossing,ends=Array.isArray(crossing.ends)?crossing.ends:[];
+    let detail;
+    if(kind==='scramble'&&ends.length!==4)detail='scramble-end-count';
+    else if(kind!=='scramble'&&ends.length!==2)detail='unsupported-end-count';
+    else if(ends.some(e=>!validPoint(e?.curb)))detail='missing-or-invalid-curb';
+    else if(ends.some(e=>e.probe==null))detail='missing-probe';
+    else if(ends.some(e=>!validPoint(e.probe)))detail='invalid-probe';
+    else if(ends.some((e,i)=>ends.slice(i+1).some(other=>
+      distance(e.curb,other.curb)<.3||distance(e.probe,other.probe)<.001)))detail='coincident-ends';
+    else if(kind==='scramble'&&(!validRing(ends.map(e=>e.curb))||
+      !validRing(ends.map(e=>e.probe))))detail='malformed-scramble-ring';
+    if(detail) {
+      diagnostics.push({reason:'ambiguous-crossing',detail,crossingId:id,endCount:ends.length,
+        at:crossing.center??ends.find(e=>validPoint(e?.curb))?.curb});
+      continue;
+    }
+    for(const [endIndex,end] of ends.entries()) {
+      const destinations=kind==='scramble'
+        ? [[(endIndex+1)%4,'lateral'],[(endIndex+3)%4,'lateral'],[(endIndex+2)%4,'diagonal']]
+        : [[1-endIndex,'ordinary']];
+      for(const [targetEndIndex,direction] of destinations) targets.push({
+        crossingId:id,endIndex,targetEndIndex,direction,curb:end.curb,waiting:end.probe,
+        target:ends[targetEndIndex].probe
+      });
+    }
+  }
+  return {targets,diagnostics};
+}
+
+// Compare directional demand with installed heads. Keep the two key spaces
+// separate and report repeated assignments even when set coverage is complete.
+export function compareSignalDemand(junctions,crossings,posts) {
+  const pedestrian=pedestrianSignalTargets(crossings);
+  const approaches=new Map();
+  const requiredVehicles=[];
+  for(const j of junctions)for(const a of j.approaches) {
+    approaches.set(a.id,j.id);
+    for(const lane of a.incoming)if(!lane.type||lane.type==='travel'||lane.type==='turn')
+      requiredVehicles.push(vehicleSignalKey(j.id,lane.id));
+  }
+  const assignedVehicles=[],assignedPedestrians=[];
+  for(const post of posts) {
+    const junctionId=post.junctionId??approaches.get(post.approachId);
+    for(const head of post.heads??[])for(const laneId of head.laneIds??[])
+      assignedVehicles.push(vehicleSignalKey(junctionId,laneId));
+    for(const head of post.pedestrianHeads??[])
+      assignedPedestrians.push(pedestrianSignalKey(head.crossingId,head.endIndex,head.targetEndIndex));
+  }
+  function compare(required,assigned) {
+    const counts=new Map();
+    for(const key of assigned)counts.set(key,(counts.get(key)??0)+1);
+    const expected=new Set(required),actual=new Set(counts.keys());
+    return {required:[...expected],assigned:[...actual],
+      missing:[...expected].filter(k=>!actual.has(k)),unexpected:[...actual].filter(k=>!expected.has(k)),
+      duplicates:[...counts].filter(([,count])=>count>1).map(([key,count])=>({key,count}))};
+  }
+  return {
+    vehicles:compare(requiredVehicles,assignedVehicles),
+    pedestrians:compare(pedestrian.targets.map(t=>pedestrianSignalKey(t.crossingId,t.endIndex,t.targetEndIndex)),assignedPedestrians),
+    diagnostics:pedestrian.diagnostics
+  };
+}
+
 export function planSignals(junctions,crossings,{sites,install,probe,visible,trace}) {
   const diagnostics=[],posts=[],trafficSignals=[];
   const crossingById=new Map(crossings.map(c=>[c.id,c]));
   const report=(reason,at,ids)=>diagnostics.push({reason,at,...ids});
   const targets=[];
   for (const crossing of crossings) {
-    const {id,ends,kind}=crossing;
-    if (kind==='scramble'||ends.length!==2||ends.some(e=>!e.curb||!e.probe)||distance(ends[0].curb,ends[1].curb)<.3) {
-      report('ambiguous-crossing',crossing.center,{crossingId:id,endCount:ends.length});
+    const demand=pedestrianSignalTargets([crossing]);
+    // Directional scramble placement and records are enabled in later parts.
+    if(crossing.kind==='scramble'||demand.diagnostics.length) {
+      report('ambiguous-crossing',crossing.center,{crossingId:crossing.id,endCount:crossing.ends?.length??0,
+        ...(demand.diagnostics[0]&&{detail:demand.diagnostics[0].detail})});
       continue;
     }
-    for (const [endIndex,end] of ends.entries()) {
-      const other=ends[1-endIndex];
-      targets.push({crossingId:id,endIndex,curb:end.curb,waiting:end.probe,target:other.probe});
-    }
+    for(const {crossingId,endIndex,curb,waiting,target} of demand.targets)
+      targets.push({crossingId,endIndex,curb,waiting,target});
   }
   function commit(site,junction,role) {
     const item=install(site,junction,role);
