@@ -1,6 +1,8 @@
 # TASK-010 — Complete intersection equipment
 
-**Status: In progress** — Parts 1–3 implemented. Parts 4–5 pending.
+**Status: In progress** — Parts 1–4 implemented. Part 5 verification authorized.
+
+**Owner instruction 2026-12-26** — “Final stage in Task 010 before auditing: Please implement Part 5.”
 
 **Owner instruction 2026-12-30** — “We will be working on Task 010 now. Please work on implementation of Part 1.”
 
