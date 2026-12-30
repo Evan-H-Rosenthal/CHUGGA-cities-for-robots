@@ -211,7 +211,7 @@ export function MapGeneratorMap({ city, overlays, semantics, showingDiagnostics,
     {overlays.parkAccess && semantics?.miniParkPlans?.flatMap(park=>park.destinations.map(d=><circle key={d.id} cx={d.at[0]} cy={d.at[1]} r=".5" fill={d.robotAccessible===false?'#c24b51':'#6b348e'}><title>{d.kind} access</title></circle>))}
     {semantics && <StreetFurniture items={checkpoint?.furnitureProgress ?? semantics.streetFurniture} highlight={furnitureHighlight} showCanopies={overlays.treeCanopies!==false} />}
     {overlays.traffic && semantics?.intersectionTraffic &&
-      <IntersectionTrafficOverlay junctions={semantics.intersectionTraffic} selection={trafficSelection} />}
+      <IntersectionTrafficOverlay plan={semantics.signalPlan} junctions={semantics.intersectionTraffic} selection={trafficSelection} />}
     {expandedStreets && overlays.scaleReferences && semantics?.expandedStreetConfiguration && semantics.connectivity && <ScaleReferences semantics={semantics} />}
     {overlays.tensor && <>
       <path className="mg-field-major" d={paths.field.major} strokeWidth="0.9" />
@@ -491,7 +491,7 @@ export default function MapGeneratorExperiment({ seed, metricStreets, expandedSt
         </section>}
         {semantics && <StreetFurnitureLegend items={semantics.streetFurniture} plazaStats={semantics.plazaFurnitureStats}
           highlight={furnitureHighlight} onHighlight={setFurnitureHighlight} />}
-        {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
+        {traffic && <TrafficInspector plan={semantics.signalPlan} junctions={traffic} selection={trafficSelection} />}
         {showingDiagnostics && semantics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
         <div className="agent-metrics mg-footer-links">
           {city && <>

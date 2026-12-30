@@ -26,7 +26,7 @@ function arrow(at, direction, turns) {
   }).join('');
 }
 
-export function IntersectionTrafficOverlay({ junctions, selection }) {
+export function IntersectionTrafficOverlay({ junctions, selection, plan }) {
   const layers = useMemo(() => {
     let arms = '', heads = '', bars = '', arrows = '';
     const unresolved = [];
@@ -68,6 +68,15 @@ export function IntersectionTrafficOverlay({ junctions, selection }) {
     <path className="mg-traffic-arm" d={layers.arms} />
     <path className="mg-traffic-head" d={layers.heads} />
     {layers.unresolved.map(([x, y], i) => <circle key={i} className="mg-traffic-unresolved" cx={x} cy={y} r="0.65" />)}
+    {plan?.pedestrianHeads.map(head => (
+      <g key={head.crossingId+':'+head.endIndex} stroke="#27e496" strokeWidth=".14">
+        <title>Crossing {head.crossingId} end {head.endIndex} / pole {head.poleId} / faces {head.target.join(', ')}</title>
+        <path d={path([head.at,add(head.at,head.facing,.86)])} />
+        <circle cx={head.at[0]} cy={head.at[1]} r=".22" fill="#134331" />
+        {selection?.poleId===head.poleId && <path d={path([head.at,head.target])} strokeDasharray=".4 .25" />}
+      </g>
+    ))}
+    {plan?.diagnostics.map(({at,reason},i)=>at && <circle key={i} cx={at[0]} cy={at[1]} r=".52" fill="#ef7044"><title>{reason}</title></circle>)}
     {junction && <>
       <circle className="mg-traffic-focus" cx={junction.at[0]} cy={junction.at[1]} r="1.1" />
       {movements.map(move => <path key={move.fromLaneId + '/' + move.toLaneId}
@@ -97,7 +106,7 @@ const reasons = {
   'outside-carriageway': 'leaves paved travel lanes',
 };
 
-export function TrafficInspector({ junctions, selection }) {
+export function TrafficInspector({ junctions, selection, plan }) {
   const junction = junctions.find(item => item.id === selection?.junctionId);
   const focused = junction?.signals.find(signal => signal.poleId === selection.poleId);
   const target = junction?.approaches.find(approach => approach.id === focused?.approachId);
@@ -110,13 +119,22 @@ export function TrafficInspector({ junctions, selection }) {
       <span className="mg-traffic-key-turn">Proposed stops and turns</span>
       <span className="mg-traffic-key-review">Needs review</span>
     </div>
+    {plan && <div className="agent-metrics">
+      {plan.diagnostics.length>0 && <details>
+        <summary>Unresolved placements</summary>
+        {plan.diagnostics.map((d,i)=><div key={i}>{d.reason} / {d.approachId ?? ('crossing '+d.crossingId+' end '+(d.endIndex??'all'))} / {d.at?.map(v=>v.toFixed(2)).join(', ')}</div>)}
+      </details>}
+      <span>{plan.stage} / {plan.posts.length} posts / {plan.pedestrianHeads.length} pedestrian heads / {plan.diagnostics.length} unresolved</span>
+      {plan.pedestrianHeads.filter(h=>h.poleId===selection?.poleId).map(h=>
+        <span key={h.crossingId+':'+h.endIndex}>Crossing {h.crossingId}, end {h.endIndex} to {h.target.map(v=>v.toFixed(2)).join(', ')}</span>)}
+    </div>}
     {junction && <div className="agent-metrics">
       <strong>Junction {junction.id} · {junction.approaches.length} approaches</strong>
       {focused && <span>Pole {focused.poleId} · {target
         ? focused.placement + ' · faces ' + name(target) + ' · incoming lanes ' +
           focused.heads.flatMap(head => head.laneIds).map(id => target.incoming.find(lane => lane.id === id).index).join(', ')
         : 'no suitable perpendicular arm found'}</span>}
-      {!focused && <span>{new Set(junction.signals.map(signal => signal.approachId).filter(Boolean)).size}/{junction.approaches.length} approaches served</span>}
+      {!focused && <span>{new Set(junction.signals.map(signal => signal.approachId).filter(Boolean)).size}/{plan ? junction.approaches.filter(a=>a.incoming.length).length : junction.approaches.length} approaches served</span>}
       {review.length > 0 && <span>{review.length} turns to review · {[...new Set(review.map(move => reasons[move.reason]))].join(', ')}</span>}
     </div>}
   </section>;

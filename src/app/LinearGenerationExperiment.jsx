@@ -20,7 +20,7 @@ const legacyStages = [
   { label: 'Clearance Calculation', description: 'Measure pedestrian connectivity and traversable area for the configured robot.' },
 ];
 
-export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, miniParkAlgorithms = false, corridorCheck=false, surfaceIntegrity=false, roadRefinement=false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, topCollapsed, bottomCollapsed, onToggleTop, onToggleBottom }) {
+export default function LinearGenerationExperiment({ seed, designedPlazas = false, composedPlazas = false, upstreamCivic = false, architecturalPlazas = false, activityPlazas = false, miniParkAlgorithms = false, signalPlan=false, corridorCheck=false, surfaceIntegrity=false, roadRefinement=false, largeParkArchitecture = false, landscapeRooms = false, landscapeComposition = false, topCollapsed, bottomCollapsed, onToggleTop, onToggleBottom }) {
   const stageOf = legacy => largeParkArchitecture && legacy >= 3 ? legacy + 1 : legacy;
   const stages = largeParkArchitecture ? [legacyStages[0], {label: "Streets", description: "Establish roads and park boundaries."}, {label: "Large Parks", description: "Design facilities, entrances and hierarchical park paths."}, ...legacyStages.slice(2)] : legacyStages;
   const finalStage=stages.length;
@@ -138,7 +138,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
     setBuildingId(null);
     if (stage === 1) setOverlays(current => ({ ...current, tensor: true, robot: false }));
     if (stage === 2) setOverlays(current => ({ ...current, tensor: false }));
-    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, miniParkAlgorithms, corridorCheck, surfaceIntegrity, roadRefinement, parkProbabilities, amenitySettings, largeParkArchitecture, parkSettings, landscapeRooms, landscapeComposition,
+    worker.current.postMessage({ type: 'stage', stage, requestId, settings, streetSettings, robot, designedPlazas, composedPlazas, upstreamCivic, architecturalPlazas, activityPlazas, miniParkAlgorithms, signalPlan, corridorCheck, surfaceIntegrity, roadRefinement, parkProbabilities, amenitySettings, largeParkArchitecture, parkSettings, landscapeRooms, landscapeComposition,
       seed: stage === 1 ? seed.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]) : current?.city.seed });
   }
 
@@ -166,6 +166,14 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
         for (const signal of item.signals) {
           const distance = distanceTo(signal.pole);
           if (distance < poleDistance) { pole = { junctionId: item.id, poleId: signal.poleId }; poleDistance = distance; }
+        }
+      }
+      for (const post of semantics.signalPlan?.posts ?? []) {
+        if (post.role !== 'pedestrian') continue;
+        const distance = distanceTo(post.pole);
+        if (distance < poleDistance) {
+          pole = { poleId: post.poleId };
+          poleDistance = distance;
         }
       }
       setTrafficSelection(pole ?? junction ?? null);
@@ -476,7 +484,7 @@ export default function LinearGenerationExperiment({ seed, designedPlazas = fals
             <span key={reason}>{count} {reason.replaceAll('-', ' ')}</span>)}
         </div>)}
       </details>}
-      {traffic && <TrafficInspector junctions={traffic} selection={trafficSelection} />}
+      {traffic && <TrafficInspector plan={semantics.signalPlan} junctions={traffic} selection={trafficSelection} />}
       {hasClearance && showingDiagnostics && <PedestrianDiagnostics semantics={semantics} overlays={overlays} />}
       {miniParkAlgorithms && semantics?.largeParkVegetation?.length>0 && <details className="mg-geometry-checks"><summary>Large park vegetation and furniture</summary>{semantics.largeParkVegetation.map(p=><div key={p.id}>{p.id} · {p.count} trees · {Object.entries(p.furnitureCounts??{}).map(([k,v])=>k+" "+v).join(", ")} · {Math.round(p.coverage*100)}% canopy · {Object.entries(p.archetypes).map(([k,v])=>k+" "+v).join(", ")} · trunks {p.trunkDiameterRange.map(v=>v.toFixed(2)).join("–")} m · {Object.values(p.rejections).reduce((a,b)=>a+b,0)} rejected</div>)}</details>}
       {miniParkAlgorithms && semantics?.miniParkPlans && <details className="mg-geometry-checks"><summary>Mini-parks · {semantics.miniParkPlans.length}</summary>

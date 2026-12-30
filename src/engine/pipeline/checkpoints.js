@@ -13,12 +13,14 @@ export const checkpoints = [
   { id: 'mapgenerator-mini-parks', label: 'Upstream Civic Centers · Mini-park algorithms', description: 'Three site-responsive neighborhood park styles, connected entrances, planting and activity gardens.' },
   {id:'mapgenerator-road-refinement',label:'Road Network Refinement',description:'Conservative centerline repairs, canonical intersection approaches and before/after road diagnostics.'},
   {id:'mapgenerator-surface',label:'Road Surface Integrity',description:'Cyclic road corridors, exposed branch cleanup and pavement validation.'},
-  {id:'mapgenerator-corridors',label:'Road Corridor Conflicts (latest)',description:'Physical pavement conflicts, sidewalk separation and local road edits.'},
+  {id:'mapgenerator-corridors',label:'Road Corridor Conflicts',description:'Physical pavement conflicts, sidewalk separation and local road edits.'},
+  {id:'mapgenerator-corridors-signals',label:'Intersection and Crosswalk Signals',description:'Plan far-side lane heads and two-ended pedestrian signals together.'},
 ];
 
 export function resolveCheckpoint(selection) {
   const expandedStreets = selection === 'mapgenerator-expanded';
-  const corridorCheck=selection==='mapgenerator-corridors';
+  const signalPlan=selection==='mapgenerator-corridors-signals';
+  const corridorCheck=signalPlan||selection==='mapgenerator-corridors';
   const surfaceIntegrity=corridorCheck||selection==='mapgenerator-surface';
   const roadRefinement=surfaceIntegrity||selection==='mapgenerator-road-refinement';
   const miniParkAlgorithms = roadRefinement||selection === 'mapgenerator-mini-parks';
@@ -32,6 +34,7 @@ export function resolveCheckpoint(selection) {
 
   return {
     expandedStreets,
+    ...(signalPlan&&{signalPlan}),
     corridorCheck,
     surfaceIntegrity,
     roadRefinement,

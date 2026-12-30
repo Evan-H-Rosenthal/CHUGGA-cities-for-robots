@@ -10,6 +10,15 @@ function layers(data){
   if(markings){draw(markings.center,null,'#f8d879',.18);draw(markings.separators,null,'#fff',.12);draw(markings.oneWayArrows,null,'#fff',.18);draw(markings.turns,null,'#fff',.15);}
   for(const crossing of data.crossings)draw(crossing.geometry,'#f5f4ef','#62686d',.1);
   for(const pole of data.signalPoles)draw(pole.geometry,'#e1a139','#392f1b',.08);
+  if(data.signalPlan){
+    const mark=(coordinates,color,width)=>draw({type:'LineString',coordinates},null,color,width);
+    for(const post of data.signalPlan.posts){
+      if(post.arm)mark(post.arm,'#f7ad36',.17);
+      for(const head of [...(post.heads??[]),...post.pedestrianHeads]){
+        mark([head.at,head.at.map((x,i)=>x+.8*head.facing[i])],head.laneIds?'#ff7150':'#29cc92',.24);
+      }
+    }
+  }
   return list;
 }
 const geoPath=g=>g?.type==='GeometryCollection'?g.geometries.map(geoPath).join(''):geometryPath(g);

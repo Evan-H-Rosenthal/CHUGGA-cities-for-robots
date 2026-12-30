@@ -1,3 +1,4 @@
+import {inspectMounts} from '../../roads/signal-inspection.js';
 import {
   areaTolerance, cleanArea, intersection, lines, polygons, spatialIndex, subtract, union, write
 } from '../../geometry/geometry.js';
@@ -48,7 +49,7 @@ export function furnishGround({
   const {
     composedPlazas, refinedUrban, tracePlazas, architecturalPlazas, radialRecords
   } = plazaOptions;
-  const { refinement, signalIds } = trafficOptions;
+  const { refinement, signalIds, signalPlan } = trafficOptions;
   const {
     reconciled, miniPlans, parkFence, parkSidewalk, paths, parkRestricted
   } = parkAccess;
@@ -57,7 +58,14 @@ export function furnishGround({
   // Occupied areas replace individual layers without changing the ground preview.
   const surfaces = { ...groundSurfaces };
   report?.({ message: 'Placing street furniture' });
-  const { items: streetFurniture, trafficSignals, busRoutes } = placeStreetFurniture({
+  const network = signalPlan ? planIntersectionTraffic(
+    roadJunctions, crossingRoads, crossings, [], pavement, median, expanded,
+    expandedLayout?.parkingGround, roadRefinement
+  ) : null;
+  // The clearance stage uses the circumscribed rectangle plus two buffers.
+  const protectedWidth = activityRobot && Math.hypot(activityRobot.width, activityRobot.length) + 2 * activityRobot.margin;
+  const { items: streetFurniture, trafficSignals, busRoutes, signalPlan: equipment } = placeStreetFurniture({
+    signalNetwork: network ? { traffic: network, clearance: protectedWidth } : null,
     seed, sidewalks: union([surfaces.pedestrian, surfaces.coastalSidewalk]), curbs,
     signalSidewalks: metricStreets ? masked(pedestrian, drivewayCrossing, 0) : undefined,
     signalCurbs: metricStreets ? roadEdges : undefined,
@@ -91,6 +99,7 @@ export function furnishGround({
   })):[];
   const vegetationFurniture=(items,street)=>miniParkAlgorithms?items.map(item=>item.kind==="tree"&&!item.tree?pavedTree(item,seed,road,{street}):item):items;
   const furniture = [...vegetationFurniture(streetFurniture,true), ...vegetationFurniture(plazaFurniture.items,false), ...miniFurniture,...largeVegetation.flatMap(p=>p.items)];
+  if(equipment) equipment.diagnostics.push(...inspectMounts(equipment,buildingPlans,furniture));
   const furnitureGround = cleanArea(union(furniture.map(item => item.occupiedShape ?? item.shape)));
   const classifiedFurniture = miniParkAlgorithms ? masked(furnitureGround,parkRestricted,0) : furnitureGround;
   const furnitureMask = designedPlazas && !furnitureGround.isEmpty() ? furnitureGround.buffer(0.003) : furnitureGround;
@@ -134,7 +143,8 @@ export function furnishGround({
       ...(designedPlazas && { plazaDesigns: plazaFurniture.designs ?? [] }),
       ...(plazaFurniture.amenityAllocation && { plazaAmenityAllocation: plazaFurniture.amenityAllocation }),
       ...(metricStreets && {
-        intersectionTraffic: planIntersectionTraffic(roadJunctions, crossingRoads, crossings, streetFurniture, pavement, median, expanded,
+        ...(equipment&&{signalPlan:{...equipment,stage:'final'}}),
+        intersectionTraffic: network ?? planIntersectionTraffic(roadJunctions, crossingRoads, crossings, streetFurniture, pavement, median, expanded,
           expandedLayout?.parkingGround,roadRefinement),
       }),
       areas: { ...areas, unclassified: bounds.getArea() - classified },

@@ -29,6 +29,7 @@ export function streetInputs(data) {
     architecturalPlazas: !!data.architecturalPlazas,
     activityPlazas: !!data.activityPlazas,
     miniParkAlgorithms: !!data.miniParkAlgorithms,
+    ...(data.signalPlan&&{signalPlan:true}),
     corridorCheck: !!data.corridorCheck,
     surfaceIntegrity: !!data.surfaceIntegrity,
     roadRefinement: !!data.roadRefinement,

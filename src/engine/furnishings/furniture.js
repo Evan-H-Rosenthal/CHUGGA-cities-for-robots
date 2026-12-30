@@ -1,3 +1,4 @@
+import { planSignals } from '../roads/signal-plan.js';
 import { seededRandom } from '../geometry/street-vectors.js';
 import { angularBuffer, containsPoint, line, nearPoint, point, polygon, polygons, readGeometry, spatialIndex, union, write, xy } from '../geometry/geometry.js';
 
@@ -28,7 +29,7 @@ export function furnitureRectangle(center, tangent, normal, length, width) {
   ]);
 }
 
-export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges, parkingFrontage, busNetwork, busWalk, progress, signalsOnly=false }) {
+export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalCurbs, curbs, junctions, widthAt, crossings, buildings, entrances, bridges, parkingFrontage, busNetwork, busWalk, progress, signalNetwork, signalsOnly=false }) {
   const sidewalkParts = polygons(sidewalks);
   const findSidewalk = spatialIndex(sidewalkParts.map(shape => ({ shape, has: containsPoint(shape) })), item => item.shape);
   const findSignalGround = signalSidewalks
@@ -165,7 +166,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
   function place(kind, curb, at, { junction, corner, acceptsCenter, crosswalk, infill = false, cluster = false, parkingTree = false, busStopId } = {}) {
     const { length, width, spacing, round } = streetFurnitureStyles[kind];
     const metricSignal = widthAt && kind === 'trafficLight';
-    const sameKindSpacing = metricSignal ? 1.8 : widthAt && kind === 'bench' ? 12 :
+    const sameKindSpacing = metricSignal && signalNetwork ? .52 : metricSignal ? 1.8 : widthAt && kind === 'bench' ? 12 :
       widthAt && kind === 'bikeRack' ? 14 :
         findParking && kind === 'tree' ? (parkingTree ? 7.5 : 9) : spacing;
     const tangent = direction(xy(curb.getStartPoint().getCoordinate()), xy(curb.getEndPoint().getCoordinate()));
@@ -189,7 +190,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
         const findCrossings = kind === 'trafficLight' ? findSignalKeepout : findCrossingKeepout;
         if ([...findKeepout(shape), ...findCrossings(shape)].some(protectedArea => protectedArea.intersects(shape))) continue;
         // Keep a continuous strip behind the object, with space to return to the sidewalk at either end.
-        const bypassWidth = metricSignal ? 1.25 : passageWidth;
+        const bypassWidth = metricSignal ? Math.max(1.25, signalNetwork?.clearance ?? 0) : passageWidth;
         const bypassAt = offset(center, normal, width / 2 + 0.08 + bypassWidth / 2);
         const bypassLength = kind === 'trafficLight' ? 1.5 : length + 2;
         const bypass = furnitureRectangle(bypassAt, tangent, normal, bypassLength, bypassWidth);
@@ -221,7 +222,46 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     if (!crossingsByJunction.has(key)) crossingsByJunction.set(key, []);
     crossingsByJunction.get(key).push(crossing);
   }
-  const trafficSignals = junctions.flatMap(({ at: junction, approaches, envelope }, index) => {
+  // A site is only registered after the whole arm or pedestrian mount fits.
+  function sites(at, radius) {
+    const origin = point(at);
+    const options = [];
+    for (const edge of findSignalCurbs(origin, radius)) {
+      if (edge.getLength() < .08 || !edge.isWithinDistance(origin, radius)) continue;
+      const start = xy(edge.getStartPoint().getCoordinate());
+      const tangent = direction(start,xy(edge.getEndPoint().getCoordinate()));
+      const anchor = nearPoint(origin,edge)[1];
+      const along = distance(start,anchor);
+      const span = Math.min(radius, edge.getLength());
+      for (let i=0; i<=Math.ceil(span)*2; i++) {
+        const step = i%2 ? -(i+1)/2 : i/2;
+        if (along+step<0 || along+step>edge.getLength()) continue;
+        const site = offset(anchor,tangent,step);
+        for (const side of [1,-1]) {
+          const center = offset(site,[-tangent[1],tangent[0]],side*.30);
+          if (distance(center,at)<=radius) options.push({center,edge,site});
+        }
+      }
+    }
+    return options.sort((a,b)=>distance(a.center,at)-distance(b.center,at) ||
+      a.center[0]-b.center[0] || a.center[1]-b.center[1]);
+  }
+
+  function install({center,edge,site},junction,role) {
+    if (!place('trafficLight',edge,site,{junction,acceptsCenter:p=>distance(center,p)<1e-6})) return;
+    const item=placed.at(-1);
+    item.signalRole=role;
+    return item;
+  }
+
+  function visible(start,end) {
+    const ray=line([start,end]);
+    return !findKeepout(ray).some(shape=>shape.intersects(ray)) &&
+      !neighboring(start,ray.getLength()+1).some(o=>(o.occupiedShape??o.shape).intersects(ray));
+  }
+
+  const planned=signalNetwork && planSignals(signalNetwork.traffic,crossings,{sites,install,visible});
+  const trafficSignals = planned ? planned.trafficSignals : junctions.flatMap(({ at: junction, approaches, envelope }, index) => {
     const center = point(junction);
     const compound = envelope && readGeometry(envelope);
     const search = widthAt ? Math.max(8, widthAt(junction) * Math.SQRT1_2 + 4) : 8;
@@ -295,7 +335,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
     return poleIds.length ? [{ id: index + 1, junction, poleIds }] : [];
   });
 
-  if(signalsOnly)return {items:placed,trafficSignals,busRoutes};
+  if(signalsOnly)return {items:placed,trafficSignals,busRoutes,...(planned&&{signalPlan:planned.signalPlan})};
   // A shelter attracts a bin and a tree where the neighboring curb permits it.
   for (const route of busRoutes) for (const stop of route.stops) {
     const shelter = placed[stop.shelterId - 1];
@@ -409,7 +449,7 @@ export function placeStreetFurniture({ seed, sidewalks, signalSidewalks, signalC
       if (place(types[(first + i) % types.length], curb, at, { infill: true })) break;
     }
   }
-  return { items: placed, trafficSignals, busRoutes };
+  return { items: placed, trafficSignals, busRoutes, ...(planned&&{signalPlan:planned.signalPlan}) };
 }
 
 export function writeFurniture(items) {

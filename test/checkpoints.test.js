@@ -17,7 +17,8 @@ const expected = [
   ["mapgenerator-mini-parks","Upstream Civic Centers · Mini-park algorithms","Three site-responsive neighborhood park styles, connected entrances, planting and activity gardens.",["miniParkAlgorithms","activityPlazas","architecturalPlazas","upstreamCivic","composedPlazas","designedPlazas","linearGeneration"]],
   ["mapgenerator-road-refinement","Road Network Refinement","Conservative centerline repairs, canonical intersection approaches and before/after road diagnostics.",["roadRefinement","miniParkAlgorithms","activityPlazas","architecturalPlazas","upstreamCivic","composedPlazas","designedPlazas","linearGeneration"]],
   ["mapgenerator-surface","Road Surface Integrity","Cyclic road corridors, exposed branch cleanup and pavement validation.",["surfaceIntegrity","roadRefinement","miniParkAlgorithms","activityPlazas","architecturalPlazas","upstreamCivic","composedPlazas","designedPlazas","linearGeneration"]],
-  ["mapgenerator-corridors","Road Corridor Conflicts (latest)","Physical pavement conflicts, sidewalk separation and local road edits.",["corridorCheck","surfaceIntegrity","roadRefinement","miniParkAlgorithms","activityPlazas","architecturalPlazas","upstreamCivic","composedPlazas","designedPlazas","linearGeneration"]]
+  ["mapgenerator-corridors","Road Corridor Conflicts","Physical pavement conflicts, sidewalk separation and local road edits.",["corridorCheck","surfaceIntegrity","roadRefinement","miniParkAlgorithms","activityPlazas","architecturalPlazas","upstreamCivic","composedPlazas","designedPlazas","linearGeneration"]],
+  ["mapgenerator-corridors-signals", "Intersection and Crosswalk Signals", "Plan far-side lane heads and two-ended pedestrian signals together.",["corridorCheck","surfaceIntegrity","roadRefinement","miniParkAlgorithms","activityPlazas","architecturalPlazas","upstreamCivic","composedPlazas","designedPlazas","linearGeneration"]]
 ];
 
 test('checkpoint menu and initial selection', () => {
@@ -28,6 +29,7 @@ test('checkpoint menu and initial selection', () => {
 for (const [id, label, , enabled] of expected) {
   test(label, () => {
     const features = Object.fromEntries(flags.map(key => [key, enabled.includes(key)]));
+    if (id.endsWith('-signals')) features.signalPlan = true;
     assert.deepEqual(resolveCheckpoint(id), features);
   });
 }
