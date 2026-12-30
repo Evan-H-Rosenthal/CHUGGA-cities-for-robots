@@ -1,10 +1,14 @@
 # TASK-010 — Complete intersection equipment
 
-**Status: Approved**
+**Status: In progress** — Part 1 implemented. Parts 2–5 remain pending.
+
+**Owner instruction 2026-12-30** — “We will be working on Task 010 now. Please work on implementation of Part 1.”
+
+**Part 1 handoff** — Code revision `047587c97c93b313ff1dc684273899dede58f727`. The [implementation report](../reports/TASK-010.md#part-1--define-signal-demand) records the focused tests and build. Directional demand is available for later placement and inspection work.
 
 **Owner approval 2026-12-29** — “I propose we go forward on Task 10 with whatever light pole and crossing light dimensions make the most sense.” Owner delegates mounting dimensions. Approval covers the optional checkpoint differences described below.
 
-**Next action:** Developer implements the flat work list at the shared checkout after checking HEAD against a9bdc64. Auditor checks the candidate. Owner decides acceptance. See [TASK-011](TASK-011.md) for the proposed matching assets.
+**Next action:** Developer continues with Part 2 when directed. Auditor checks the complete candidate after Part 5. Owner decides acceptance. See [TASK-011](TASK-011.md) for the proposed matching assets.
 
 ## Shared mounting dimensions
 
