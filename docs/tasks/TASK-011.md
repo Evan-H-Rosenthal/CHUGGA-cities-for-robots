@@ -61,3 +61,5 @@ Leave the originals and shared lineup untouched pending publication approval. De
 
 Owner approval 2026-12-30 — “How about you go ahead and create a Blender demonstration showing off the first example?” Developer stages a single and a perpendicular pair with side mounts.
 
+Owner approval 2026-12-30 — “Create a standalone crossing signal pole.” In progress for the Blender demonstration.
+Standalone demonstration in review from 66431b3. Auditor checks the [assembly](../reports/TASK-011.md#standalone-crossing) and owner judges height.

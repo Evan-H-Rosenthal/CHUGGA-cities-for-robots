@@ -38,3 +38,9 @@ TASK-010 still stacks heads with a 0.55 m projection. A future importer must gro
 The owner requested the first photo arrangement. Each display faces across its two rails. Open frames 1–3 for both posts, the single and the pair. Auditor reviews fit and owner judges the design. [Sheet](../../Workspace/TASK-011/side01/Sheet.png) · [Scene](../../Workspace/TASK-011/side01/Signals.blend) · [Hashes](../../Workspace/TASK-011/side01/hashes.txt) · [Log](../../Workspace/TASK-011/side01/log)
 
 Local run from 9c2ab08c2d3082ada64b35878df3a03619009f3b using the preceding commands with $run='Workspace/TASK-011/side01'. Blender took 9.96 seconds. The builder reuses the stage02 setup and stage01 housing. Each 0.666 × 0.325 × 0.666 m box sits 0.56 m sideways at 2.20 m bottom elevation. The pair faces +X and +Y. Reopened mesh checks verified collar, rail and elbow contact, separate housings and perpendicular aiming. The approach renders use a 0.64 m eye height. The exported housing and generated rails are separate scene objects.
+
+## Standalone crossing
+
+Frame 4 shows a crossing light on a shortened mast. The owner can judge the cap height in the [preview](../../Workspace/TASK-011/standalone01/Standalone.png) or move the complete unit by selecting Crossing pole in the [scene](../../Workspace/TASK-011/standalone01/Signals.blend).
+
+Local source 66431b3df04a42660fa6ce94c7d57576b82c3a1c. Run the original Blender command with $run='Workspace/TASK-011/standalone01'. Blender took 1.43 seconds. The 3.04 m cap sits 45 mm above the upper band. Housing bottom remains 2.20 m. Reopening confirmed both bands meet the shaft and rails and the box clears the shaft. [Hashes](../../Workspace/TASK-011/standalone01/hashes.txt) · [Log](../../Workspace/TASK-011/standalone01/log)
