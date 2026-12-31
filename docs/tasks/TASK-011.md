@@ -63,3 +63,5 @@ Owner approval 2026-12-30 — “How about you go ahead and create a Blender dem
 
 Owner approval 2026-12-30 — “Create a standalone crossing signal pole.” In progress for the Blender demonstration.
 Standalone demonstration in review from 66431b3. Auditor checks the [assembly](../reports/TASK-011.md#standalone-crossing) and owner judges height.
+Owner publication approval 2026-12-30 — “please add the individual models to the 3D Assets folders as .GLBs (in the same style as the others there), and add them to the final Furniture.blend file that is in that folder.” In progress.
+In review — [Library publication](../reports/TASK-011.md#library-publication) from 0cd5f4e plus owner lineup. Auditor verifies published files and owner decides acceptance.

@@ -44,3 +44,11 @@ Local run from 9c2ab08c2d3082ada64b35878df3a03619009f3b using the preceding comm
 Frame 4 shows a crossing light on a shortened mast. The owner can judge the cap height in the [preview](../../Workspace/TASK-011/standalone01/Standalone.png) or move the complete unit by selecting Crossing pole in the [scene](../../Workspace/TASK-011/standalone01/Signals.blend).
 
 Local source 66431b3df04a42660fa6ce94c7d57576b82c3a1c. Run the original Blender command with $run='Workspace/TASK-011/standalone01'. Blender took 1.43 seconds. The 3.04 m cap sits 45 mm above the upper band. Housing bottom remains 2.20 m. Reopening confirmed both bands meet the shaft and rails and the box clears the shaft. [Hashes](../../Workspace/TASK-011/standalone01/hashes.txt) · [Log](../../Workspace/TASK-011/standalone01/log)
+
+## Library publication
+
+The owner approved the side mounts and standalone post for the [shared lineup](<../../3D Assets/Furniture.blend>). Frame 10 shows all three examples in Signals. [Preview](../../Workspace/TASK-011/library01/review.png) · [Hashes](../../Workspace/TASK-011/library01/hashes.txt) · [Checks](../../Workspace/TASK-011/library01/log)
+
+Local source 0cd5f4e8ed89011a141e916a4dae6bba47f2e439 plus the owner-edited lineup. Blender 5.3.1 took 2.70 seconds. Run the [builder](../../Workspace/TASK-011/library01/build.py) with the preceding background command using library01, first with trailing -- post then without. Each GLB imported alone as one mesh. Reopening preserved all 35 scene objects and arm resizing worked.
+
+TrafficPost and VehicleSignal use the approved short arm and vehicle head. CrosswalkPost includes the cap. For a single side mount place CrosswalkBracket at 2.20 m on the shaft and CrosswalkSignal at local (0.56, 0, 2.20) facing +Y. The pair in Blender shares one set of collars. The bracket GLB includes both collars, so use one collar set when combining brackets.
