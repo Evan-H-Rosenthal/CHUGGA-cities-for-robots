@@ -1,10 +1,10 @@
 # TASK-011 — Rework the traffic signal cantilever
 
-**Status: Proposed**
+**Status: In review** — 2026-12-30 owner approval “You have the go-ahead to implement Task 011.”
 
 A driver should recognize a traffic light from down the road. A robot looking across a crossing should see a clear hand or walking person. Improve the existing pole, overhead arm and lights as one matching set. Show the owner how they look on a short and a long arm before replacing any library assets.
 
-**Next action:** Owner approves TASK-011 separately. Developer delivers one staged candidate for independent review and owner decision.
+**Next action:** Auditor checks the [staged candidate](../reports/TASK-011.md) based on 182aeac1d87ff48b3672634e8b4ba6724bf9f749. Owner decides publication.
 
 **Sol recommended — GPT-6.2 Sol Medium.** One Developer run. Visual proportions and the way the brackets fit an adjustable arm benefit from judgment. Use the existing Blender tools and stop at the comparison sheet.
 
@@ -39,3 +39,5 @@ Run the builder with the following command after setting $blender to the install
 - Developer records the revision, source and output hashes, exact command, elapsed time, measurements and sheet location in the report. Auditor checks the staged files and views. Owner judges appearance and decides publication.
 
 Leave the originals and shared lineup untouched pending publication approval. Defer the separate pedestrian-only pole, city import, junction collision repairs, Gazebo, controller logic, camera tuning and final file format. Escalate a mounting mismatch with the measured difference. No additional design passes.
+
+
