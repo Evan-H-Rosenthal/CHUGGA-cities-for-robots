@@ -1,6 +1,8 @@
 # TASK-010 — Complete intersection equipment
 
-**Status: In progress** — Parts 1–4 implemented. Part 5 stopped at the seed-42 coverage mismatch.
+**Status: Mostly Implemented, remains open for refinement.** — Parts 1–4 implemented. Part 5 stopped at the seed-42 coverage mismatch.
+
+**Next action:** [Auditor review](../audits/TASK-010.md) recommends optional human testing only. Owner decides disposition of coverage failures before further generation. No default change or acceptance.
 
 **Owner instruction 2026-12-26** — “Final stage in Task 010 before auditing: Please implement Part 5.”
 

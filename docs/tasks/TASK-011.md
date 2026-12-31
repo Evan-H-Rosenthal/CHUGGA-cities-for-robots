@@ -1,37 +1,41 @@
-# TASK-011 — Robot-view traffic and pedestrian signal models
+# TASK-011 — Rework the traffic signal cantilever
 
 **Status: Proposed**
 
-Drivers should see which lane a light controls. A delivery robot at the opposite curb should see a recognizable hand or walking person, even when three displays share a corner. Rework the existing Blender models, put them on actual TASK-010 placements and compare the old and new views. The owner decides the visual style and whether to publish replacements.
+A driver should recognize a traffic light from down the road. A robot looking across a crossing should see a clear hand or walking person. Improve the existing pole, overhead arm and lights as one matching set. Show the owner how they look on a short and a long arm before replacing any library assets.
 
-**Next action:** Owner approves this task separately. Developer starts once TASK-010 has a stable mounting record. Record the exact candidate and asset hashes. Stop if the two disagree about mounting space.
+**Next action:** Owner approves TASK-011 separately. Developer delivers one staged candidate for independent review and owner decision.
 
-**Terra recommended** for the overall task because realistic signal faces and mounting fit require visual judgment. One flat list, one review. Keep existing assets available until the owner approves replacement.
+**Sol recommended — GPT-6.2 Sol Medium.** One Developer run. Visual proportions and the way the brackets fit an adjustable arm benefit from judgment. Use the existing Blender tools and stop at the comparison sheet.
 
-## Design agreement
+## What to build
 
-Follow [TASK-010](TASK-010.md#shared-mounting-dimensions) and the [measured models](../reports/TASK-008.md#batch-e---signals). Use [FHWA Part 4, chapters 4D and 4I](https://mutcd.fhwa.dot.gov/pdfs/11th_Editionr1/part4r1.pdf#page=77) for signal appearance and mounting context. Use the [NYC pole examples](https://www.nycstreetdesign.info/node/599) for the M-2A and S-1A support roles. These are visual references. Asset dimensions, brackets and examples below are simulation choices. No claim of regulatory compliance.
+Start from the [TASK-008 signal models and controls](../reports/TASK-008.md). Reuse the geometry and palette that already work. Inspect the existing files before choosing details. Prioritize a convincing silhouette, hardware that visibly connects and signals that read clearly at street level. Use [NYC signal poles](https://www.nycstreetdesign.info/node/599) for visual reference. Keep the simplified style of the surrounding furniture.
 
-### 1. Freeze the fit — Luna-ready
+| Staged file | Design and fit in meters |
+| --- | --- |
+| TrafficPost.glb | Tapered metal upright, simple anchored foot, believable arm joint and end cap. Base diameter 0.30, origin at grade, arm along local +X with underside at 6.13. Keep adjustable reach. |
+| VehicleSignal.glb | Red, amber and green lenses from top to bottom, individual shades and dark inactive lenses. Keep the mounting stem, bottom at 4.87 when assembled and overall height 1.26. Fit within 0.448 × 0.332 m in plan. |
+| CrosswalkSignal.glb | Dark housing with a shallow visor, a recognizable white walker or orange hand and a rear bracket that meets the pole. Preserve independent state switching. Fit within 0.666 × 0.435 × 0.666 m. |
 
-This is a fixed measurement comparison. Locate the TASK-008 Batch E sources in Workspace/TASK-008/E and the three GLBs linked in the report. Hash the originals and Furniture.blend, back them up in Workspace/TASK-011/backups and keep scripts, trials and evidence under Workspace/TASK-011. Use Blender background mode and the [existing workflow](TASK-007.md). Record the installed version. Check all dimensions in meters with Blender Z up. Compare the TASK-010 constants with the measurements below before modeling. Escalate missing inputs or incompatible origins.
+Use Blender Z up. Each display faces local +Y and rotates independently of its support. Follow [TASK-010 dimensions](../../src/engine/roads/signal-dimensions.js). Place the pedestrian housing bottoms at 2.20, 2.98 and 3.76 m above grade when sharing a post. The 0.55 m projection measures from pole axis to outer edge. Apply the existing 0.115 m rear offset once. Keep vehicle and pedestrian lamps independently switchable in Blender. A GLB may show one static state.
 
-### 2. Rebuild the supports — Terra recommended
+## One practical demonstration
 
-Asset joins require moderate geometry work. Retain TrafficPost.glb at grade with arm along +X. Use a tapered octagonal shaft, recognizable service cover, anchor plate, cap and simple bolted arm connection. Keep the 0.30 m base, 6.13 m arm underside and adjustable reach through 12 m. Reuse the existing assembly controls. Change only the horizontal span when adjusting reach. Add PedestrianPost.glb with a round shaft, same base envelope, collar mounts and adjustable top 0.10 m above the highest housing. Check the shortest and longest saved arms and a standalone post. Keep the arm out of the pedestrian-only model.
+Use the packed controls.py in the existing Furniture.blend as the starting point. Work on a copy in Workspace/TASK-011/ with a fresh run folder. Use the installed Blender in background mode. Keep the scripts and staged files together. No custom renderer or city regeneration.
 
-### 3. Rebuild the faces — Terra recommended
+In one self-contained Signals.blend, show a short arm (2.45 m, head at 1.975 m) and a long arm (9.10 m, heads at 2.05, 5.43 and 8.55 m). Measure offsets from the pole axis. On one upright place three pedestrian faces aiming along +X, +Y and halfway between. These two examples exercise the actual hardware without depending on city placement. Keep the existing configure and state controls usable after reopening.
 
-Recognition depends on proportions and contrast. Keep VehicleSignal.glb within 0.448 × 0.332 × 1.260 m with a top socket meeting the arm and bottom at 4.87 m. Use three vertically ordered nominal 12-inch lenses (0.305 m), red above yellow above green, dark recessed inactive lenses, individual visors, housing seams and mounting stem. Include separate named material controls for red, yellow, green and dark.
+Run the builder with the following command after setting $blender to the installed executable and $run to the fresh working directory containing build.py.
 
-Keep CrosswalkSignal.glb within 0.666 × 0.435 × 0.666 m. Use a dark square enclosure, shallow hood, rear bracket and high-contrast raised palm and walking silhouette. Use one white walking person or one orange hand at a time on the same face. Aim for a 0.30 m symbol height. Use original geometry or masks. Keep the inactive symbol dark and hidden in the front view. Include a dark state. Preserve both heads' local +Y toward the viewer. Preserve the rear reference 0.115 m from the pole axis and the 0.55 m maximum projection. Place the lowest bracket or housing bottom at 2.20 m. Stack upward by 0.78 m per additional display. Document any required origin correction before changing it. Avoid tiny details that disappear from the curb.
+~~~powershell
+& $blender --background --factory-startup --python-exit-code 1 --python "$run/build.py"
+~~~
 
-### 4. Assemble and check — Luna-ready
+## Done when
 
-Use fixed inputs and mechanical checks. Load one ordinary shared corner, one dedicated pedestrian post and one scramble corner from a saved TASK-010 layout. Convert map (x,y) to (x,-y) relative to a local origin. Rotate local +X along the arm and each head's +Y along its own converted facing. Use the exported mounting height once. Verify each socket touches its host, no detached parts or intersecting housings, and the three scramble faces point toward their distinct destinations. Compare positions within 0.005 m and directions within one degree. Reimport each GLB separately and reopen the self-contained staging scene with source files unavailable.
+- Reimport each staged GLB alone and reopen Signals.blend. Verify dimensions within 5 mm, socket contact, no floating or overlapping housings and correct facing. Change the long arm to the short example and back. Check the pole stays fixed, the old heads disappear and the replacements align. Check 12 m reach once without rendering.
+- Produce one compact comparison sheet. Include the previous and revised assembly from the same angle, the vehicle faces from the approach and both pedestrian states from the same opposite-curb position at 0.64 m eye height. Use the existing preview setup. Allow one targeted correction for an obvious defect, then stop for feedback.
+- Developer records the revision, source and output hashes, exact command, elapsed time, measurements and sheet location in the report. Auditor checks the staged files and views. Owner judges appearance and decides publication.
 
-Use one compact sheet with a driver view, opposite-curb views at 0.64 m under daylight and dim lighting, and an oblique corner view. Show both pedestrian states from identical positions and all three vehicle colors. Record distances, lens and render settings. Owner should be able to distinguish the active states and which crossing each display serves. No camera optimization, recognition benchmark, controller, city importer or generator edits.
-
-### 5. Deliver and stop — Luna-ready
-
-Run the existing batch builder and checks using the installed Steam copy of Blender with --background --factory-startup --python-exit-code 1 --python followed by the script path. Document exact runnable commands and counts in the report. Limit corrections to two targeted attempts before returning visual questions. Present staged files for owner review. After explicit publication approval replace only the three signal GLBs, add the pedestrian post and refresh the Signals collection in the existing Furniture.blend under the existing GLB directory linked in the measurement report. Preserve unrelated assets and scene organization. Verify published hashes against reviewed copies. Auditor independently checks orientation, mounting fit, views and file scope. Owner decides acceptance. Defer optional refinements.
+Leave the originals and shared lineup untouched pending publication approval. Defer the separate pedestrian-only pole, city import, junction collision repairs, Gazebo, controller logic, camera tuning and final file format. Escalate a mounting mismatch with the measured difference. No additional design passes.
