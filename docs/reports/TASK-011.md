@@ -14,3 +14,21 @@ python "$run/sheet.py"
 ~~~
 
 Individual imports measured 2.600 × 0.300 × 6.370 m for the post, 0.448 × 0.332 × 1.260 m for the vehicle and 0.666 × 0.435 × 0.666 m for the pedestrian display. Reopening and switching 2.45 → 12 → 9.10 m reproduced the requested offsets within 0.001 mm. The stem reaches 4.87 + 1.26 = 6.13 m. The rear bracket starts at the 0.115 m collar and projects to 0.550 m including the visor. Housing bottoms are 2.20, 2.98 and 3.76 m. Contact and facing were checked by construction and rendered views. Independent mesh collision checks remain for review. One framing correction isolated the adjacent assembly and widened the curb views. The packed controls include vehicle_state(head, phase) with litRed, ochre and pine. The staged scene retains the previous long example hidden from rendering for comparison.
+## Revised cluster
+
+Three walking lights now sit side by side at one height. Each box has two yellow rails and short elbows. The Auditor checks fit and the owner judges the appearance and clearance envelope. [Comparison sheet](../../Workspace/TASK-011/stage02/Sheet.png) · [Editable scene](../../Workspace/TASK-011/stage02/Signals.blend) · [Removable unit](../../Workspace/TASK-011/stage02/CrosswalkSignal.glb)
+
+Local build from a57e317e0a3420f88f13a64a7b25859ad57fc875 using the stage01 scene and packed controls. Blender 5.3.1 took 11.05 seconds. [Source and output hashes](../../Workspace/TASK-011/stage02/hashes.txt) · [Checks](../../Workspace/TASK-011/stage02/log) · [Builder](../../Workspace/TASK-011/stage02/build.py)
+
+~~~powershell
+$blender='C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe'
+$run='Workspace/TASK-011/stage02'
+& $blender --background --factory-startup --python-exit-code 1 --python "$run/build.py"
+python "$run/sheet.py"
+~~~
+
+The 0.666 × 0.325 × 0.666 m housing sits at radius 1.10 m. The complete imported unit measures 0.666 × 1.227 × 0.890 m. Maximum corner reach is 1.3722 m. Lower hardware clears grade by 2.088 m. The backs stand 0.897 m beyond the band edge. All bottoms align at 2.200 m and centers at 2.533 m. Adjacent housing bounding rectangles have at least 0.159 m clearance along their separating axis. The rails enter each shared collar by 5 mm at centerline. Elbows meet the box and rails flush.
+
+Reopened mesh checks found zero intersections between detachable units or with the shaft and confirmed both band connections per head. Both symbols passed camera rays to the active pixel face centers at 0.64 m eye height from 8 m along each approach. The short post shows 0° and 90°. The long adds 45°. Arm adjustments passed at 2.45, 12 and 9.10 m. The previous post and vehicle files were copied directly and reimported. The existing socket elevations meet at 6.13 m.
+
+TASK-010 still stacks heads with a 0.55 m projection. A future importer must group by pole, place each collar once and rotate each complete unit by its crossing direction at the shared 2.20 m elevation. The owner must approve the larger envelope before simulation integration.
