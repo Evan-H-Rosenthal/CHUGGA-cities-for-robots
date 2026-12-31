@@ -1,6 +1,6 @@
 # TASK-010 — Complete intersection equipment
 
-**Status: In progress** — Parts 1–4 implemented. Part 5 verification authorized.
+**Status: In progress** — Parts 1–4 implemented. Part 5 stopped at the seed-42 coverage mismatch.
 
 **Owner instruction 2026-12-26** — “Final stage in Task 010 before auditing: Please implement Part 5.”
 
@@ -16,7 +16,7 @@
 
 **Owner approval 2026-12-29** — “I propose we go forward on Task 10 with whatever light pole and crossing light dimensions make the most sense.” Owner delegates mounting dimensions. Approval covers the optional checkpoint differences described below.
 
-**Next action:** Developer continues with Part 4 when directed. Auditor checks the complete candidate after Part 5. Owner decides acceptance. See [TASK-011](TASK-011.md) for the proposed matching assets.
+**Next action:** Auditor examines the saved seed-42 mismatch before further city runs. Owner decides any necessary scope or placement changes. See the [Part 5 findings](../reports/TASK-010.md#part-5--verification-stopped-at-coverage-mismatch) and [TASK-011](TASK-011.md) for the proposed matching assets.
 
 ## Shared mounting dimensions
 
@@ -97,5 +97,7 @@ Owner decision 2026-12-30 — Part 2 uses fixed reserved bases. A scheduled lamp
 
 Owner instruction 2026-12-30 — “Please proceed with implementing Part 3. Use the focused fixtures and saved evidence, and stop before the expensive full-city runs.”
 
-Owner instruction — Implement Part 4. Code revision e311b87 is ready for review. Part 5 verification remains pending.
+Owner instruction — Implement Part 4. Code revision e311b87. See the [Part 4 report](../reports/TASK-010.md#part-4).
+
+Part 5 verification candidate `88c31430250dc308cdecfb94a906449b0e49a778` contains the Part 4 code and this authorization record. The historical pin matched all 30 outputs. The saved seed-42 replay still missed 19 vehicle lanes and 28 pedestrian directions, including 26 directions previously served. Stop here for Auditor diagnosis. The five optional checkpoint seed runs remain unrun. No pins or defaults changed.
 
