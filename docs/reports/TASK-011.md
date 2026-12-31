@@ -32,3 +32,9 @@ The 0.666 × 0.325 × 0.666 m housing sits at radius 1.10 m. The complete import
 Reopened mesh checks found zero intersections between detachable units or with the shaft and confirmed both band connections per head. Both symbols passed camera rays to the active pixel face centers at 0.64 m eye height from 8 m along each approach. The short post shows 0° and 90°. The long adds 45°. Arm adjustments passed at 2.45, 12 and 9.10 m. The previous post and vehicle files were copied directly and reimported. The existing socket elevations meet at 6.13 m.
 
 TASK-010 still stacks heads with a 0.55 m projection. A future importer must group by pole, place each collar once and rotate each complete unit by its crossing direction at the shared 2.20 m elevation. The owner must approve the larger envelope before simulation integration.
+
+## Side mount demonstration
+
+The owner requested the first photo arrangement. Each display faces across its two rails. Open frames 1–3 for both posts, the single and the pair. Auditor reviews fit and owner judges the design. [Sheet](../../Workspace/TASK-011/side01/Sheet.png) · [Scene](../../Workspace/TASK-011/side01/Signals.blend) · [Hashes](../../Workspace/TASK-011/side01/hashes.txt) · [Log](../../Workspace/TASK-011/side01/log)
+
+Local run from 9c2ab08c2d3082ada64b35878df3a03619009f3b using the preceding commands with $run='Workspace/TASK-011/side01'. Blender took 9.96 seconds. The builder reuses the stage02 setup and stage01 housing. Each 0.666 × 0.325 × 0.666 m box sits 0.56 m sideways at 2.20 m bottom elevation. The pair faces +X and +Y. Reopened mesh checks verified collar, rail and elbow contact, separate housings and perpendicular aiming. The approach renders use a 0.64 m eye height. The exported housing and generated rails are separate scene objects.

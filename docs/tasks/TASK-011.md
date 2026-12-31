@@ -4,7 +4,7 @@
 
 At a scramble, stand at one corner and look across the intersection. The three walking lights on the opposite corner should sit side by side at one height. Each neighbor sees the light aimed at their crossing. Two horizontal rails hold each box away from the pole. The owner judges the revised cluster before publication.
 
-**Next action:** [Revised candidate](../reports/TASK-011.md#revised-cluster) staged locally from a57e317. Auditor checks the new assembly and owner decides publication.
+**Next action:** [Revised candidate](../reports/TASK-011.md#side-mount-demonstration) staged locally from 9c2ab08. Auditor checks the new assembly and owner decides publication.
 
 **Sol recommended** — GPT-6.2 Sol Medium, one targeted Blender run. The challenge is fitting three faces and their brackets around one shaft without intersections. Keep the existing cantilever and vehicle models unchanged.
 
@@ -58,4 +58,6 @@ Leave the originals and shared lineup untouched pending publication approval. De
 
 
 
+
+Owner approval 2026-12-30 — “How about you go ahead and create a Blender demonstration showing off the first example?” Developer stages a single and a perpendicular pair with side mounts.
 
