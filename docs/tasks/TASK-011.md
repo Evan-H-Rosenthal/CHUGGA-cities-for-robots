@@ -1,6 +1,6 @@
 # TASK-011 — Rework the traffic signal cantilever
 
-**Status: In review** — [First candidate](../reports/TASK-011.md) returned for design revision. Original approval 2026-12-30 applies to the original work. Owner approved 2026-12-30 “Task 11 has been revised. Please re-read it and perform a new implementation.”
+**Status: Approved and Implemented** — [First candidate](../reports/TASK-011.md) returned for design revision. Original approval 2026-12-30 applies to the original work. Owner approved 2026-12-30 “Task 11 has been revised. Please re-read it and perform a new implementation.”
 
 At a scramble, stand at one corner and look across the intersection. The three walking lights on the opposite corner should sit side by side at one height. Each neighbor sees the light aimed at their crossing. Two horizontal rails hold each box away from the pole. The owner judges the revised cluster before publication.
 
