@@ -71,6 +71,13 @@ From the repository root, run `node scripts/replay/local-cases/replay.mjs` with 
 | `node scripts/replay/local-cases/replay.mjs opening` | A 1.5 m opening joins the two robot regions. |
 | `node scripts/replay/local-cases/replay.mjs neighborhood` | 18 road findings, 15 accessible crossings and one disconnected park entrance. |
 
+## Proposed contracts
+
+The [terrain profile](city-format.md) defines the proposed version 0.1.0
+city file. Its [profile constants](../src/contracts/city/profile.js) are
+separate from the existing city example. Validation and file I/O are planned
+in [TASK-012](tasks/TASK-012.md).
+
 ## Offline city example
 
 The [version 1 reader guide](TASK-005.md) covers a saved street and delivery example. Run `node --test test/task005-city-file.test.js` to write and reload it. The [Node tools](../src/contracts/city-example/city-file.mjs) own this isolated example and the [capture script](../scripts/examples/capture-city-example.mjs) reads two existing snapshots. The [decision](decisions/ADR-002.md) explains why provisional movement and final access are separate. Existing worker exports keep their formats.

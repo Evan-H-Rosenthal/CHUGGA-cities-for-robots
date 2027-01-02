@@ -1,10 +1,10 @@
 # TASK-012 — The first reproducible .city file
 
-**Status: Proposed**
+**Status: In progress** — Part 1 approved by owner 2026-12-26, “Please go ahead and begin implementation on Part 1 of Task 012.”
 
 Two programs need to agree where the ground ends and water begins. Save a tiny map, open it again and check a known landmark and an island. A swapped axis or a filled hole should fail immediately. The owner decides whether these rules are a good foundation for [the planned city](../city-roadmap.md).
 
-**Next action:** Owner approves the foundation scope before implementation. Proposed against 520f547424d37e3d3cb2c788e12c941cd6cb07e0. [Inventory](../audits/AUDIT-002.md) · [Example decision](../decisions/ADR-002.md)
+**Next action:** Developer specifies the terrain profile. Owner approval covers Part 1. Proposed against 520f547424d37e3d3cb2c788e12c941cd6cb07e0. [Inventory](../audits/AUDIT-002.md) · [Example decision](../decisions/ADR-002.md)
 
 **Terra recommended** overall for validating geometry across two environments. One flat list. The tiny sample and serializer belong together because the sample proves the rules. The complete feature fixture and live generation depend on later fields and are deferred.
 
@@ -52,3 +52,10 @@ git status -sb
 Prepare the engine with node scripts/build/build-mapgenerator.mjs before the test commands. Record the discovered inventory and any archive failures separately. Developer records candidate, fixture hash, exact results and skipped checks in the report. Auditor independently changes a land link, checks the island and compares saved bytes. Owner decides acceptance.
 
 Keep application code, settings, seeds, terrain generation, historical exports, assets, dependencies and pins unchanged. No React, Blender, ROS or new production export in this task. Baseline generation is unnecessary for an isolated contract. If production wiring becomes necessary stop for approval and follow [replay](../baseline.md). Defer optional improvements once the listed checks pass.
+
+## Part 1 handoff
+
+The terrain field guide and profile constants are available for review. They describe the same metric frame, IDs and land/water partition. Validation and reference files remain for Parts 2–4.
+
+**Next action** — Auditor reviews the [Part 1 report](../reports/TASK-012.md). Owner directs further implementation.
+
