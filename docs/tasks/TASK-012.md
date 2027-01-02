@@ -1,6 +1,6 @@
 # TASK-012 — The first reproducible .city file
 
-**Status: In progress** — Part 1 approved by owner 2026-12-26, “Please go ahead and begin implementation on Part 1 of Task 012.”
+**Status: In review** — Part 1 approved by owner 2026-12-26, “Please go ahead and begin implementation on Part 1 of Task 012.”
 
 Two programs need to agree where the ground ends and water begins. Save a tiny map, open it again and check a known landmark and an island. A swapped axis or a filled hole should fail immediately. The owner decides whether these rules are a good foundation for [the planned city](../city-roadmap.md).
 
@@ -64,3 +64,5 @@ Part 2 code revision 077f57d3e90ce1e9e8a8d77354a29648e333bbe1. See the [Part 2 r
 Owner instruction 2026-12-26 — 'Please go ahead and begin implementation on Part 3 of Task 012.' Developer implements canonical I/O.
 
 Owner instruction 2026-12-26 — “Please go ahead and begin implementation on Part 3 of Task 012.” See the [Part 3 report](../reports/TASK-012.md#part-3--canonical-file-io). Auditor reviews the codec. Owner directs Part 4.
+Owner approved Part 4 on 2026-12-30 and requested a top-down SVG. Developer prepares the fixture and handoff.
+Auditor reviews local candidate 4484ee10f2ad19289b453f9a9eb2c8d71a06aebe and [Part 4 evidence](../reports/TASK-012.md#part-4--reference-terrain). Owner decides acceptance.

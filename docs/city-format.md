@@ -73,7 +73,17 @@ and one trailing newline. Negative zero serializes as zero. Producers must
 use unique object keys in input text. Node file writes use exclusive creation
 and validate before creating a destination.
 
-The forthcoming reference is [terrain.city](../test/fixtures/city/terrain.city)
-with checks in `test/city-contract.test.js`. Run
-`node --test test/city-contract.test.js` after the remaining TASK-012 parts
-land. The existing [city example](TASK-005.md) remains a separate contract.
+## Inspect the terrain example
+
+Open the [200 m square map](terrain.svg) beside the [authored file](../test/fixtures/city/terrain.city).
+The river surrounds a dry island. The park occupies part of the west bank, so
+its area already counts toward the land total. Run these commands from the root
+to check the bytes, areas, points and coordinate conventions.
+
+~~~powershell
+node scripts/build/build-mapgenerator.mjs
+node --test test/city-contract.test.js
+node --test test/city-contract.test.js test/task005-city-file.test.js
+~~~
+
+The [earlier city example](TASK-005.md) has its own reader.

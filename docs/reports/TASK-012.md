@@ -25,3 +25,9 @@ The same terrain records now produce the same UTF-8 bytes even when object keys 
 [Codec](../../src/contracts/city/codec.js) and [Node I/O](../../src/contracts/city/io.mjs) preserve array order, sort keys by JavaScript code-unit order and write one trailing newline. Writes validate first and create files exclusively.
 
 `node --test test/city-codec.test.js test/city-validation.test.js` passed 19 tests. The file test used a fresh Workspace directory. Part 4 still supplies the reference fixture and runs the combined checks.
+
+## Part 4 — Reference terrain
+
+The [map](../terrain.svg) shows the [authored island](../../test/fixtures/city/terrain.city) and two points that distinguish dry ground from river water. The Auditor independently checks the link, island and bytes before owner acceptance.
+
+Candidate 4484ee10f2ad19289b453f9a9eb2c8d71a06aebe. SHA-256 6c38a849e1cb9931f99d04c80b9105db61ccc3d3d7cafec7bab01e8a9f7105ad. Node 22.14.0, fresh local clone with Git core.longpaths enabled for archived browser files. npm ci and node scripts/build/build-mapgenerator.mjs succeeded. The [field guide](../city-format.md#inspect-the-terrain-example) commands passed 3 quick and 22 combined checks. The task's tracked test command discovered 27 files and passed 233 tests with zero skips. Zero archived test files matched under Workspace. npm run build passed with a chunk size warning. git -c core.longpaths=true diff --check passed and status was clean. Baseline replay skipped for isolated contract. The coordinate checks exercise the documented formulas locally.
