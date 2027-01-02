@@ -58,3 +58,4 @@ Keep application code, settings, seeds, terrain generation, historical exports, 
 The terrain field guide and profile constants are available for review. They describe the same metric frame, IDs and land/water partition. Validation and reference files remain for Parts 2–4.
 
 **Next action** — Auditor reviews the [Part 1 report](../reports/TASK-012.md). Owner directs further implementation.
+Owner instruction 2026-12-30 — 'Please go ahead and begin implementation on Part 2 of Task 012.' Developer implements validation.
