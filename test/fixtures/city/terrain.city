@@ -1,0 +1,211 @@
+{
+  "diagnostics": {
+    "landmark": [
+      17,
+      63
+    ]
+  },
+  "format": "chugga-city",
+  "frame": {
+    "height": 200,
+    "origin": [
+      0,
+      0
+    ],
+    "units": "meters",
+    "width": 200,
+    "x": "right",
+    "y": "down",
+    "z": "up"
+  },
+  "profile": "terrain",
+  "source": {
+    "checkpoint": "fixture",
+    "inputs": [],
+    "kind": "authored",
+    "revision": null,
+    "seed": "42"
+  },
+  "terrain": {
+    "greens": [
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              [
+                15,
+                60
+              ],
+              [
+                35,
+                60
+              ],
+              [
+                35,
+                90
+              ],
+              [
+                15,
+                90
+              ],
+              [
+                15,
+                60
+              ]
+            ]
+          ],
+          "type": "Polygon"
+        },
+        "id": "green:park",
+        "kind": "park",
+        "landId": "land:banks"
+      }
+    ],
+    "groundZ": 0,
+    "land": [
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  80,
+                  0
+                ],
+                [
+                  80,
+                  200
+                ],
+                [
+                  0,
+                  200
+                ],
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              [
+                [
+                  100,
+                  0
+                ],
+                [
+                  200,
+                  0
+                ],
+                [
+                  200,
+                  200
+                ],
+                [
+                  100,
+                  200
+                ],
+                [
+                  100,
+                  0
+                ]
+              ]
+            ]
+          ],
+          "type": "MultiPolygon"
+        },
+        "id": "land:banks"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              [
+                85,
+                30
+              ],
+              [
+                95,
+                30
+              ],
+              [
+                95,
+                50
+              ],
+              [
+                85,
+                50
+              ],
+              [
+                85,
+                30
+              ]
+            ]
+          ],
+          "type": "Polygon"
+        },
+        "id": "land:island"
+      }
+    ],
+    "water": [
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              [
+                80,
+                0
+              ],
+              [
+                100,
+                0
+              ],
+              [
+                100,
+                200
+              ],
+              [
+                80,
+                200
+              ],
+              [
+                80,
+                0
+              ]
+            ],
+            [
+              [
+                85,
+                30
+              ],
+              [
+                95,
+                30
+              ],
+              [
+                95,
+                50
+              ],
+              [
+                85,
+                50
+              ],
+              [
+                85,
+                30
+              ]
+            ]
+          ],
+          "type": "Polygon"
+        },
+        "id": "water:river",
+        "kind": "river"
+      }
+    ],
+    "waterZ": -0.4
+  },
+  "version": "0.1.0"
+}
