@@ -1,14 +1,32 @@
 # TASK-012 — The first reproducible .city file
 
-**Status: In review** — Part 1 approved by owner 2026-12-26, “Please go ahead and begin implementation on Part 1 of Task 012.”
+**Status: In review** — All four parts are implemented and independently reviewed. Owner sign-off is pending.
 
-Two programs need to agree where the ground ends and water begins. Save a tiny map, open it again and check a known landmark and an island. A swapped axis or a filled hole should fail immediately. The owner decides whether these rules are a good foundation for [the planned city](../city-roadmap.md).
+The saved terrain map lets two programs agree on the shoreline and the island. The island center is dry, the downstream point is wet and saving the map again reproduces the original bytes. [Top-down SVG](../terrain.svg) · [Reference file](../../test/fixtures/city/terrain.city) · [Field guide](../city-format.md)
 
-**Next action:** Developer specifies the terrain profile. Owner approval covers Part 1. Proposed against 520f547424d37e3d3cb2c788e12c941cd6cb07e0. [Inventory](../audits/AUDIT-002.md) · [Example decision](../decisions/ADR-002.md)
+**Next action** — Owner decides whether to accept terrain profile 0.1.0 and its fixture as the foundation for the [planned city](../city-roadmap.md). The Auditor recommended acceptance once the approval record was reconciled. [Independent review](../audits/TASK-012.md) · [Developer report](../reports/TASK-012.md)
 
-**Terra recommended** overall for validating geometry across two environments. One flat list. The tiny sample and serializer belong together because the sample proves the rules. The complete feature fixture and live generation depend on later fields and are deferred.
+## Owner instructions and completed work
 
-## 1. Specify the document — Luna-ready
+The owner authorized each part separately. The table follows conversation order and links each instruction to the local implementation history.
+
+| Part | Owner instruction | Completed work | Local revision |
+| --- | --- | --- | --- |
+| 1 | “Please go ahead and begin implementation on Part 1 of Task 012.” | Defined the terrain profile and field guide | 1c0bbab, 50f8b39 |
+| 2 | “Please go ahead and begin implementation on Part 2 of Task 012.” | Validated geometry, coverage and land links | 077f57d |
+| 3 | “Please go ahead and begin implementation on Part 3 of Task 012.” | Added repeatable serialization and exclusive file creation | e2b8a7f |
+| 4 | “Please go ahead an begin implementation on Part 4 of Task 012.” The owner delegated fixture authorship and requested a top-down SVG. | Supplied the fixture, SVG and final checks | 4484ee1 |
+
+## Verification and review
+
+The Auditor reviewed local candidate 4484ee10f2ad19289b453f9a9eb2c8d71a06aebe at handoff 8dcc07151e0ff71d5afe84b824ec16ffab9e131c. The Developer’s fresh checkout passed 233 tests across 27 files and the production build. The Auditor passed 41 focused tests, matched the fixture hash and bytes, confirmed the island and verified that an invalid park link reports the affected field and ID.
+
+The coordinate checks use local formulas. The Auditor recommends repeating the known points against the future importer and deciding how overlapping green designations should work when adding park layers.
+
+## Original implementation requirements
+
+Proposed against 520f547424d37e3d3cb2c788e12c941cd6cb07e0. [Inventory](../audits/AUDIT-002.md) · [Example decision](../decisions/ADR-002.md)
+\n## 1. Specify the document — Luna-ready
 
 Fixed field definitions. Add docs/city-format.md and link it from the architecture map under proposed contracts. Create src/contracts/city/ separately from the [example](../../src/contracts/city-example/city-file.mjs). Version 0.1.0 covers terrain only. Freeze this exact profile before extending it. Deliver a field table with required types, units and errors. Verify the document against the following literal cases.
 
@@ -52,17 +70,3 @@ git status -sb
 Prepare the engine with node scripts/build/build-mapgenerator.mjs before the test commands. Record the discovered inventory and any archive failures separately. Developer records candidate, fixture hash, exact results and skipped checks in the report. Auditor independently changes a land link, checks the island and compares saved bytes. Owner decides acceptance.
 
 Keep application code, settings, seeds, terrain generation, historical exports, assets, dependencies and pins unchanged. No React, Blender, ROS or new production export in this task. Baseline generation is unnecessary for an isolated contract. If production wiring becomes necessary stop for approval and follow [replay](../baseline.md). Defer optional improvements once the listed checks pass.
-
-## Part 1 handoff
-
-The terrain field guide and profile constants are available for review. They describe the same metric frame, IDs and land/water partition. Validation and reference files remain for Parts 2–4.
-
-**Next action** — Auditor reviews the [Part 1 report](../reports/TASK-012.md). Owner directs further implementation.
-Owner instruction 2026-12-30 — 'Please go ahead and begin implementation on Part 2 of Task 012.' Developer implements validation.
-
-Part 2 code revision 077f57d3e90ce1e9e8a8d77354a29648e333bbe1. See the [Part 2 report](../reports/TASK-012.md#part-2--validate-terrain). Auditor reviews the validator. Owner directs Parts 3–4.
-Owner instruction 2026-12-26 — 'Please go ahead and begin implementation on Part 3 of Task 012.' Developer implements canonical I/O.
-
-Owner instruction 2026-12-26 — “Please go ahead and begin implementation on Part 3 of Task 012.” See the [Part 3 report](../reports/TASK-012.md#part-3--canonical-file-io). Auditor reviews the codec. Owner directs Part 4.
-Owner approved Part 4 on 2026-12-30 and requested a top-down SVG. Developer prepares the fixture and handoff.
-Auditor reviews local candidate 4484ee10f2ad19289b453f9a9eb2c8d71a06aebe and [Part 4 evidence](../reports/TASK-012.md#part-4--reference-terrain). Owner decides acceptance.
