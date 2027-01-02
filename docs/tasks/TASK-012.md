@@ -61,3 +61,6 @@ The terrain field guide and profile constants are available for review. They des
 Owner instruction 2026-12-30 — 'Please go ahead and begin implementation on Part 2 of Task 012.' Developer implements validation.
 
 Part 2 code revision 077f57d3e90ce1e9e8a8d77354a29648e333bbe1. See the [Part 2 report](../reports/TASK-012.md#part-2--validate-terrain). Auditor reviews the validator. Owner directs Parts 3–4.
+Owner instruction 2026-12-26 — 'Please go ahead and begin implementation on Part 3 of Task 012.' Developer implements canonical I/O.
+
+Owner instruction 2026-12-26 — “Please go ahead and begin implementation on Part 3 of Task 012.” See the [Part 3 report](../reports/TASK-012.md#part-3--canonical-file-io). Auditor reviews the codec. Owner directs Part 4.

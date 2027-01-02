@@ -17,3 +17,11 @@ The validator checks the file header, land and water coverage, park links and po
 Code revision 077f57d3e90ce1e9e8a8d77354a29648e333bbe1. [Validator](../../src/contracts/city/validate.js) uses the existing JSTS reader for validity and polygon-clipping for full-precision overlays. It returns the original input and rejects unsupported JSON values. Shared boundaries are accepted and the partition tolerance is 0.000001 m².
 
 `node --test test/city-validation.test.js test/task005-city-file.test.js` passed 35 tests, including 16 new focused cases. `npm run build` passed with the existing large-chunk warning. No city replay was run because this isolated contract does not change generation. Canonical serialization and the saved fixture remain for Parts 3–4.
+
+## Part 3 — Canonical file I/O
+
+The same terrain records now produce the same UTF-8 bytes even when object keys were inserted in a different order. Reading validates the document and writing protects existing files. The Auditor can check the saved bytes when reviewing the reference fixture.
+
+[Codec](../../src/contracts/city/codec.js) and [Node I/O](../../src/contracts/city/io.mjs) preserve array order, sort keys by JavaScript code-unit order and write one trailing newline. Writes validate first and create files exclusively.
+
+`node --test test/city-codec.test.js test/city-validation.test.js` passed 19 tests. The file test used a fresh Workspace directory. Part 4 still supplies the reference fixture and runs the combined checks.
