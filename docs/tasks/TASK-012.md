@@ -1,6 +1,6 @@
 # TASK-012 — The first reproducible .city file
 
-**Status: In review** — All four parts are implemented and independently reviewed. Owner sign-off is pending.
+**Status: Approved and Implemented** — All four parts are implemented and independently reviewed. Owner sign-off is pending.
 
 The saved terrain map lets two programs agree on the shoreline and the island. The island center is dry, the downstream point is wet and saving the map again reproduces the original bytes. [Top-down SVG](../terrain.svg) · [Reference file](../../test/fixtures/city/terrain.city) · [Field guide](../city-format.md)
 
